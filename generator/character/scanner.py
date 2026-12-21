@@ -154,24 +154,11 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
         relative = path.relative_to(cache.status_effects_root)
         category = relative.parts[0] if len(relative.parts) > 1 else "Other"
-
-        category_names = {
-            "Alcohol": "Alcohol",
-            "AnimalStress": "Animal Stress",
-            "DeathChanceStatusEffects": "Death Chance",
-            "Food": "Food",
-            "HappinessStatusEffects": "Happiness",
-            "Hunger": "Hunger",
-            "InjuryStatusEffects": "Injury",
-            "MoraleStatusEffects": "Morale",
-            "Sleep": "Sleep",
-            "Traits": "Traits",
-            "WinterStatusEffects": "Winter",
-        }
+        category = readable_name(category.removesuffix("StatusEffects"))
 
         result[path.stem] = {
             "name": readable_name(path.stem),
-            "category": category_names.get(category, readable_name(category)),
+            "category": category,
             "action": enum_value(props.get("ActionType")),
             "modifier": enum_value(props.get("ModifierType")),
             "value": props.get("Value", ""),
