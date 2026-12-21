@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .. import icon
 from ..navigation import breadcrumb_include
 
 
@@ -70,25 +69,6 @@ def _write_page(
     )
 
 
-def _injury_icon(
-    value: Any,
-    icon_index: dict[str, Path],
-    icon_out: Path,
-    name: str,
-) -> str:
-    if not isinstance(value, dict):
-        return ""
-
-    source = icon.find_icon({"Icon": value}, icon_index)
-
-    if source is None:
-        return ""
-
-    copied = icon.copy_icon(source, icon_out)
-
-    return f'<img src="../assets/icons/{copied.name}" alt="{name}" width="40">'
-
-
 def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
     sections = []
 
@@ -131,8 +111,6 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
 def write_injuries_page(
     output: Path,
     injuries: list[dict[str, Any]],
-    icon_index: dict[str, Path],
-    icon_out: Path,
 ) -> None:
     sections = []
     rows = []
@@ -142,12 +120,6 @@ def write_injuries_page(
 
         rows.append(
             {
-                "Icon": _injury_icon(
-                    injury["icon"],
-                    icon_index,
-                    icon_out,
-                    injury["name"],
-                ),
                 "Injury": injury["name"],
                 "Description": injury["description"],
                 "Status effects": effects,
@@ -156,7 +128,7 @@ def write_injuries_page(
 
     sections.extend(
         _table(
-            ["Icon", "Injury", "Description", "Status effects"],
+            ["Injury", "Description", "Status effects"],
             rows,
         )
     )

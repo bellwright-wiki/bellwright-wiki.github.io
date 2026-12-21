@@ -31,8 +31,6 @@ def generate(
     write_injuries_page(
         character_docs / "injuries.md",
         data["injuries"],
-        icon_index,
-        icon_out,
     )
     write_status_effects_page(
         character_docs / "status-effects.md",

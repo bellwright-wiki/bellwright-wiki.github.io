@@ -211,7 +211,6 @@ def discover_injuries(
                 "name": text_value(props.get("DisplayName"))
                 or readable_name(path.stem),
                 "description": text_value(props.get("Description")),
-                "icon": props.get("InjuryIcon"),
                 "effects": effects,
                 "source": path.stem,
             }
