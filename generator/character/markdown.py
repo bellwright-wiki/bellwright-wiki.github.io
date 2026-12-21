@@ -175,7 +175,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Death chance",
-            "Permanent",
         ]
 
     if category == "Food":
@@ -184,7 +183,6 @@ def _status_effect_headers(category: str) -> list[str]:
             "Action",
             "Modifier",
             "Value",
-            "Permanent",
             "Food items",
         ]
 
@@ -195,7 +193,6 @@ def _status_effect_headers(category: str) -> list[str]:
             "Action",
             "Modifier",
             "Value",
-            "Permanent",
         ]
 
     if category == "Hunger":
@@ -204,7 +201,6 @@ def _status_effect_headers(category: str) -> list[str]:
             "Action",
             "Modifier",
             "Value",
-            "Permanent",
         ]
 
     if category == "Injury":
@@ -213,7 +209,6 @@ def _status_effect_headers(category: str) -> list[str]:
             "Stat / damage type",
             "Modifier",
             "Value",
-            "Permanent",
         ]
 
     if category == "Morale":
@@ -239,7 +234,6 @@ def _status_effect_headers(category: str) -> list[str]:
             "Action",
             "Modifier",
             "Value",
-            "Permanent",
         ]
 
     return [
@@ -247,7 +241,6 @@ def _status_effect_headers(category: str) -> list[str]:
         "Action",
         "Modifier",
         "Value",
-        "Permanent",
         "Duration",
     ]
 
@@ -267,7 +260,6 @@ def _status_effect_row(
         "Action": effect["action"],
         "Modifier": effect["modifier"],
         "Value": value,
-        "Permanent": effect["permanent"],
         "Duration": effect["duration"],
         "Stacking": effect["stacking"],
         "Stress factor": effect["stress_factor"],

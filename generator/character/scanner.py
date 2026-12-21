@@ -193,7 +193,6 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
             "stat_type": enum_value(props.get("StatType")),
             "stress_factor": text_value(props.get("StressFactorName")),
             "stress_value": props.get("StressValue", ""),
-            "permanent": props.get("bPermanent", ""),
             "morale_factor": reference_name(props.get("MoraleFactor")),
             "stacking": enum_value(props.get("StackingMode")),
             "duration": props.get("Duration", ""),
