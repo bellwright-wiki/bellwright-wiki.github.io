@@ -522,8 +522,6 @@ def write_animal_equipment_page(
     inventory_rows = []
     template_count = 0
 
-    horse_slots = ("Horseshoes", "Headgear", "Saddle", "Saddlebags")
-
     for path in cache.animal_equipment_templates():
         props = cache.properties(path)
 
@@ -531,39 +529,36 @@ def write_animal_equipment_page(
             continue
 
         template = _equipment_template_name(path)
-        has_horse_gear = any(slot in props for slot in horse_slots)
-        inventory_items = props.get("InventoryItems")
+        horse_entries = [
+            entry
+            for entries in props.values()
+            if isinstance(entries, list)
+            for entry in entries
+            if isinstance(entry, dict)
+            and "ItemTemplate" in entry
+            and isinstance(entry.get("Probability"), (int, float))
+        ]
 
-        if has_horse_gear:
+        if horse_entries:
             template_count += 1
 
-            for slot in horse_slots:
-                entries = props.get(slot)
+            for entry in horse_entries:
+                item = display_reference(entry.get("ItemTemplate"))
 
-                if not isinstance(entries, list):
+                if not item:
                     continue
 
-                for entry in entries:
-                    if not isinstance(entry, dict):
-                        continue
-
-                    item = display_reference(entry.get("ItemTemplate"))
-
-                    if not item:
-                        continue
-
-                    horse_rows.append(
-                        {
-                            "Equipment template": template,
-                            "Slot": slot,
-                            "Item": item,
-                            "Probability": _equipment_probability(
-                                entry.get("Probability")
-                            ),
-                        }
-                    )
+                horse_rows.append(
+                    {
+                        "Equipment template": template,
+                        "Item": item,
+                        "Probability": _equipment_probability(entry.get("Probability")),
+                    }
+                )
 
             continue
+
+        inventory_items = props.get("InventoryItems")
 
         if isinstance(inventory_items, list):
             template_count += 1
@@ -600,7 +595,6 @@ def write_animal_equipment_page(
             _table(
                 [
                     "Equipment template",
-                    "Slot",
                     "Item",
                     "Probability",
                 ],
