@@ -2,6 +2,7 @@ from pathlib import Path
 
 from .cache import AnimalCache
 from .markdown import (
+    write_animal_equipment_page,
     write_animal_skills_page,
     write_horses_page,
     write_livestock_page,
@@ -51,10 +52,16 @@ def generate(
         icon_index,
         icon_out,
     )
+
     skill_template_count = write_animal_skills_page(
         animal_docs / "skills.md",
         cache,
     )
+    equipment_template_count = write_animal_equipment_page(
+        animal_docs / "equipment.md",
+        cache,
+    )
+
     write_quest_animals_page(
         animal_docs / "quest-animals.md",
         quest_animals,
@@ -67,6 +74,7 @@ def generate(
         f"{len(tiers)} horse tiers, "
         f"{len(traits)} horse traits, "
         f"{skill_template_count} animal skill templates, "
+        f"{equipment_template_count} animal equipment templates, "
         f"{len(quest_animals)} quest animals"
     )
 
@@ -76,6 +84,7 @@ def generate(
             {"title": "Livestock", "slug": "animals/livestock"},
             {"title": "Horses", "slug": "animals/horses"},
             {"title": "Animal Skills", "slug": "animals/skills"},
+            {"title": "Animal Equipment", "slug": "animals/equipment"},
             {"title": "Quest Animals", "slug": "animals/quest-animals"},
         ],
     }

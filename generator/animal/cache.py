@@ -9,6 +9,7 @@ DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 ANIMALS_ROOT = DATA_ROOT / "Characters" / "Animals" / "Templates"
 HORSE_TRAITS_ROOT = DATA_ROOT / "Traits" / "Horse"
 ANIMAL_SKILLS_ROOT = DATA_ROOT / "Npcs" / "Templates" / "Skills" / "Animals"
+ANIMAL_EQUIPMENT_ROOT = DATA_ROOT / "Npcs" / "Templates" / "AnimalEquipment"
 HUSBANDRY_ROOT = DATA_ROOT / "Trading" / "ProductionFacilities" / "Husbandry"
 
 
@@ -20,6 +21,7 @@ class AnimalCache:
         self.animals_root = assets_root / ANIMALS_ROOT
         self.horse_traits_root = assets_root / HORSE_TRAITS_ROOT
         self.animal_skills_root = assets_root / ANIMAL_SKILLS_ROOT
+        self.animal_equipment_root = assets_root / ANIMAL_EQUIPMENT_ROOT
         self.husbandry_root = assets_root / HUSBANDRY_ROOT
         self._objects: dict[Path, list[dict[str, Any]]] = {}
 
@@ -129,6 +131,22 @@ class AnimalCache:
                 (
                     path
                     for path in self.animal_skills_root.glob("*/*.json")
+                    if path.is_file()
+                ),
+                key=lambda path: path.as_posix().casefold(),
+            )
+        )
+
+    def animal_equipment_templates(self) -> tuple[Path, ...]:
+        """Discover animal equipment templates recursively."""
+        if not self.animal_equipment_root.is_dir():
+            return ()
+
+        return tuple(
+            sorted(
+                (
+                    path
+                    for path in self.animal_equipment_root.rglob("*.json")
                     if path.is_file()
                 ),
                 key=lambda path: path.as_posix().casefold(),

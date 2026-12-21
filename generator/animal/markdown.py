@@ -493,6 +493,138 @@ def write_animal_skills_page(
     return template_count
 
 
+def _equipment_template_name(path: Path) -> str:
+    name = path.stem
+
+    for suffix in ("StartingEquipment", "StartingGear"):
+        name = name.removesuffix(suffix)
+
+    if name.startswith("Test"):
+        name = name.removeprefix("Test")
+
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+
+
+def _equipment_probability(value: Any) -> str:
+    if not isinstance(value, (int, float)):
+        return ""
+
+    return f"{value:.0%}"
+
+
+def _equipment_amount(value: Any) -> str:
+    if not isinstance(value, dict):
+        return ""
+
+    minimum = value.get("Min")
+    maximum = value.get("Max")
+
+    if minimum is None or maximum is None:
+        return ""
+
+    if minimum == maximum:
+        return str(minimum)
+
+    return f"{minimum}–{maximum}"
+
+
+def write_animal_equipment_page(
+    output: Path,
+    cache: AnimalCache,
+) -> int:
+    rows = []
+    template_count = 0
+
+    for path in cache.animal_equipment_templates():
+        props = cache.properties(path)
+
+        if not props:
+            continue
+
+        template_count += 1
+        animal = (
+            "Horse" if path.parent.name == "HorseStartingGear" else path.parent.name
+        )
+        template = _equipment_template_name(path)
+
+        for slot in ("Horseshoes", "Headgear", "Saddle", "Saddlebags"):
+            entries = props.get(slot)
+
+            if not isinstance(entries, list):
+                continue
+
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+
+                item = display_reference(entry.get("ItemTemplate"))
+
+                if not item:
+                    continue
+
+                rows.append(
+                    {
+                        "Animal": animal,
+                        "Equipment template": template,
+                        "Slot": slot,
+                        "Item": item,
+                        "Probability": _equipment_probability(entry.get("Probability")),
+                        "Amount": "",
+                    }
+                )
+
+        inventory_items = props.get("InventoryItems")
+
+        if isinstance(inventory_items, list):
+            for entry in inventory_items:
+                if not isinstance(entry, dict):
+                    continue
+
+                item = display_reference(entry.get("ItemTemplate"))
+
+                if not item:
+                    continue
+
+                rows.append(
+                    {
+                        "Animal": animal,
+                        "Equipment template": template,
+                        "Slot": "Inventory",
+                        "Item": item,
+                        "Probability": _equipment_probability(entry.get("Chance")),
+                        "Amount": _equipment_amount(entry.get("AmountRange")),
+                    }
+                )
+
+    sections = [
+        "## Animal Equipment Templates",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Equipment template",
+                "Slot",
+                "Item",
+                "Probability",
+                "Amount",
+            ],
+            rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Animal Equipment",
+        "Animal starting equipment templates, equipment slots, probabilities, and quantities",
+        sections,
+    )
+
+    return template_count
+
+
 def write_quest_animals_page(
     output: Path,
     animals: list[QuestAnimal],
