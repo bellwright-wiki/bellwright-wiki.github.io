@@ -7,24 +7,24 @@
   {% assign path = "" %}
 
   {% for segment in parts %}
-    {% unless forloop.last or segment == "" %}
-      {% if path != "" %}
-        {% assign path = path | append: "/" %}
-      {% endif %}
-      {% assign path = path | append: segment %}
-      {% assign ancestor_path = path | append: ".md" %}
-      {% assign target = site.pages | where: "path", ancestor_path | first %}
-      {% assign label = segment | replace: "-", " " | capitalize %}
+  {% unless forloop.last or segment == "" %}
+  {% if path != "" %}
+  {% assign path = path | append: "/" %}
+  {% endif %}
+  {% assign path = path | append: segment %}
+  {% assign ancestor_path = path | append: ".md" %}
+  {% assign target = site.pages | where: "path", ancestor_path | first %}
+  {% assign label = segment | replace: "-", " " | capitalize %}
 
-      <span class="breadcrumb">
-        <span aria-hidden="true">›</span>
-        {% if target %}
-          <a href="{{ target.url | relative_url }}">{{ target.title | default: label }}</a>
-        {% else %}
-          {{ label }}
-        {% endif %}
-      </span>
-    {% endunless %}
+  <span class="breadcrumb">
+    <span aria-hidden="true">›</span>
+    {% if target %}
+    <a href="{{ path | relative_url }}">{{ target.title | default: label }}</a>
+    {% else %}
+    {{ label }}
+    {% endif %}
+  </span>
+  {% endunless %}
   {% endfor %}
 
   <span class="breadcrumb">
