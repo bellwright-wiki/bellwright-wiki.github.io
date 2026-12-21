@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import icon
-from ..navigation import breadcrumb_include, navigation_metadata
+from ..navigation import breadcrumb_include
 from .cache import AnimalCache, display_reference, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
@@ -42,7 +42,6 @@ def _front_matter(title: str, description: str) -> list[str]:
         "layout: default",
         f"title: {json.dumps(title)}",
         f"description: {json.dumps(description)}",
-        *navigation_metadata(parent="Animals", parent_path="animals"),
         "---",
         "",
         *breadcrumb_include(),

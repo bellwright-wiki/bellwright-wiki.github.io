@@ -309,8 +309,6 @@ def _write_category_pages(
 ) -> list[dict]:
     pages: list[dict] = []
 
-    root_groups = {node.key: node for node in index.roots() if node.is_group}
-
     for node in sorted(
         (
             node
@@ -332,36 +330,7 @@ def _write_category_pages(
             node,
         )
 
-        parent = None
-        parent_path = None
-        grand_parent = None
-        grand_parent_path = None
-
-        if ancestors:
-            parent_node = ancestors[-1]
-            parent = parent_node.title
-
-            if parent_node.key in root_groups and _group_page_needed(
-                parent_node,
-                populated_categories,
-            ):
-                parent_path = _group_path(
-                    index,
-                    parent_node,
-                )
-
-            if len(ancestors) > 1:
-                grand_parent_node = ancestors[-2]
-                grand_parent = grand_parent_node.title
-
-                if grand_parent_node.key in root_groups and _group_page_needed(
-                    grand_parent_node,
-                    populated_categories,
-                ):
-                    grand_parent_path = _group_path(
-                        index,
-                        grand_parent_node,
-                    )
+        parent = ancestors[-1].title if ancestors else None
 
         relative_depth = len(output.relative_to(docs).parts) - 1
 
@@ -385,9 +354,6 @@ def _write_category_pages(
             rows=rows,
             headers=headers,
             parent=parent,
-            parent_path=parent_path,
-            grand_parent=grand_parent,
-            grand_parent_path=grand_parent_path,
         )
 
         relative = output.relative_to(docs).as_posix()
