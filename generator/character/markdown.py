@@ -1,39 +1,26 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
+from .. import icon
 from ..navigation import breadcrumb_include
-
-STATUS_EFFECT_CATEGORIES = {
-    "Alcohol": "Alcohol",
-    "AnimalStress": "Animal Stress",
-    "DeathChanceStatusEffects": "Death Chance",
-    "Food": "Food",
-    "HappinessStatusEffects": "Happiness",
-    "Hunger": "Hunger",
-    "InjuryStatusEffects": "Injury",
-    "MoraleStatusEffects": "Morale",
-    "Sleep": "Sleep",
-    "Traits": "Traits",
-    "WinterStatusEffects": "Winter",
-}
+from .cache import AnimalCache, display_reference, text_value
+from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
 
 def _cell(value: Any) -> str:
     if value is None:
         return ""
 
-    if isinstance(value, bool):
-        return "Yes" if value else "No"
-
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
     if not rows:
-        return ["*No entries found.*", ""]
+        return []
 
     lines = [
         "| " + " | ".join(headers) + " |",
@@ -62,12 +49,12 @@ def _front_matter(title: str, description: str) -> list[str]:
 
 
 def _write_page(
-    output: Path,
+    path: Path,
     title: str,
     description: str,
     sections: list[str],
 ) -> None:
-    output.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     lines = [
         *_front_matter(title, description),
@@ -77,34 +64,414 @@ def _write_page(
         *sections,
     ]
 
-    output.write_text(
+    path.write_text(
         "\n".join(lines).rstrip() + "\n",
         encoding="utf-8",
     )
 
 
-def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
-    sections = []
+def _icon_cell(
+    properties: dict[str, Any],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+    prefix: str,
+    alt: str,
+) -> str:
+    source = icon.find_icon(properties, icon_index)
 
-    rows = [
-        {
-            "Factor": factor["name"],
-            "Category": factor["category"],
-            "Morale value": factor["value"],
-            "Description": factor["description"],
-            "Duration (days)": factor["duration"],
-        }
-        for factor in factors
+    if source is None:
+        return ""
+
+    copied = icon.copy_icon(source, icon_out)
+
+    return f'<img src="{prefix}assets/icons/{copied.name}" alt="{alt}" width="40">'
+
+
+def write_livestock_page(
+    output: Path,
+    animals: list[Livestock],
+    cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    rows = []
+
+    for animal in animals:
+        icon_html = _icon_cell(
+            animal.properties,
+            icon_index,
+            icon_out,
+            "../",
+            animal.name,
+        )
+
+        rows.append(
+            {
+                "Icon": icon_html,
+                "Animal": animal.name,
+                "Price": animal.price,
+                "Lifespan (days)": animal.lifespan,
+                "Young stage (days)": animal.cub_stage,
+                "Male": animal.male,
+                "Female": animal.female,
+                "Young": animal.cub,
+                "Manure amount": animal.manure_amount,
+                "Manure interval": animal.manure_interval,
+                "Housing wander distance": animal.wandering_distance,
+            }
+        )
+
+    sections = [
+        "## Livestock",
+        "",
     ]
 
     sections.extend(
         _table(
             [
-                "Factor",
-                "Category",
-                "Morale value",
+                "Icon",
+                "Animal",
+                "Price",
+                "Lifespan (days)",
+                "Young stage (days)",
+                "Male",
+                "Female",
+                "Young",
+                "Manure amount",
+                "Manure interval",
+                "Housing wander distance",
+            ],
+            rows,
+        )
+    )
+
+    facilities = []
+
+    for path in cache.husbandry_facilities():
+        if path.stem == "HorseBreedingHusbandryFacility":
+            continue
+
+        props = cache.properties(path)
+        name = text_value(props.get("FacilityName")) or path.stem
+        consumed = display_reference(props.get("ConsumedItem"))
+        outputs = props.get("PossibleOutputs")
+        output_text = []
+
+        if isinstance(outputs, list):
+            for entry in outputs:
+                if isinstance(entry, dict):
+                    item = display_reference(entry.get("Key"))
+                    amount = entry.get("Value")
+
+                    if item:
+                        output_text.append(
+                            f"{item} × {amount}" if amount is not None else item
+                        )
+
+        facilities.append(
+            {
+                "Facility": name,
+                "Consumed item": consumed,
+                "Configured possible outputs": ", ".join(output_text),
+                "Investment cost": props.get("InvestmentCost", ""),
+                "Construction points": props.get("ConstructionPointsCost", ""),
+            }
+        )
+
+    sections.extend(
+        [
+            "## Husbandry Facilities",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            [
+                "Facility",
+                "Consumed item",
+                "Configured possible outputs",
+                "Investment cost",
+                "Construction points",
+            ],
+            facilities,
+        )
+    )
+
+    _write_page(
+        output,
+        "Livestock",
+        "Livestock prices, lifecycle stages, breeding names, manure production, and husbandry facilities.",
+        sections,
+    )
+
+
+def write_horses_page(
+    output: Path,
+    breeds: list[HorseBreed],
+    tiers: list[HorseTier],
+    traits: list[HorseTrait],
+    cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    stat_names = list(dict.fromkeys(name for breed in breeds for name in breed.stats))
+
+    breed_rows = []
+
+    for breed in breeds:
+        breed_rows.append(
+            {
+                "Breed": breed.name,
+                "Price": breed.price,
+                **{name: breed.stats.get(name, "") for name in stat_names},
+                "Default traits": "\n".join(breed.default_traits),
+            }
+        )
+
+    sections = [
+        "## Breeds",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            ["Breed", "Price", *stat_names, "Default traits"],
+            breed_rows,
+        )
+    )
+
+    tier_rows = [
+        {
+            "Breed": tier.breed,
+            "Tier": tier.tier,
+            "Skill template": tier.skills,
+            "Starting equipment": tier.equipment,
+        }
+        for tier in tiers
+    ]
+
+    sections.extend(
+        [
+            "## Horse Tiers",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            [
+                "Breed",
+                "Tier",
+                "Skill template",
+                "Starting equipment",
+            ],
+            tier_rows,
+        )
+    )
+
+    horse_facilities = []
+
+    for path in cache.husbandry_facilities():
+        if path.stem != "HorseBreedingHusbandryFacility":
+            continue
+
+        props = cache.properties(path)
+        outputs = props.get("PossibleOutputs")
+        output_text = []
+
+        if isinstance(outputs, list):
+            for entry in outputs:
+                if isinstance(entry, dict):
+                    item = display_reference(entry.get("Key"))
+                    amount = entry.get("Value")
+
+                    if item:
+                        output_text.append(
+                            f"{item} × {amount}" if amount is not None else item
+                        )
+
+        horse_facilities.append(
+            {
+                "Facility": text_value(props.get("FacilityName")) or path.stem,
+                "Consumed item": display_reference(props.get("ConsumedItem")),
+                "Configured possible outputs": ", ".join(output_text),
+                "Investment cost": props.get("InvestmentCost", ""),
+                "Construction points": props.get("ConstructionPointsCost", ""),
+            }
+        )
+
+    if horse_facilities:
+        sections.extend(
+            [
+                "## Horse Husbandry",
+                "",
+            ]
+        )
+
+        sections.extend(
+            _table(
+                [
+                    "Facility",
+                    "Consumed item",
+                    "Configured possible outputs",
+                    "Investment cost",
+                    "Construction points",
+                ],
+                horse_facilities,
+            )
+        )
+
+    trait_rows = []
+
+    for trait in traits:
+        icon_html = _icon_cell(
+            trait.properties,
+            icon_index,
+            icon_out,
+            "../",
+            trait.name,
+        )
+
+        incompatible = trait.properties.get("IncompatibleTraits")
+        incompatible_names = []
+
+        if isinstance(incompatible, list):
+            for reference in incompatible:
+                name = display_reference(reference)
+
+                if name.endswith(" Horse Trait"):
+                    name = name.removesuffix(" Horse Trait")
+
+                if name and name not in incompatible_names:
+                    incompatible_names.append(name)
+
+        polarity = str(trait.properties.get("Polarity", "")).rsplit("::", 1)[-1]
+
+        if polarity not in ("Positive", "Negative"):
+            polarity = "Not specified"
+
+        trait_rows.append(
+            {
+                "Icon": icon_html,
+                "Trait": trait.name,
+                "Polarity": polarity,
+                "Description": trait.description,
+                "Effects": "\n".join(trait.effects),
+                "Incompatible traits": "\n".join(incompatible_names),
+            }
+        )
+
+    sections.extend(
+        [
+            "## Traits",
+            "",
+            "Trait effects include breed-stat modifiers, additional gameplay "
+            "modifiers, and linked status effects.",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            [
+                "Icon",
+                "Trait",
+                "Polarity",
                 "Description",
-                "Duration (days)",
+                "Effects",
+                "Incompatible traits",
+            ],
+            trait_rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Horses",
+        "Horse breed prices and stats, tier templates, breeding facilities, and traits.",
+        sections,
+    )
+
+
+def _skill_template_name(path: Path) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+
+
+def _skill_range(value: Any) -> str:
+    if not isinstance(value, dict):
+        return ""
+
+    minimum = value.get("Min")
+    maximum = value.get("Max")
+
+    if minimum is None or maximum is None:
+        return ""
+
+    return f"{minimum}–{maximum}"
+
+
+def write_animal_skills_page(
+    output: Path,
+    cache: AnimalCache,
+) -> int:
+    rows = []
+    template_count = 0
+
+    for path in cache.animal_skill_templates():
+        props = cache.properties(path)
+        skill_levels = props.get("SkillLevels")
+        potential_levels = props.get("PotentialMaxSkillLevels")
+
+        if not isinstance(skill_levels, list):
+            continue
+
+        potential_by_skill = {}
+
+        if isinstance(potential_levels, list):
+            for entry in potential_levels:
+                if not isinstance(entry, dict):
+                    continue
+
+                key = entry.get("Key")
+
+                if isinstance(key, str):
+                    potential_by_skill[key] = entry.get("Value", "")
+
+        template_count += 1
+        animal = path.parent.name
+        template = _skill_template_name(path)
+
+        for entry in skill_levels:
+            if not isinstance(entry, dict):
+                continue
+
+            key = entry.get("Key")
+
+            if not isinstance(key, str):
+                continue
+
+            skill = key.rsplit("::", 1)[-1]
+            rows.append(
+                {
+                    "Animal": animal,
+                    "Skill template": template,
+                    "Skill": skill,
+                    "Starting level range": _skill_range(entry.get("Value")),
+                    "Potential maximum": potential_by_skill.get(key, ""),
+                }
+            )
+
+    sections = []
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Skill template",
+                "Skill",
+                "Starting level range",
+                "Potential maximum",
             ],
             rows,
         )
@@ -112,215 +479,198 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
 
     _write_page(
         output,
-        "Morale",
-        "Character morale factors, categories, values, descriptions, and durations.",
+        "Animal Skills",
+        "Animal skill templates with starting skill ranges and potential maximum levels.",
         sections,
     )
 
+    return template_count
 
-def write_injuries_page(
+
+def _equipment_template_name(path: Path) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+
+
+def _equipment_probability(value: Any) -> str:
+    if not isinstance(value, (int, float)):
+        return ""
+
+    return f"{value:.0%}"
+
+
+def _equipment_amount(value: Any) -> str:
+    if not isinstance(value, dict):
+        return ""
+
+    minimum = value.get("Min")
+    maximum = value.get("Max")
+
+    if minimum is None or maximum is None:
+        return ""
+
+    if minimum == maximum:
+        return str(minimum)
+
+    return f"{minimum}–{maximum}"
+
+
+def write_animal_equipment_page(
     output: Path,
-    injuries: list[dict[str, Any]],
-) -> None:
-    sections = []
-    rows = []
+    cache: AnimalCache,
+) -> int:
+    horse_rows = []
+    inventory_rows = []
+    template_count = 0
 
-    for injury in injuries:
-        effects = "\n".join(effect["name"] for effect in injury["effects"])
+    for path in cache.animal_equipment_templates():
+        props = cache.properties(path)
 
-        rows.append(
-            {
-                "Injury": injury["name"],
-                "Description": injury["description"],
-                "Status effects": effects,
-            }
-        )
+        if not props:
+            continue
 
-    sections.extend(
-        _table(
-            ["Injury", "Description", "Status effects"],
-            rows,
-        )
-    )
-
-    _write_page(
-        output,
-        "Injuries",
-        "Character injuries, descriptions, and linked status effects.",
-        sections,
-    )
-
-
-def _status_effect_headers(category: str) -> list[str]:
-    if category == "Alcohol":
-        return [
-            "Effect",
-            "Action",
-            "Modifier",
-            "Value",
-            "Stacking",
-            "Duration",
+        template = _equipment_template_name(path)
+        horse_entries = [
+            entry
+            for entries in props.values()
+            if isinstance(entries, list)
+            for entry in entries
+            if isinstance(entry, dict)
+            and "ItemTemplate" in entry
+            and isinstance(entry.get("Probability"), (int, float))
         ]
 
-    if category == "Animal Stress":
-        return [
-            "Effect",
-            "Stress factor",
-            "Stress value",
-            "Stacking",
-            "Duration",
-        ]
+        if horse_entries:
+            template_count += 1
 
-    if category == "Death Chance":
-        return [
-            "Effect",
-            "Death chance",
-            "Permanent",
-        ]
+            for entry in horse_entries:
+                item = display_reference(entry.get("ItemTemplate"))
 
-    if category == "Food":
-        return [
-            "Effect",
-            "Action",
-            "Modifier",
-            "Value",
-            "Permanent",
-            "Food items",
-        ]
+                if not item:
+                    continue
 
-    if category == "Happiness":
-        return [
-            "Effect",
-            "Type",
-            "Action",
-            "Modifier",
-            "Value",
-            "Permanent",
-        ]
+                horse_rows.append(
+                    {
+                        "Equipment template": template,
+                        "Item": item,
+                        "Probability": _equipment_probability(entry.get("Probability")),
+                    }
+                )
 
-    if category == "Hunger":
-        return [
-            "Effect",
-            "Action",
-            "Modifier",
-            "Value",
-            "Permanent",
-        ]
+            continue
 
-    if category == "Injury":
-        return [
-            "Effect",
-            "Stat / damage type",
-            "Modifier",
-            "Value",
-            "Permanent",
-        ]
+        inventory_items = props.get("InventoryItems")
 
-    if category == "Morale":
-        return [
-            "Effect",
-            "Morale factor",
-            "Stacking",
-            "Duration",
-        ]
+        if isinstance(inventory_items, list):
+            template_count += 1
 
-    if category == "Sleep":
-        return [
-            "Effect",
-            "Action",
-            "Modifier",
-            "Value",
-            "Duration",
-        ]
+            for entry in inventory_items:
+                if not isinstance(entry, dict):
+                    continue
 
-    if category in ("Traits", "Winter"):
-        return [
-            "Effect",
-            "Action",
-            "Modifier",
-            "Value",
-            "Permanent",
-        ]
+                item = display_reference(entry.get("ItemTemplate"))
 
-    return [
-        "Effect",
-        "Action",
-        "Modifier",
-        "Value",
-        "Permanent",
-        "Duration",
-    ]
+                if not item:
+                    continue
 
-
-def _status_effect_row(
-    effect: dict[str, Any],
-    category: str,
-    food_usage: dict[str, list[str]],
-) -> dict[str, Any]:
-    value = effect["value"]
-
-    if value == "":
-        value = effect["death_chance"]
-
-    row = {
-        "Effect": effect["name"],
-        "Action": effect["action"],
-        "Modifier": effect["modifier"],
-        "Value": value,
-        "Permanent": effect["permanent"],
-        "Duration": effect["duration"],
-        "Stacking": effect["stacking"],
-        "Stress factor": effect["stress_factor"],
-        "Stress value": effect["stress_value"],
-        "Morale factor": effect["morale_factor"],
-        "Stat / damage type": effect["stat_type"] or effect["damage_type"],
-    }
-
-    if category == "Happiness":
-        row["Type"] = effect["type"]
-
-    if category == "Food":
-        row["Food items"] = "\n".join(food_usage.get(effect["source"], []))
-
-    return row
-
-
-def write_status_effects_page(
-    output: Path,
-    effects: dict[str, dict[str, Any]],
-    food_usage: dict[str, list[str]],
-) -> None:
-    grouped: dict[str, list[dict[str, Any]]] = {}
-
-    for effect in effects.values():
-        category = effect["category"]
-        grouped.setdefault(category, []).append(effect)
+                inventory_rows.append(
+                    {
+                        "Equipment template": template,
+                        "Item": item,
+                        "Chance": _equipment_probability(entry.get("Chance")),
+                        "Amount": _equipment_amount(entry.get("AmountRange")),
+                    }
+                )
 
     sections = []
 
-    for category in sorted(grouped, key=str.casefold):
-        rows = sorted(
-            grouped[category],
-            key=lambda effect: effect["name"].casefold(),
-        )
-
+    if horse_rows:
         sections.extend(
             [
-                f"## {category}",
+                "## Horse Starting Gear",
                 "",
             ]
         )
 
         sections.extend(
             _table(
-                _status_effect_headers(category),
-                [_status_effect_row(effect, category, food_usage) for effect in rows],
+                [
+                    "Equipment template",
+                    "Item",
+                    "Probability",
+                ],
+                horse_rows,
+            )
+        )
+
+    if inventory_rows:
+        sections.extend(
+            [
+                "## Animal Starting Equipment",
+                "",
+            ]
+        )
+
+        sections.extend(
+            _table(
+                [
+                    "Equipment template",
+                    "Item",
+                    "Chance",
+                    "Amount",
+                ],
+                inventory_rows,
             )
         )
 
     _write_page(
         output,
-        "Status Effects",
-        "Character status effects grouped by category, with category-specific properties and food item relationships.",
+        "Animal Equipment",
+        "Horse starting gear and animal starting equipment templates, including items, probabilities, and quantities.",
+        sections,
+    )
+
+    return template_count
+
+
+def write_quest_animals_page(
+    output: Path,
+    animals: list[QuestAnimal],
+) -> None:
+    rows = [
+        {
+            "Animal": animal.name,
+            "Species": animal.species,
+            "Breed": animal.breed,
+            "Life stage": animal.life_stage,
+            "Gender": animal.gender,
+            "Skill template": animal.skills,
+            "Starting equipment": animal.equipment,
+            "Special properties": "\n".join(animal.special),
+        }
+        for animal in animals
+    ]
+
+    sections = []
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Species",
+                "Breed",
+                "Life stage",
+                "Gender",
+                "Skill template",
+                "Starting equipment",
+                "Special properties",
+            ],
+            rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Quest Animals",
+        "Named quest animals, including species, breed, life stage, skills, equipment, and special properties.",
         sections,
     )
