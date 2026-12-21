@@ -206,19 +206,11 @@ def discover_injuries(
                     }
                 )
 
-        injury_tag = props.get("InjuryTag")
-        tag = (
-            text_value(injury_tag.get("TagName"))
-            if isinstance(injury_tag, dict)
-            else ""
-        )
-
         result.append(
             {
                 "name": text_value(props.get("DisplayName"))
                 or readable_name(path.stem),
                 "description": text_value(props.get("Description")),
-                "tag": tag,
                 "icon": props.get("InjuryIcon"),
                 "effects": effects,
                 "source": path.stem,

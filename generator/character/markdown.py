@@ -149,7 +149,6 @@ def write_injuries_page(
                     injury["name"],
                 ),
                 "Injury": injury["name"],
-                "Injury tag": injury["tag"],
                 "Description": injury["description"],
                 "Status effects": effects,
             }
@@ -157,7 +156,7 @@ def write_injuries_page(
 
     sections.extend(
         _table(
-            ["Icon", "Injury", "Injury tag", "Description", "Status effects"],
+            ["Icon", "Injury", "Description", "Status effects"],
             rows,
         )
     )
@@ -165,7 +164,7 @@ def write_injuries_page(
     _write_page(
         output,
         "Injuries",
-        "Character injuries, descriptions, injury tags, and linked status effects.",
+        "Character injuries, descriptions, and linked status effects.",
         sections,
     )
 
