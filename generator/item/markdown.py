@@ -10,7 +10,7 @@ def markdown_value(value):
     if value is None:
         return ""
 
-    return str(value).replace("|", r"\|").replace("\n", " ")
+    return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
 
 
 def render_table(
