@@ -5,15 +5,6 @@ from typing import Any
 from .cache import AnimalCache, display_reference, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
-LIVESTOCK_ORDER = (
-    "ChickenTemplate.json",
-    "CowTemplate.json",
-    "SheepTemplate.json",
-    "GoatTemplate.json",
-    "GooseTemplate.json",
-    "PigTemplate.json",
-)
-
 
 def _value(properties: dict[str, Any], key: str) -> Any:
     value = properties.get(key)
@@ -22,15 +13,9 @@ def _value(properties: dict[str, Any], key: str) -> Any:
 
 
 def discover_livestock(cache: AnimalCache) -> list[Livestock]:
-    by_name = {path.name: path for path in cache.animal_templates()}
     result = []
 
-    for filename in LIVESTOCK_ORDER:
-        path = by_name.get(filename)
-
-        if path is None:
-            continue
-
+    for path in cache.animal_templates():
         props = cache.properties(path)
         name = text_value(props.get("Name")) or path.stem.removesuffix("Template")
 

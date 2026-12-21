@@ -57,21 +57,18 @@ class AnimalCache:
         return value if isinstance(value, dict) else {}
 
     def animal_templates(self) -> tuple[Path, ...]:
-        names = {
-            "ChickenTemplate.json",
-            "CowTemplate.json",
-            "SheepTemplate.json",
-            "GoatTemplate.json",
-            "GooseTemplate.json",
-            "PigTemplate.json",
-        }
+        if not self.animals_root.is_dir():
+            return ()
 
         return tuple(
             sorted(
                 (
-                    self.animals_root / name
-                    for name in names
-                    if (self.animals_root / name).is_file()
+                    path
+                    for path in self.animals_root.glob("*Template.json")
+                    if path.is_file()
+                    and (props := self.properties(path)).get("ManureAmount") is not None
+                    and props.get("ManureInterval") is not None
+                    and "DefaultBreed" not in props
                 ),
                 key=lambda path: path.name.casefold(),
             )

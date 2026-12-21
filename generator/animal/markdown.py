@@ -252,7 +252,6 @@ def write_horses_page(
             "Tier": tier.tier,
             "Skill template": tier.skills,
             "Starting equipment": tier.equipment,
-            "Appearance variants": ", ".join(tier.appearance_variants),
         }
         for tier in tiers
     ]
@@ -271,7 +270,6 @@ def write_horses_page(
                 "Tier",
                 "Skill template",
                 "Starting equipment",
-                "Appearance variants",
             ],
             tier_rows,
         )
@@ -365,7 +363,7 @@ def write_horses_page(
     _write_page(
         output,
         "Horses",
-        "Horse breeds, statistics, tiers, traits, and appearance variants",
+        "Horse breeds, statistics, tiers, and traits",
         sections,
     )
 
