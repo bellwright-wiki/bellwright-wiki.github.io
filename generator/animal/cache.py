@@ -253,6 +253,7 @@ def display_reference(value: Any) -> str:
         "QuestAnimalNpcTemplate",
         "AnimalNpcTemplate",
         "NpcTemplate",
+        "HorseTrait",
         "Template",
         "Breed",
     ):
