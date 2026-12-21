@@ -158,13 +158,19 @@ def write_status_effects_page(
         if value == "":
             value = effect["death_chance"]
 
+        modifier = effect["modifier"]
+
+        if modifier and value != "":
+            modifier_value = f"{modifier}: {value}"
+        else:
+            modifier_value = modifier or value
+
         rows.append(
             {
                 "Effect": effect["name"],
                 "Category": effect["category"],
                 "Action": effect["action"],
-                "Modifier": effect["modifier"],
-                "Value": value,
+                "Modifier": modifier_value,
                 "Damage type": effect["damage_type"],
                 "Permanent": effect["permanent"],
                 "Morale factor": effect["morale_factor"],
@@ -179,7 +185,6 @@ def write_status_effects_page(
                 "Category",
                 "Action",
                 "Modifier",
-                "Value",
                 "Damage type",
                 "Permanent",
                 "Morale factor",
