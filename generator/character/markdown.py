@@ -189,7 +189,6 @@ def _status_effect_headers(category: str) -> list[str]:
     if category == "Happiness":
         return [
             "Effect",
-            "Type",
             "Action",
             "Modifier",
             "Value",
@@ -267,9 +266,6 @@ def _status_effect_row(
         "Morale factor": effect["morale_factor"],
         "Stat / damage type": effect["stat_type"] or effect["damage_type"],
     }
-
-    if category == "Happiness":
-        row["Type"] = effect["type"]
 
     if category == "Food":
         row["Food items"] = "\n".join(food_usage.get(effect["source"], []))

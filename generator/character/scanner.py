@@ -155,18 +155,6 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
         relative = path.relative_to(cache.status_effects_root)
         category = relative.parts[0] if len(relative.parts) > 1 else "Other"
 
-        effect_type = ""
-
-        if category == "HappinessStatusEffects":
-            effect_type = next(
-                (
-                    part
-                    for part in relative.parts[1:-1]
-                    if part.casefold() in ("positive", "negative")
-                ),
-                "",
-            ).title()
-
         category_names = {
             "Alcohol": "Alcohol",
             "AnimalStress": "Animal Stress",
@@ -184,7 +172,6 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
         result[path.stem] = {
             "name": readable_name(path.stem),
             "category": category_names.get(category, readable_name(category)),
-            "type": effect_type,
             "action": enum_value(props.get("ActionType")),
             "modifier": enum_value(props.get("ModifierType")),
             "value": props.get("Value", ""),
