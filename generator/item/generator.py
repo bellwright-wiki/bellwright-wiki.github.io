@@ -19,6 +19,7 @@ def _rows(
     icon_index,
     icon_out,
     icon_prefix,
+    asset_cache,
 ):
     if not items:
         return [], []
@@ -35,6 +36,7 @@ def _rows(
             "icon": "",
             "damaged_item": item.damaged_item,
             "unbroken_parent": item.unbroken_parent,
+            "asset_cache": asset_cache,
         }
 
         icon_path = icon.find_icon(
@@ -306,6 +308,7 @@ def _write_category_pages(
     docs: Path,
     icon_index,
     icon_out: Path,
+    asset_cache: AssetCache,
 ) -> list[dict]:
     pages: list[dict] = []
 
@@ -346,6 +349,7 @@ def _write_category_pages(
             icon_index,
             icon_out,
             "../" * relative_depth,
+            asset_cache,
         )
 
         markdown.write_page(
@@ -521,6 +525,7 @@ def generate(
         docs,
         icon_index,
         icon_out,
+        asset_cache,
     )
 
     group_pages = _write_group_pages(
