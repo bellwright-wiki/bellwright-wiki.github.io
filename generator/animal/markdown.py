@@ -491,16 +491,6 @@ def _equipment_template_name(path: Path) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
 
 
-def _equipment_animal_name(path: Path, equipment_root: Path) -> str:
-    if path.parent.name == "HorseStartingGear":
-        return "Horse"
-
-    if path.parent != equipment_root:
-        return path.parent.name
-
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
-
-
 def _equipment_probability(value: Any) -> str:
     if not isinstance(value, (int, float)):
         return ""
@@ -541,8 +531,6 @@ def write_animal_equipment_page(
             continue
 
         template = _equipment_template_name(path)
-        animal = _equipment_animal_name(path, cache.animal_equipment_root)
-
         has_horse_gear = any(slot in props for slot in horse_slots)
         inventory_items = props.get("InventoryItems")
 
@@ -566,7 +554,6 @@ def write_animal_equipment_page(
 
                     horse_rows.append(
                         {
-                            "Animal": animal,
                             "Equipment template": template,
                             "Slot": slot,
                             "Item": item,
@@ -592,7 +579,6 @@ def write_animal_equipment_page(
 
                 inventory_rows.append(
                     {
-                        "Animal": animal,
                         "Equipment template": template,
                         "Item": item,
                         "Chance": _equipment_probability(entry.get("Chance")),
@@ -613,7 +599,6 @@ def write_animal_equipment_page(
         sections.extend(
             _table(
                 [
-                    "Animal",
                     "Equipment template",
                     "Slot",
                     "Item",
@@ -634,7 +619,6 @@ def write_animal_equipment_page(
         sections.extend(
             _table(
                 [
-                    "Animal",
                     "Equipment template",
                     "Item",
                     "Chance",
