@@ -90,11 +90,7 @@ def _injury_icon(
 
 
 def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
-    sections = [
-        "Morale factors describe events and conditions that influence a character's morale. "
-        "Values are the configured morale changes in the game data.",
-        "",
-    ]
+    sections = []
 
     rows = [
         {
@@ -138,16 +134,11 @@ def write_injuries_page(
     icon_index: dict[str, Path],
     icon_out: Path,
 ) -> None:
-    sections = [
-        "Injuries are character conditions that can apply one or more status effects. "
-        "The listed effects are resolved from the injury's configured references.",
-        "",
-    ]
-
+    sections = []
     rows = []
 
     for injury in injuries:
-        effects = ", ".join(effect["name"] for effect in injury["effects"])
+        effects = "\n".join(effect["name"] for effect in injury["effects"])
 
         rows.append(
             {
@@ -185,10 +176,6 @@ def write_status_effects_page(
     food_usage: dict[str, list[str]],
 ) -> None:
     sections = [
-        "Status effects are configured modifiers and character conditions. "
-        "The exported assets use several different effect classes, so some fields "
-        "are only populated for applicable effect types.",
-        "",
         "## Configured Effects",
         "",
     ]
@@ -214,7 +201,7 @@ def write_status_effects_page(
                 "Damage type": effect["damage_type"],
                 "Permanent": effect["permanent"],
                 "Morale factor": effect["morale_factor"],
-                "Food items": ", ".join(food_usage.get(key, [])),
+                "Food items": "\n".join(food_usage.get(key, [])),
             }
         )
 
