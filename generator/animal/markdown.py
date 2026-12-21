@@ -107,7 +107,8 @@ def write_livestock_page(
 
         rows.append(
             {
-                "Animal": (icon_html + " " if icon_html else "") + animal.name,
+                "Icon": icon_html,
+                "Animal": animal.name,
                 "Price": animal.price,
                 "Lifespan (days)": animal.lifespan,
                 "Young stage (days)": animal.cub_stage,
@@ -128,6 +129,7 @@ def write_livestock_page(
     sections.extend(
         _table(
             [
+                "Icon",
                 "Animal",
                 "Price",
                 "Lifespan (days)",
