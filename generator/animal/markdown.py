@@ -201,7 +201,7 @@ def write_livestock_page(
     _write_page(
         output,
         "Livestock",
-        "Livestock species and husbandry data",
+        "Livestock prices, lifecycle stages, breeding names, manure production, and husbandry facilities.",
         sections,
     )
 
@@ -389,7 +389,7 @@ def write_horses_page(
     _write_page(
         output,
         "Horses",
-        "Horse breeds, statistics, tiers, husbandry, and detailed traits",
+        "Horse breed prices and stats, tier templates, breeding facilities, and traits.",
         sections,
     )
 
@@ -483,7 +483,7 @@ def write_animal_skills_page(
     _write_page(
         output,
         "Animal Skills",
-        "Animal skill templates, starting skill ranges, and potential maximum levels",
+        "Animal skill templates with starting skill ranges and potential maximum levels.",
         sections,
     )
 
@@ -615,7 +615,7 @@ def write_animal_equipment_page(
     _write_page(
         output,
         "Animal Equipment",
-        "Animal starting equipment templates, equipment slots, probabilities, and quantities",
+        "Animal equipment templates, item slots, probabilities, and inventory quantities.",
         sections,
     )
 
@@ -664,6 +664,6 @@ def write_quest_animals_page(
     _write_page(
         output,
         "Quest Animals",
-        "Named and specially configured domestic animals",
+        "Named quest animals, including species, breed, life stage, skills, equipment, and special properties.",
         sections,
     )
