@@ -1,7 +1,9 @@
+
 from pathlib import Path
 
 from . import icon, renderer
 from .animal import generator as animal_generator
+from .character import generator as character_generator
 from .item import generator as item_generator
 from .quest import generator as quest_generator
 
@@ -34,6 +36,7 @@ def main() -> None:
     )
     generators = (
         animal_generator.generate,
+        character_generator.generate,
         item_generator.generate,
         quest_generator.generate,
     )
