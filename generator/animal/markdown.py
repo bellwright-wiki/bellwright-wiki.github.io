@@ -15,7 +15,7 @@ def _cell(value: Any) -> str:
     if value is None:
         return ""
 
-    return str(value).replace("|", r"\|").replace("\n", " ")
+    return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
