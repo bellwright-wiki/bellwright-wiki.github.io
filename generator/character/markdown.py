@@ -6,20 +6,6 @@ from typing import Any
 
 from ..navigation import breadcrumb_include
 
-STATUS_EFFECT_CATEGORIES = {
-    "Alcohol": "Alcohol",
-    "AnimalStress": "Animal Stress",
-    "DeathChanceStatusEffects": "Death Chance",
-    "Food": "Food",
-    "HappinessStatusEffects": "Happiness",
-    "Hunger": "Hunger",
-    "InjuryStatusEffects": "Injury",
-    "MoraleStatusEffects": "Morale",
-    "Sleep": "Sleep",
-    "Traits": "Traits",
-    "WinterStatusEffects": "Winter",
-}
-
 
 def _cell(value: Any) -> str:
     if value is None:

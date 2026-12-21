@@ -154,7 +154,10 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
         relative = path.relative_to(cache.status_effects_root)
         category = relative.parts[0] if len(relative.parts) > 1 else "Other"
-        category = readable_name(category.removesuffix("StatusEffects"))
+        category = CAMEL_CASE.sub(
+            " ",
+            category.removesuffix("StatusEffects"),
+        ).strip()
 
         result[path.stem] = {
             "name": readable_name(path.stem),
