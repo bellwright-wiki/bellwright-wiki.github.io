@@ -17,7 +17,6 @@ class AnimalCache:
     """Discover and parse animal-related JSON exports once per generator run."""
 
     def __init__(self, assets_root: Path) -> None:
-        self.assets_root = assets_root
         self.animals_root = assets_root / ANIMALS_ROOT
         self.horse_traits_root = assets_root / HORSE_TRAITS_ROOT
         self.animal_skills_root = assets_root / ANIMAL_SKILLS_ROOT

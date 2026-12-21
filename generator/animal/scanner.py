@@ -17,7 +17,6 @@ def discover_livestock(cache: AnimalCache) -> list[Livestock]:
 
         result.append(
             Livestock(
-                source=path,
                 name=text_value(props.get("Name"))
                 or path.stem.removesuffix("Template"),
                 price=props.get("DefaultPrice", ""),
@@ -61,7 +60,6 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
 
         result.append(
             HorseBreed(
-                source=path,
                 name=text_value(props.get("Name")) or path.stem.removesuffix("Breed"),
                 price=props.get("DefaultPrice", ""),
                 stats=stats,
@@ -83,32 +81,12 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
         skills = display_reference(props.get("AnimalSkillTemplate"))
         equipment = display_reference(props.get("AnimalStartingEquipmentTemplate"))
 
-        variants = []
-        raw_variations = props.get("AnimalVariations")
-
-        if isinstance(raw_variations, list):
-            for variation in raw_variations:
-                if not isinstance(variation, dict):
-                    continue
-
-                materials = variation.get("MaterialsList")
-
-                if not isinstance(materials, list) or not materials:
-                    continue
-
-                body = display_reference(materials[-1])
-
-                if body and body not in variants:
-                    variants.append(body)
-
         result.append(
             HorseTier(
-                source=path,
                 breed=breed,
                 tier=tier,
                 skills=skills,
                 equipment=equipment,
-                appearance_variants=tuple(variants),
             )
         )
 
@@ -233,7 +211,6 @@ def discover_horse_traits(cache: AnimalCache) -> list[HorseTrait]:
 
         result.append(
             HorseTrait(
-                source=path,
                 name=text_value(props.get("Name"))
                 or path.stem.removesuffix("HorseTrait"),
                 description=text_value(props.get("Description")),
@@ -271,7 +248,6 @@ def discover_quest_animals(cache: AnimalCache) -> list[QuestAnimal]:
 
         result.append(
             QuestAnimal(
-                source=path,
                 name=name,
                 species=display_reference(props.get("AnimalTypeTemplate")),
                 breed=display_reference(props.get("Breed")),
