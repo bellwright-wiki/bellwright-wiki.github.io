@@ -133,9 +133,7 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
                 "flavor": text_value(props.get("FlavorText")),
                 "value": props.get("Value", ""),
                 "category": _category_name(cache, category_ref, categories),
-                "lasting_type": enum_value(props.get("LastingType")),
                 "duration": props.get("DaysDuration", ""),
-                "instant": props.get("bInstant", ""),
                 "source": path.stem,
             }
         )

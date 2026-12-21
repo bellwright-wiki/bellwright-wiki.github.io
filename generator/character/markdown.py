@@ -79,8 +79,6 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
             "Morale value": factor["value"],
             "Description": factor["description"],
             "Duration (days)": factor["duration"],
-            "Lasting type": factor["lasting_type"],
-            "Instant": factor["instant"],
         }
         for factor in factors
     ]
@@ -93,8 +91,6 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
                 "Morale value",
                 "Description",
                 "Duration (days)",
-                "Lasting type",
-                "Instant",
             ],
             rows,
         )
