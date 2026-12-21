@@ -4,22 +4,15 @@
     {
       "label": "Clean generated docs",
       "type": "shell",
-      "command": "powershell",
-      "args": [
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        "Get-ChildItem -Path .\\docs -Recurse -File -Filter *.md | Remove-Item -Force; if (Test-Path .\\docs\\assets) { Get-ChildItem -Path .\\docs\\assets -Exclude *.js,*.css | Remove-Item -Recurse -Force }"
-      ],
+      "command": "find docs -type f -name '*.md' -delete && find docs -depth -type d -empty -delete",
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
     },
     {
-      "label": "Generate docs", 
-      "type": "shell",
+      "label": "Generate docs",
+      "type": "process",
       "command": "python",
       "args": [
         "-m",
