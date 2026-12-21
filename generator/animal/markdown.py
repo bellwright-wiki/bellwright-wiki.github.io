@@ -526,7 +526,8 @@ def write_animal_equipment_page(
     output: Path,
     cache: AnimalCache,
 ) -> int:
-    rows = []
+    horse_rows = []
+    inventory_rows = []
     template_count = 0
 
     for path in cache.animal_equipment_templates():
@@ -536,10 +537,14 @@ def write_animal_equipment_page(
             continue
 
         template_count += 1
-        animal = (
-            "Horse" if path.parent.name == "HorseStartingGear" else path.parent.name
-        )
         template = _equipment_template_name(path)
+
+        if path.parent.name == "HorseStartingGear":
+            animal = "Horse"
+        elif path.parent == cache.animal_equipment_root:
+            animal = template
+        else:
+            animal = path.parent.name
 
         for slot in ("Horseshoes", "Headgear", "Saddle", "Saddlebags"):
             entries = props.get(slot)
@@ -556,14 +561,13 @@ def write_animal_equipment_page(
                 if not item:
                     continue
 
-                rows.append(
+                horse_rows.append(
                     {
                         "Animal": animal,
                         "Equipment template": template,
                         "Slot": slot,
                         "Item": item,
                         "Probability": _equipment_probability(entry.get("Probability")),
-                        "Amount": "",
                     }
                 )
 
@@ -579,37 +583,64 @@ def write_animal_equipment_page(
                 if not item:
                     continue
 
-                rows.append(
+                inventory_rows.append(
                     {
                         "Animal": animal,
                         "Equipment template": template,
-                        "Slot": "Inventory",
                         "Item": item,
-                        "Probability": _equipment_probability(entry.get("Chance")),
+                        "Chance": _equipment_probability(entry.get("Chance")),
                         "Amount": _equipment_amount(entry.get("AmountRange")),
                     }
                 )
 
     sections = []
 
-    sections.extend(
-        _table(
+    if horse_rows:
+        sections.extend(
             [
-                "Animal",
-                "Equipment template",
-                "Slot",
-                "Item",
-                "Probability",
-                "Amount",
-            ],
-            rows,
+                "## Horse Equipment",
+                "",
+            ]
         )
-    )
+
+        sections.extend(
+            _table(
+                [
+                    "Animal",
+                    "Equipment template",
+                    "Slot",
+                    "Item",
+                    "Probability",
+                ],
+                horse_rows,
+            )
+        )
+
+    if inventory_rows:
+        sections.extend(
+            [
+                "## Animal Inventory",
+                "",
+            ]
+        )
+
+        sections.extend(
+            _table(
+                [
+                    "Animal",
+                    "Equipment template",
+                    "Item",
+                    "Chance",
+                    "Amount",
+                ],
+                inventory_rows,
+            )
+        )
 
     _write_page(
         output,
         "Animal Equipment",
-        "Animal equipment templates, item slots, probabilities, and inventory quantities.",
+        "Animal equipment templates, horse gear slots, inventory items, probabilities, and quantities.",
         sections,
     )
 
