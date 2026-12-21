@@ -155,15 +155,44 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
         relative = path.relative_to(cache.status_effects_root)
         category = relative.parts[0] if len(relative.parts) > 1 else "Other"
 
+        effect_type = ""
+
+        if category == "HappinessStatusEffects":
+            effect_type = next(
+                (
+                    part
+                    for part in relative.parts[1:-1]
+                    if part.casefold() in ("positive", "negative")
+                ),
+                "",
+            ).title()
+
+        category_names = {
+            "Alcohol": "Alcohol",
+            "AnimalStress": "Animal Stress",
+            "DeathChanceStatusEffects": "Death Chance",
+            "Food": "Food",
+            "HappinessStatusEffects": "Happiness",
+            "Hunger": "Hunger",
+            "InjuryStatusEffects": "Injury",
+            "MoraleStatusEffects": "Morale",
+            "Sleep": "Sleep",
+            "Traits": "Traits",
+            "WinterStatusEffects": "Winter",
+        }
+
         result[path.stem] = {
             "name": readable_name(path.stem),
-            "category": readable_name(category),
+            "category": category_names.get(category, readable_name(category)),
+            "type": effect_type,
             "action": enum_value(props.get("ActionType")),
             "modifier": enum_value(props.get("ModifierType")),
             "value": props.get("Value", ""),
             "death_chance": props.get("DeathChance", ""),
             "damage_type": reference_name(props.get("DamageTypeModified")),
-            "npc_category": enum_value(props.get("NpcCategory")),
+            "stat_type": enum_value(props.get("StatType")),
+            "stress_factor": text_value(props.get("StressFactorName")),
+            "stress_value": props.get("StressValue", ""),
             "permanent": props.get("bPermanent", ""),
             "morale_factor": reference_name(props.get("MoraleFactor")),
             "stacking": enum_value(props.get("StackingMode")),

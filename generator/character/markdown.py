@@ -6,6 +6,20 @@ from typing import Any
 
 from ..navigation import breadcrumb_include
 
+STATUS_EFFECT_CATEGORIES = {
+    "Alcohol": "Alcohol",
+    "AnimalStress": "Animal Stress",
+    "DeathChanceStatusEffects": "Death Chance",
+    "Food": "Food",
+    "HappinessStatusEffects": "Happiness",
+    "Hunger": "Hunger",
+    "InjuryStatusEffects": "Injury",
+    "MoraleStatusEffects": "Morale",
+    "Sleep": "Sleep",
+    "Traits": "Traits",
+    "WinterStatusEffects": "Winter",
+}
+
 
 def _cell(value: Any) -> str:
     if value is None:
@@ -137,66 +151,176 @@ def write_injuries_page(
     )
 
 
+def _status_effect_headers(category: str) -> list[str]:
+    if category == "Alcohol":
+        return [
+            "Effect",
+            "Action",
+            "Modifier",
+            "Value",
+            "Stacking",
+            "Duration",
+        ]
+
+    if category == "Animal Stress":
+        return [
+            "Effect",
+            "Stress factor",
+            "Stress value",
+            "Stacking",
+            "Duration",
+        ]
+
+    if category == "Death Chance":
+        return [
+            "Effect",
+            "Death chance",
+            "Permanent",
+        ]
+
+    if category == "Food":
+        return [
+            "Effect",
+            "Action",
+            "Modifier",
+            "Value",
+            "Permanent",
+            "Food items",
+        ]
+
+    if category == "Happiness":
+        return [
+            "Effect",
+            "Type",
+            "Action",
+            "Modifier",
+            "Value",
+            "Permanent",
+        ]
+
+    if category == "Hunger":
+        return [
+            "Effect",
+            "Action",
+            "Modifier",
+            "Value",
+            "Permanent",
+        ]
+
+    if category == "Injury":
+        return [
+            "Effect",
+            "Stat / damage type",
+            "Modifier",
+            "Value",
+            "Permanent",
+        ]
+
+    if category == "Morale":
+        return [
+            "Effect",
+            "Morale factor",
+            "Stacking",
+            "Duration",
+        ]
+
+    if category == "Sleep":
+        return [
+            "Effect",
+            "Action",
+            "Modifier",
+            "Value",
+            "Duration",
+        ]
+
+    if category in ("Traits", "Winter"):
+        return [
+            "Effect",
+            "Action",
+            "Modifier",
+            "Value",
+            "Permanent",
+        ]
+
+    return [
+        "Effect",
+        "Action",
+        "Modifier",
+        "Value",
+        "Permanent",
+        "Duration",
+    ]
+
+
+def _status_effect_row(
+    effect: dict[str, Any],
+    category: str,
+    food_usage: dict[str, list[str]],
+) -> dict[str, Any]:
+    value = effect["value"]
+
+    if value == "":
+        value = effect["death_chance"]
+
+    row = {
+        "Effect": effect["name"],
+        "Action": effect["action"],
+        "Modifier": effect["modifier"],
+        "Value": value,
+        "Permanent": effect["permanent"],
+        "Duration": effect["duration"],
+        "Stacking": effect["stacking"],
+        "Stress factor": effect["stress_factor"],
+        "Stress value": effect["stress_value"],
+        "Morale factor": effect["morale_factor"],
+        "Stat / damage type": effect["stat_type"] or effect["damage_type"],
+    }
+
+    if category == "Happiness":
+        row["Type"] = effect["type"]
+
+    if category == "Food":
+        row["Food items"] = "\n".join(food_usage.get(effect["source"], []))
+
+    return row
+
+
 def write_status_effects_page(
     output: Path,
     effects: dict[str, dict[str, Any]],
     food_usage: dict[str, list[str]],
 ) -> None:
-    sections = [
-        "## Configured Effects",
-        "",
-    ]
+    grouped: dict[str, list[dict[str, Any]]] = {}
 
-    rows = []
+    for effect in effects.values():
+        category = effect["category"]
+        grouped.setdefault(category, []).append(effect)
 
-    for key, effect in sorted(
-        effects.items(),
-        key=lambda item: (item[1]["category"].casefold(), item[1]["name"].casefold()),
-    ):
-        value = effect["value"]
+    sections = []
 
-        if value == "":
-            value = effect["death_chance"]
-
-        modifier = effect["modifier"]
-
-        if modifier and value != "":
-            modifier_value = f"{modifier}: {value}"
-        else:
-            modifier_value = modifier or value
-
-        rows.append(
-            {
-                "Effect": effect["name"],
-                "Category": effect["category"],
-                "Action": effect["action"],
-                "Modifier": modifier_value,
-                "Damage type": effect["damage_type"],
-                "Permanent": effect["permanent"],
-                "Morale factor": effect["morale_factor"],
-                "Food items": "\n".join(food_usage.get(key, [])),
-            }
+    for category in sorted(grouped, key=str.casefold):
+        rows = sorted(
+            grouped[category],
+            key=lambda effect: effect["name"].casefold(),
         )
 
-    sections.extend(
-        _table(
+        sections.extend(
             [
-                "Effect",
-                "Category",
-                "Action",
-                "Modifier",
-                "Damage type",
-                "Permanent",
-                "Morale factor",
-                "Food items",
-            ],
-            rows,
+                f"## {category}",
+                "",
+            ]
         )
-    )
+
+        sections.extend(
+            _table(
+                _status_effect_headers(category),
+                [_status_effect_row(effect, category, food_usage) for effect in rows],
+            )
+        )
 
     _write_page(
         output,
         "Status Effects",
-        "Character status effects, modifiers, values, and food item relationships.",
+        "Character status effects grouped by category, with category-specific properties and food item relationships.",
         sections,
     )
