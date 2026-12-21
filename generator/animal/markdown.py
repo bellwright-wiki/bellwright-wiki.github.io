@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -366,6 +367,102 @@ def write_horses_page(
         "Horse breeds, statistics, tiers, and traits",
         sections,
     )
+
+
+def _skill_template_name(path: Path) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+
+
+def _skill_range(value: Any) -> str:
+    if not isinstance(value, dict):
+        return ""
+
+    minimum = value.get("Min")
+    maximum = value.get("Max")
+
+    if minimum is None or maximum is None:
+        return ""
+
+    return f"{minimum}–{maximum}"
+
+
+def write_animal_skills_page(
+    output: Path,
+    cache: AnimalCache,
+) -> int:
+    rows = []
+    template_count = 0
+
+    for path in cache.animal_skill_templates():
+        props = cache.properties(path)
+        skill_levels = props.get("SkillLevels")
+        potential_levels = props.get("PotentialMaxSkillLevels")
+
+        if not isinstance(skill_levels, list):
+            continue
+
+        potential_by_skill = {}
+
+        if isinstance(potential_levels, list):
+            for entry in potential_levels:
+                if not isinstance(entry, dict):
+                    continue
+
+                key = entry.get("Key")
+
+                if isinstance(key, str):
+                    potential_by_skill[key] = entry.get("Value", "")
+
+        template_count += 1
+        animal = path.parent.name
+        template = _skill_template_name(path)
+
+        for entry in skill_levels:
+            if not isinstance(entry, dict):
+                continue
+
+            key = entry.get("Key")
+
+            if not isinstance(key, str):
+                continue
+
+            skill = key.rsplit("::", 1)[-1]
+            rows.append(
+                {
+                    "Animal": animal,
+                    "Skill template": template,
+                    "Skill": skill,
+                    "Starting level range": _skill_range(entry.get("Value")),
+                    "Potential maximum": potential_by_skill.get(key, ""),
+                }
+            )
+
+    sections = [
+        "## Animal skill templates",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Skill template",
+                "Skill",
+                "Starting level range",
+                "Potential maximum",
+            ],
+            rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Animal Skills",
+        "Animal skill templates, starting skill ranges, and potential maximum levels",
+        sections,
+    )
+
+    return template_count
 
 
 def write_quest_animals_page(
