@@ -142,7 +142,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
             "Stacking",
             "Duration",
@@ -167,7 +166,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
             "Food items",
         ]
@@ -176,7 +174,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
         ]
 
@@ -184,7 +181,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
         ]
 
@@ -192,7 +188,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Stat / damage type",
-            "Modifier",
             "Value",
         ]
 
@@ -208,7 +203,6 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
             "Duration",
         ]
@@ -217,14 +211,12 @@ def _status_effect_headers(category: str) -> list[str]:
         return [
             "Effect",
             "Action",
-            "Modifier",
             "Value",
         ]
 
     return [
         "Effect",
         "Action",
-        "Modifier",
         "Value",
         "Duration",
     ]
@@ -236,6 +228,15 @@ def _status_effect_row(
     food_usage: dict[str, list[str]],
 ) -> dict[str, Any]:
     value = effect["value"]
+    modifier = effect["modifier"]
+
+    if modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier":
+        try:
+            value = f"{float(value) * 100:+g}%"
+        except (TypeError, ValueError):
+            value = str(value)
+    else:
+        value = str(value)
 
     if value == "":
         value = effect["death_chance"]
@@ -243,7 +244,6 @@ def _status_effect_row(
     row = {
         "Effect": effect["name"],
         "Action": effect["action"],
-        "Modifier": effect["modifier"],
         "Value": value,
         "Duration": effect["duration"],
         "Stacking": effect["stacking"],
@@ -251,6 +251,7 @@ def _status_effect_row(
         "Stress value": effect["stress_value"],
         "Morale factor": effect["morale_factor"],
         "Stat / damage type": effect["stat_type"] or effect["damage_type"],
+        "Death chance": effect["death_chance"],
     }
 
     if category == "Food":
