@@ -258,7 +258,7 @@ def write_horses_page(
 
     sections.extend(
         [
-            "## Horse tiers and appearance",
+            "## Horse Tiers",
             "",
         ]
     )
@@ -437,7 +437,7 @@ def write_animal_skills_page(
             )
 
     sections = [
-        "## Animal skill templates",
+        "## Animal Skill Templates",
         "",
     ]
 

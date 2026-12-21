@@ -75,7 +75,7 @@ def generate(
         "pages": [
             {"title": "Livestock", "slug": "animals/livestock"},
             {"title": "Horses", "slug": "animals/horses"},
-            {"title": "Animal Skills", "slug": "animals/skills"},
+            {"title": "Animal Skill Templates", "slug": "animals/skills"},
             {"title": "Quest Animals", "slug": "animals/quest-animals"},
         ],
     }
