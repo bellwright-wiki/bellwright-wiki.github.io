@@ -6,11 +6,22 @@ from typing import Any
 from .cache import AnimalCache, display_reference, reference_name, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
+STAT_LABELS = {
+    "Health": "Health",
+    "Stamina": "Stamina",
+    "TopSpeed": "Top speed",
+    "Acceleration": "Acceleration",
+    "Turning": "Turning",
+    "Carry": "Carry",
+}
 
-def _value(properties: dict[str, Any], key: str) -> Any:
-    value = properties.get(key)
+TIER_LABELS = {
+    "LowTier": "Low",
+    "MedTier": "Medium",
+    "HighTier": "High",
+}
 
-    return value if value is not None else ""
+STATUS_TYPE_PATTERN = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def discover_livestock(cache: AnimalCache) -> list[Livestock]:
@@ -18,42 +29,26 @@ def discover_livestock(cache: AnimalCache) -> list[Livestock]:
 
     for path in cache.animal_templates():
         props = cache.properties(path)
-        name = text_value(props.get("Name")) or path.stem.removesuffix("Template")
 
         result.append(
             Livestock(
                 source=path,
-                name=name,
-                price=_value(props, "DefaultPrice"),
-                lifespan=_value(props, "LifeSpanDaysPeriod"),
-                cub_stage=_value(props, "CubStageDaysPeriod"),
+                name=text_value(props.get("Name"))
+                or path.stem.removesuffix("Template"),
+                price=props.get("DefaultPrice", ""),
+                lifespan=props.get("LifeSpanDaysPeriod", ""),
+                cub_stage=props.get("CubStageDaysPeriod", ""),
                 male=text_value(props.get("MaleName")),
                 female=text_value(props.get("FemaleName")),
                 cub=text_value(props.get("CubName")),
-                manure_amount=_value(props, "ManureAmount"),
-                manure_interval=_value(props, "ManureInterval"),
-                wandering_distance=_value(props, "MaxHousingWanderingDistance"),
+                manure_amount=props.get("ManureAmount", ""),
+                manure_interval=props.get("ManureInterval", ""),
+                wandering_distance=props.get("MaxHousingWanderingDistance", ""),
                 properties=props,
             )
         )
 
     return result
-
-
-def _stat_rows(value: Any) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        return {}
-
-    labels = {
-        "Health": "Health",
-        "Stamina": "Stamina",
-        "TopSpeed": "Top speed",
-        "Acceleration": "Acceleration",
-        "Turning": "Turning",
-        "Carry": "Carry",
-    }
-
-    return {labels[key]: item for key, item in value.items() if key in labels}
 
 
 def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
@@ -64,23 +59,29 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
         traits = props.get("Traits")
 
         default_traits = (
-            tuple(
-                filter(
-                    None,
-                    (display_reference(item) for item in traits),
-                )
-            )
+            tuple(name for item in traits if (name := display_reference(item)))
             if isinstance(traits, list)
             else ()
         )
 
+        standard = props.get("Standard")
+        stats = (
+            {
+                STAT_LABELS[key]: value
+                for key, value in standard.items()
+                if key in STAT_LABELS
+            }
+            if isinstance(standard, dict)
+            else {}
+        )
+
         result.append(
             HorseBreed(
-                path,
-                text_value(props.get("Name")) or path.stem.removesuffix("Breed"),
-                _value(props, "DefaultPrice"),
-                _stat_rows(props.get("Standard")),
-                default_traits,
+                source=path,
+                name=text_value(props.get("Name")) or path.stem.removesuffix("Breed"),
+                price=props.get("DefaultPrice", ""),
+                stats=stats,
+                default_traits=default_traits,
             )
         )
 
@@ -95,18 +96,15 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
         breed = display_reference(props.get("Breed")) or path.parent.name
         tier = path.stem.removesuffix("Template")
 
-        for prefix in ("LowTier", "MedTier", "HighTier"):
+        for prefix, label in TIER_LABELS.items():
             if tier.startswith(prefix):
-                tier = {
-                    "LowTier": "Low",
-                    "MedTier": "Medium",
-                    "HighTier": "High",
-                }[prefix]
+                tier = label
                 break
 
         skills = display_reference(props.get("AnimalSkillTemplate"))
         equipment = display_reference(props.get("AnimalStartingEquipmentTemplate"))
-        variants: list[str] = []
+
+        variants = []
         raw_variations = props.get("AnimalVariations")
 
         if isinstance(raw_variations, list):
@@ -116,24 +114,22 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
 
                 materials = variation.get("MaterialsList")
 
-                if not isinstance(materials, list):
+                if not isinstance(materials, list) or not materials:
                     continue
 
-                # The body material is the final slot in the exported material list.
-                if materials:
-                    body = display_reference(materials[-1])
+                body = display_reference(materials[-1])
 
-                    if body and body not in variants:
-                        variants.append(body)
+                if body and body not in variants:
+                    variants.append(body)
 
         result.append(
             HorseTier(
-                path,
-                breed,
-                tier,
-                skills,
-                equipment,
-                tuple(variants),
+                source=path,
+                breed=breed,
+                tier=tier,
+                skills=skills,
+                equipment=equipment,
+                appearance_variants=tuple(variants),
             )
         )
 
@@ -145,6 +141,7 @@ def _trait_effects(
     status_effects: dict[str, dict[str, Any]],
 ) -> tuple[str, ...]:
     effects = []
+
     modifiers = props.get("StatModifiers")
 
     if isinstance(modifiers, list):
@@ -199,8 +196,8 @@ def _trait_effects(
             modifier = str(status.get("ModifierType", "")).rsplit("::", 1)[-1]
             value = status.get("Value")
 
-            action = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", action)
-            modifier = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", modifier)
+            action = STATUS_TYPE_PATTERN.sub(" ", action)
+            modifier = STATUS_TYPE_PATTERN.sub(" ", modifier)
 
             details = []
 
@@ -226,41 +223,9 @@ def _trait_effects(
     return tuple(effects)
 
 
-def _trait_polarity(props: dict[str, Any]) -> str:
-    polarity = str(props.get("Polarity", "")).rsplit("::", 1)[-1]
-
-    return {
-        "Positive": "Positive",
-        "Negative": "Negative",
-    }.get(polarity, "Not specified")
-
-
-def _incompatible_traits(props: dict[str, Any]) -> tuple[str, ...]:
-    references = props.get("IncompatibleTraits")
-
-    if not isinstance(references, list):
-        return ()
-
-    result = []
-
-    for reference in references:
-        name = reference_name(reference)
-
-        if not name:
-            name = display_reference(reference)
-
-        name = name.removesuffix("HorseTrait")
-        name = name.replace("_", " ")
-        name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
-        name = " ".join(name.split())
-
-        if name and name not in result:
-            result.append(name)
-
-    return tuple(result)
-
-
-def _horse_status_effects(cache: AnimalCache) -> dict[str, dict[str, Any]]:
+def _horse_status_effects(
+    cache: AnimalCache,
+) -> dict[str, dict[str, Any]]:
     root = cache.horse_traits_root / "StatusEffects"
 
     if not root.is_dir():
@@ -289,11 +254,12 @@ def discover_horse_traits(cache: AnimalCache) -> list[HorseTrait]:
 
         result.append(
             HorseTrait(
-                path,
-                text_value(props.get("Name")) or path.stem.removesuffix("HorseTrait"),
-                text_value(props.get("Description")),
-                _trait_effects(props, status_effects),
-                props,
+                source=path,
+                name=text_value(props.get("Name"))
+                or path.stem.removesuffix("HorseTrait"),
+                description=text_value(props.get("Description")),
+                effects=_trait_effects(props, status_effects),
+                properties=props,
             )
         )
 
@@ -307,22 +273,22 @@ def discover_quest_animals(cache: AnimalCache) -> list[QuestAnimal]:
         cdo = cache.cdo(path)
         props = cache.properties(path)
 
-        # Save-reference assets have no normal CDO and are filtered by the cache.
         if not props or "NpcTemplate" not in str(cdo.get("Type", "")):
             continue
 
         name = text_value(props.get("Nickname")) or display_reference(
             {"ObjectPath": f"/{path.stem}"}
         )
+
         special = []
 
         if props.get("bIsImmortal") is True:
             special.append("Immortal")
 
-        if isinstance(props.get("bCanBeStolen"), bool):
-            special.append(
-                "Can be stolen" if props["bCanBeStolen"] else "Cannot be stolen"
-            )
+        can_be_stolen = props.get("bCanBeStolen")
+
+        if isinstance(can_be_stolen, bool):
+            special.append("Can be stolen" if can_be_stolen else "Cannot be stolen")
 
         result.append(
             QuestAnimal(
