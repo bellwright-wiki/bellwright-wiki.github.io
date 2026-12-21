@@ -358,10 +358,11 @@ def write_horses_page(
 
         trait_rows.append(
             {
-                "Trait": (icon_html + " " if icon_html else "") + trait.name,
+                "Icon": icon_html,
+                "Trait": trait.name,
                 "Polarity": polarity,
                 "Description": trait.description,
-                "Effects": "; ".join(trait.effects),
+                "Effects": "<br>".join(trait.effects),
                 "Incompatible traits": ", ".join(incompatible_names),
             }
         )
@@ -379,6 +380,7 @@ def write_horses_page(
     sections.extend(
         _table(
             [
+                "Icon",
                 "Trait",
                 "Polarity",
                 "Description",
