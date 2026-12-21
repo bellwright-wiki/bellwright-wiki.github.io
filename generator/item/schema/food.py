@@ -8,6 +8,9 @@ from .common import (
     tier,
 )
 
+ACTION_MODIFIER = re.compile(r"Modifier$")
+CAMEL_CASE = re.compile(r"([a-z0-9])([A-Z])")
+
 
 def _format_number(value, *, signed=False):
     try:
@@ -46,7 +49,6 @@ def effects(
                 continue
 
             effect = assets.properties(path)
-
             action = effect.get("ActionType", "")
             modifier = effect.get("ModifierType", "")
             value = effect.get("Value")
@@ -55,8 +57,8 @@ def effects(
                 continue
 
             action = action.rsplit("::", 1)[-1]
-            action = re.sub(r"Modifier$", "", action)
-            action = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", action)
+            action = ACTION_MODIFIER.sub("", action)
+            action = CAMEL_CASE.sub(r"\1 \2", action)
 
             if modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier":
                 try:

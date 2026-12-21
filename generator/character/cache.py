@@ -26,6 +26,7 @@ class CharacterCache:
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._properties: dict[Path, dict[str, Any]] = {}
+        self._file_lists: dict[tuple[Path, bool], tuple[Path, ...]] = {}
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
@@ -49,31 +50,32 @@ class CharacterCache:
 
     def properties(self, path: Path) -> dict[str, Any]:
         if path not in self._properties:
-            value = next(
+            self._properties[path] = next(
                 (
-                    obj.get("Properties")
+                    obj["Properties"]
                     for obj in self.objects(path)
                     if isinstance(obj.get("Properties"), dict)
                 ),
                 {},
             )
-            self._properties[path] = value
 
         return self._properties[path]
 
-    @staticmethod
-    def _json_files(root: Path, recursive: bool = True) -> tuple[Path, ...]:
-        if not root.is_dir():
-            return ()
+    def _json_files(self, root: Path, recursive: bool = True) -> tuple[Path, ...]:
+        key = (root, recursive)
+        if key not in self._file_lists:
+            if not root.is_dir():
+                self._file_lists[key] = ()
+            else:
+                iterator = root.rglob("*.json") if recursive else root.glob("*.json")
+                self._file_lists[key] = tuple(
+                    sorted(
+                        (path for path in iterator if path.is_file()),
+                        key=lambda path: path.as_posix().casefold(),
+                    )
+                )
 
-        iterator = root.rglob("*.json") if recursive else root.glob("*.json")
-
-        return tuple(
-            sorted(
-                (path for path in iterator if path.is_file()),
-                key=lambda path: path.as_posix().casefold(),
-            )
-        )
+        return self._file_lists[key]
 
     def morale_factors(self) -> tuple[Path, ...]:
         return tuple(
@@ -100,12 +102,8 @@ class CharacterCache:
         return self._json_files(self.traits_root, recursive=False)
 
     def food_items(self) -> tuple[Path, ...]:
-        result = []
-
-        for path in self._json_files(self.items_root):
-            props = self.properties(path)
-
-            if isinstance(props.get("ActiveFoodStatusEffects"), list):
-                result.append(path)
-
-        return tuple(result)
+        return tuple(
+            path
+            for path in self._json_files(self.items_root)
+            if isinstance(self.properties(path).get("ActiveFoodStatusEffects"), list)
+        )

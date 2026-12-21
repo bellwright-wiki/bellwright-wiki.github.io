@@ -85,24 +85,6 @@ def readable_name(value: str) -> str:
     return CAMEL_CASE.sub(" ", value).strip()
 
 
-def _category_name(
-    cache: CharacterCache,
-    reference: Any,
-    categories: dict[str, str],
-) -> str:
-    path = reference_path(reference)
-
-    if not path:
-        return ""
-
-    key = path.rsplit("/", 1)[-1]
-
-    if key in categories:
-        return categories[key]
-
-    return readable_name(key)
-
-
 def discover_morale_categories(cache: CharacterCache) -> dict[str, str]:
     result = {}
 
@@ -124,7 +106,8 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
         if not props:
             continue
 
-        category_ref = props.get("Category")
+        category_path = reference_path(props.get("Category"))
+        category_key = category_path.rsplit("/", 1)[-1] if category_path else ""
 
         result.append(
             {
@@ -132,7 +115,7 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
                 "description": text_value(props.get("Description")),
                 "flavor": text_value(props.get("FlavorText")),
                 "value": props.get("Value", ""),
-                "category": _category_name(cache, category_ref, categories),
+                "category": categories.get(category_key, readable_name(category_key)),
                 "duration": props.get("DaysDuration", ""),
                 "source": path.stem,
             }
@@ -222,27 +205,18 @@ def discover_injuries(
     return sorted(result, key=lambda item: item["name"].casefold())
 
 
-def discover_food_effect_usage(
-    cache: CharacterCache,
-    status_effects: dict[str, dict[str, Any]],
-) -> dict[str, list[str]]:
+def discover_food_effect_usage(cache: CharacterCache) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {}
 
     for path in cache.food_items():
         props = cache.properties(path)
         item_name = text_value(props.get("Name")) or readable_name(path.stem)
-        references = props.get("ActiveFoodStatusEffects")
 
-        if not isinstance(references, list):
-            continue
-
-        for reference in references:
+        for reference in props["ActiveFoodStatusEffects"]:
             name = reference_name(reference)
 
-            if not name:
-                continue
-
-            result.setdefault(name, []).append(item_name)
+            if name:
+                result.setdefault(name, []).append(item_name)
 
     for items in result.values():
         items.sort(key=str.casefold)
@@ -257,5 +231,5 @@ def discover_character_data(cache: CharacterCache) -> dict[str, Any]:
         "morale": discover_morale_factors(cache),
         "injuries": discover_injuries(cache, effects),
         "status_effects": effects,
-        "food_usage": discover_food_effect_usage(cache, effects),
+        "food_usage": discover_food_effect_usage(cache),
     }

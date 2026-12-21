@@ -22,13 +22,16 @@ class AssetCache:
         self.paths = tuple(discover_json(assets_root))
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
+        self._cdos: dict[Path, dict[str, Any]] = {}
+        self._properties: dict[Path, dict[str, Any]] = {}
         self._template_paths: dict[Path, Path | None] = {}
+        self._game_objects: dict[str, Path | None] = {}
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
                 objects: list[dict[str, Any]] = []
             else:
                 if isinstance(raw, list):
@@ -43,42 +46,49 @@ class AssetCache:
         return self._objects[path]
 
     def cdo(self, path: Path) -> dict[str, Any]:
-        return next(
-            (
-                obj
-                for obj in self.objects(path)
-                if isinstance(obj.get("Properties"), dict)
-            ),
-            {},
-        )
+        if path not in self._cdos:
+            self._cdos[path] = next(
+                (
+                    obj
+                    for obj in self.objects(path)
+                    if isinstance(obj.get("Properties"), dict)
+                ),
+                {},
+            )
+
+        return self._cdos[path]
 
     def properties(self, path: Path) -> dict[str, Any]:
-        properties = self.cdo(path).get("Properties")
+        if path not in self._properties:
+            value = self.cdo(path).get("Properties")
+            self._properties[path] = value if isinstance(value, dict) else {}
 
-        return properties if isinstance(properties, dict) else {}
+        return self._properties[path]
 
     def game_object(self, object_path: str) -> Path | None:
-        if not object_path.startswith("/Game/"):
-            return None
+        if object_path not in self._game_objects:
+            if not object_path.startswith("/Game/"):
+                result = None
+            else:
+                relative = object_path.removeprefix("/Game/").split(".", 1)[0]
+                path = (
+                    self.assets_root / "Bellwright" / "Content" / (relative + ".json")
+                )
+                result = path if path.exists() else None
 
-        relative = object_path.removeprefix("/Game/").split(".", 1)[0]
+            self._game_objects[object_path] = result
 
-        path = self.assets_root / "Bellwright" / "Content" / (relative + ".json")
-
-        return path if path.exists() else None
+        return self._game_objects[object_path]
 
     def template_path(self, path: Path) -> Path | None:
-        if path in self._template_paths:
-            return self._template_paths[path]
+        if path not in self._template_paths:
+            template = self.cdo(path).get("Template")
+            object_path = game_path(template)
+            self._template_paths[path] = (
+                self.game_object(object_path) if object_path else None
+            )
 
-        template = self.cdo(path).get("Template")
-        object_path = game_path(template)
-
-        result = self.game_object(object_path) if object_path else None
-
-        self._template_paths[path] = result
-
-        return result
+        return self._template_paths[path]
 
     def item_paths(self):
         for path in self.paths:
