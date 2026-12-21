@@ -1,0 +1,417 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .. import icon
+from ..navigation import breadcrumb_include, navigation_metadata
+from .cache import AnimalCache, display_reference, text_value
+from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
+
+
+def _cell(value: Any) -> str:
+    if value is None:
+        return ""
+
+    return str(value).replace("|", r"\|").replace("\n", " ")
+
+
+def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
+    if not rows:
+        return []
+
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+
+    lines.extend(
+        "| " + " | ".join(_cell(row.get(header, "")) for header in headers) + " |"
+        for row in rows
+    )
+    lines.append("")
+
+    return lines
+
+
+def _front_matter(title: str, description: str) -> list[str]:
+    return [
+        "---",
+        "layout: default",
+        f"title: {json.dumps(title)}",
+        f"description: {json.dumps(description)}",
+        *navigation_metadata(parent="Animals", parent_path="animals"),
+        "---",
+        "",
+        *breadcrumb_include(),
+    ]
+
+
+def _write_page(
+    path: Path,
+    title: str,
+    description: str,
+    sections: list[str],
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    lines = [
+        *_front_matter(title, description),
+        f"# {title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+        *sections,
+    ]
+
+    path.write_text(
+        "\n".join(lines).rstrip() + "\n",
+        encoding="utf-8",
+    )
+
+
+def _icon_cell(
+    properties: dict[str, Any],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+    prefix: str,
+    alt: str,
+) -> str:
+    source = icon.find_icon(properties, icon_index)
+
+    if source is None:
+        return ""
+
+    copied = icon.copy_icon(source, icon_out)
+
+    return f'<img src="{prefix}assets/icons/{copied.name}" alt="{alt}" width="40">'
+
+
+def write_livestock_page(
+    output: Path,
+    animals: list[Livestock],
+    cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    rows = []
+
+    for animal in animals:
+        icon_html = _icon_cell(
+            animal.properties,
+            icon_index,
+            icon_out,
+            "../",
+            animal.name,
+        )
+
+        rows.append(
+            {
+                "Animal": (icon_html + " " if icon_html else "") + animal.name,
+                "Price": animal.price,
+                "Lifespan (days)": animal.lifespan,
+                "Young stage (days)": animal.cub_stage,
+                "Male": animal.male,
+                "Female": animal.female,
+                "Young": animal.cub,
+                "Manure amount": animal.manure_amount,
+                "Manure interval": animal.manure_interval,
+                "Housing wander distance": animal.wandering_distance,
+            }
+        )
+
+    sections = [
+        "## Livestock",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Price",
+                "Lifespan (days)",
+                "Young stage (days)",
+                "Male",
+                "Female",
+                "Young",
+                "Manure amount",
+                "Manure interval",
+                "Housing wander distance",
+            ],
+            rows,
+        )
+    )
+
+    facilities = []
+
+    for path in cache.husbandry_facilities():
+        if path.stem == "HorseBreedingHusbandryFacility":
+            continue
+
+        props = cache.properties(path)
+        name = text_value(props.get("FacilityName")) or path.stem
+        consumed = display_reference(props.get("ConsumedItem"))
+        outputs = props.get("PossibleOutputs")
+        output_text = []
+
+        if isinstance(outputs, list):
+            for entry in outputs:
+                if isinstance(entry, dict):
+                    item = display_reference(entry.get("Key"))
+                    amount = entry.get("Value")
+
+                    if item:
+                        output_text.append(
+                            f"{item} × {amount}" if amount is not None else item
+                        )
+
+        facilities.append(
+            {
+                "Facility": name,
+                "Consumed item": consumed,
+                "Configured possible outputs": ", ".join(output_text),
+                "Investment cost": props.get("InvestmentCost", ""),
+                "Construction points": props.get("ConstructionPointsCost", ""),
+            }
+        )
+
+    sections.extend(
+        [
+            "## Husbandry facilities",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            [
+                "Facility",
+                "Consumed item",
+                "Configured possible outputs",
+                "Investment cost",
+                "Construction points",
+            ],
+            facilities,
+        )
+    )
+
+    _write_page(
+        output,
+        "Livestock",
+        "Livestock species and husbandry data",
+        sections,
+    )
+
+
+def write_horses_page(
+    output: Path,
+    breeds: list[HorseBreed],
+    tiers: list[HorseTier],
+    traits: list[HorseTrait],
+    cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    stat_names = [
+        "Health",
+        "Stamina",
+        "Top speed",
+        "Acceleration",
+        "Turning",
+        "Carry",
+    ]
+
+    breed_rows = []
+
+    for breed in breeds:
+        breed_rows.append(
+            {
+                "Breed": breed.name,
+                "Price": breed.price,
+                **{name: breed.stats.get(name, "") for name in stat_names},
+                "Default traits": ", ".join(breed.default_traits),
+            }
+        )
+
+    sections = [
+        "## Breeds",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            ["Breed", "Price", *stat_names, "Default traits"],
+            breed_rows,
+        )
+    )
+
+    tier_rows = [
+        {
+            "Breed": tier.breed,
+            "Tier": tier.tier,
+            "Skill template": tier.skills,
+            "Starting equipment": tier.equipment,
+            "Appearance variants": ", ".join(tier.appearance_variants),
+        }
+        for tier in tiers
+    ]
+
+    sections.extend(
+        [
+            "## Horse tiers and appearance",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            [
+                "Breed",
+                "Tier",
+                "Skill template",
+                "Starting equipment",
+                "Appearance variants",
+            ],
+            tier_rows,
+        )
+    )
+
+    horse_facilities = []
+
+    for path in cache.husbandry_facilities():
+        if path.stem != "HorseBreedingHusbandryFacility":
+            continue
+
+        props = cache.properties(path)
+        outputs = props.get("PossibleOutputs")
+        output_text = []
+
+        if isinstance(outputs, list):
+            for entry in outputs:
+                if isinstance(entry, dict):
+                    item = display_reference(entry.get("Key"))
+                    amount = entry.get("Value")
+
+                    if item:
+                        output_text.append(
+                            f"{item} × {amount}" if amount is not None else item
+                        )
+
+        horse_facilities.append(
+            {
+                "Facility": text_value(props.get("FacilityName")) or path.stem,
+                "Consumed item": display_reference(props.get("ConsumedItem")),
+                "Configured possible outputs": ", ".join(output_text),
+                "Investment cost": props.get("InvestmentCost", ""),
+                "Construction points": props.get("ConstructionPointsCost", ""),
+            }
+        )
+
+    if horse_facilities:
+        sections.extend(
+            [
+                "## Horse husbandry",
+                "",
+            ]
+        )
+
+        sections.extend(
+            _table(
+                [
+                    "Facility",
+                    "Consumed item",
+                    "Configured possible outputs",
+                    "Investment cost",
+                    "Construction points",
+                ],
+                horse_facilities,
+            )
+        )
+
+    trait_rows = []
+
+    for trait in traits:
+        icon_html = _icon_cell(
+            trait.properties,
+            icon_index,
+            icon_out,
+            "../",
+            trait.name,
+        )
+
+        trait_rows.append(
+            {
+                "Trait": (icon_html + " " if icon_html else "") + trait.name,
+                "Description": trait.description,
+                "Effects / metadata": "; ".join(trait.effects),
+            }
+        )
+
+    sections.extend(
+        [
+            "## Traits",
+            "",
+        ]
+    )
+
+    sections.extend(
+        _table(
+            ["Trait", "Description", "Effects / metadata"],
+            trait_rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Horses",
+        "Horse breeds, statistics, tiers, traits, and appearance variants",
+        sections,
+    )
+
+
+def write_quest_animals_page(
+    output: Path,
+    animals: list[QuestAnimal],
+) -> None:
+    rows = [
+        {
+            "Animal": animal.name,
+            "Species": animal.species,
+            "Breed": animal.breed,
+            "Life stage": animal.life_stage,
+            "Gender": animal.gender,
+            "Skill template": animal.skills,
+            "Starting equipment": animal.equipment,
+            "Special properties": ", ".join(animal.special),
+        }
+        for animal in animals
+    ]
+
+    sections = [
+        "## Quest animals",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            [
+                "Animal",
+                "Species",
+                "Breed",
+                "Life stage",
+                "Gender",
+                "Skill template",
+                "Starting equipment",
+                "Special properties",
+            ],
+            rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Quest Animals",
+        "Named and specially configured domestic animals",
+        sections,
+    )

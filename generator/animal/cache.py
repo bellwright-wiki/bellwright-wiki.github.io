@@ -1,0 +1,223 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
+ANIMALS_ROOT = DATA_ROOT / "Characters" / "Animals" / "Templates"
+HORSE_TRAITS_ROOT = DATA_ROOT / "Traits" / "Horse"
+HUSBANDRY_ROOT = DATA_ROOT / "Trading" / "ProductionFacilities" / "Husbandry"
+
+
+class AnimalCache:
+    """Discover and parse animal-related JSON exports once per generator run."""
+
+    def __init__(self, assets_root: Path) -> None:
+        self.assets_root = assets_root
+        self.animals_root = assets_root / ANIMALS_ROOT
+        self.horse_traits_root = assets_root / HORSE_TRAITS_ROOT
+        self.husbandry_root = assets_root / HUSBANDRY_ROOT
+        self._objects: dict[Path, list[dict[str, Any]]] = {}
+
+    def objects(self, path: Path) -> list[dict[str, Any]]:
+        if path not in self._objects:
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                values: list[dict[str, Any]] = []
+            else:
+                if isinstance(raw, list):
+                    values = [item for item in raw if isinstance(item, dict)]
+                elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
+                    values = [item for item in raw["Objects"] if isinstance(item, dict)]
+                elif isinstance(raw, dict):
+                    values = [raw]
+                else:
+                    values = []
+
+            self._objects[path] = values
+
+        return self._objects[path]
+
+    def cdo(self, path: Path) -> dict[str, Any]:
+        return next(
+            (
+                obj
+                for obj in self.objects(path)
+                if isinstance(obj.get("Properties"), dict)
+            ),
+            {},
+        )
+
+    def properties(self, path: Path) -> dict[str, Any]:
+        value = self.cdo(path).get("Properties")
+
+        return value if isinstance(value, dict) else {}
+
+    def animal_templates(self) -> tuple[Path, ...]:
+        names = {
+            "ChickenTemplate.json",
+            "CowTemplate.json",
+            "SheepTemplate.json",
+            "GoatTemplate.json",
+            "GooseTemplate.json",
+            "PigTemplate.json",
+        }
+
+        return tuple(
+            sorted(
+                (
+                    self.animals_root / name
+                    for name in names
+                    if (self.animals_root / name).is_file()
+                ),
+                key=lambda path: path.name.casefold(),
+            )
+        )
+
+    def horse_breeds(self) -> tuple[Path, ...]:
+        root = self.animals_root / "Horse" / "Breeds"
+
+        return (
+            tuple(
+                sorted(
+                    root.glob("*.json"),
+                    key=lambda path: path.stem.casefold(),
+                )
+            )
+            if root.is_dir()
+            else ()
+        )
+
+    def horse_tiers(self) -> tuple[Path, ...]:
+        root = self.animals_root / "Horse"
+
+        if not root.is_dir():
+            return ()
+
+        return tuple(
+            sorted(
+                (path for path in root.glob("*/*Tier*Template.json") if path.is_file()),
+                key=lambda path: path.as_posix().casefold(),
+            )
+        )
+
+    def horse_traits(self) -> tuple[Path, ...]:
+        return (
+            tuple(
+                sorted(
+                    (
+                        path
+                        for path in self.horse_traits_root.glob("*HorseTrait.json")
+                        if path.is_file()
+                    ),
+                    key=lambda path: path.stem.casefold(),
+                )
+            )
+            if self.horse_traits_root.is_dir()
+            else ()
+        )
+
+    def quest_animals(self) -> tuple[Path, ...]:
+        root = self.animals_root / "QuestAnimals"
+
+        if not root.is_dir():
+            return ()
+
+        return tuple(
+            sorted(
+                (
+                    path
+                    for path in root.glob("*.json")
+                    if path.is_file() and "SaveReference" not in path.stem
+                ),
+                key=lambda path: path.stem.casefold(),
+            )
+        )
+
+    def husbandry_facilities(self) -> tuple[Path, ...]:
+        return (
+            tuple(
+                sorted(
+                    (
+                        path
+                        for path in self.husbandry_root.glob("*.json")
+                        if path.is_file()
+                    ),
+                    key=lambda path: path.stem.casefold(),
+                )
+            )
+            if self.husbandry_root.is_dir()
+            else ()
+        )
+
+
+def text_value(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+
+    if isinstance(value, dict):
+        for key in (
+            "LocalizedString",
+            "SourceString",
+            "Value",
+            "ObjectName",
+            "AssetPathName",
+            "ObjectPath",
+        ):
+            nested = value.get(key)
+
+            if isinstance(nested, str) and nested.strip():
+                return nested.strip()
+
+    return ""
+
+
+def reference_name(value: Any) -> str:
+    if isinstance(value, str):
+        raw = value
+    elif isinstance(value, dict):
+        raw = next(
+            (
+                value.get(key)
+                for key in ("ObjectPath", "AssetPathName", "ObjectName")
+                if isinstance(value.get(key), str)
+            ),
+            "",
+        )
+    else:
+        return ""
+
+    if not raw:
+        return ""
+
+    raw = raw.split("'", 2)[1] if raw.count("'") >= 2 else raw
+    raw = raw.rsplit("/", 1)[-1]
+    raw = raw.split(".", 1)[0]
+
+    return raw.removesuffix("_C")
+
+
+def display_reference(value: Any) -> str:
+    name = reference_name(value)
+
+    if not name:
+        return ""
+
+    for suffix in (
+        "QuestAnimalNpcTemplate",
+        "AnimalNpcTemplate",
+        "NpcTemplate",
+        "Template",
+        "Breed",
+    ):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+
+    name = name.replace("_", " ")
+    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+
+    return " ".join(name.split())
