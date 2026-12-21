@@ -6,21 +6,6 @@ from typing import Any
 from .cache import AnimalCache, display_reference, reference_name, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
-STAT_LABELS = {
-    "Health": "Health",
-    "Stamina": "Stamina",
-    "TopSpeed": "Top speed",
-    "Acceleration": "Acceleration",
-    "Turning": "Turning",
-    "Carry": "Carry",
-}
-
-TIER_LABELS = {
-    "LowTier": "Low",
-    "MedTier": "Medium",
-    "HighTier": "High",
-}
-
 STATUS_TYPE_PATTERN = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
@@ -57,6 +42,7 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
     for path in cache.horse_breeds():
         props = cache.properties(path)
         traits = props.get("Traits")
+        standard = props.get("Standard")
 
         default_traits = (
             tuple(name for item in traits if (name := display_reference(item)))
@@ -64,12 +50,10 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
             else ()
         )
 
-        standard = props.get("Standard")
         stats = (
             {
-                STAT_LABELS[key]: value
+                STATUS_TYPE_PATTERN.sub(" ", key): value
                 for key, value in standard.items()
-                if key in STAT_LABELS
             }
             if isinstance(standard, dict)
             else {}
@@ -94,12 +78,7 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
     for path in cache.horse_tiers():
         props = cache.properties(path)
         breed = display_reference(props.get("Breed")) or path.parent.name
-        tier = path.stem.removesuffix("Template")
-
-        for prefix, label in TIER_LABELS.items():
-            if tier.startswith(prefix):
-                tier = label
-                break
+        tier = path.stem.removesuffix("Template").split("Tier", 1)[0]
 
         skills = display_reference(props.get("AnimalSkillTemplate"))
         equipment = display_reference(props.get("AnimalStartingEquipmentTemplate"))

@@ -215,14 +215,7 @@ def write_horses_page(
     icon_index: dict[str, Path],
     icon_out: Path,
 ) -> None:
-    stat_names = [
-        "Health",
-        "Stamina",
-        "Top speed",
-        "Acceleration",
-        "Turning",
-        "Carry",
-    ]
+    stat_names = list(dict.fromkeys(name for breed in breeds for name in breed.stats))
 
     breed_rows = []
 
