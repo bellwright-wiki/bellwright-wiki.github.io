@@ -225,7 +225,7 @@ def write_horses_page(
                 "Breed": breed.name,
                 "Price": breed.price,
                 **{name: breed.stats.get(name, "") for name in stat_names},
-                "Default traits": ", ".join(breed.default_traits),
+                "Default traits": "\n".join(breed.default_traits),
             }
         )
 
@@ -357,8 +357,8 @@ def write_horses_page(
                 "Trait": trait.name,
                 "Polarity": polarity,
                 "Description": trait.description,
-                "Effects": "<br>".join(trait.effects),
-                "Incompatible traits": ", ".join(incompatible_names),
+                "Effects": "\n".join(trait.effects),
+                "Incompatible traits": "\n".join(incompatible_names),
             }
         )
 
@@ -629,7 +629,7 @@ def write_quest_animals_page(
             "Gender": animal.gender,
             "Skill template": animal.skills,
             "Starting equipment": animal.equipment,
-            "Special properties": ", ".join(animal.special),
+            "Special properties": "\n".join(animal.special),
         }
         for animal in animals
     ]
