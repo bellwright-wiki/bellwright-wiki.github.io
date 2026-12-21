@@ -488,15 +488,17 @@ def write_animal_skills_page(
 
 
 def _equipment_template_name(path: Path) -> str:
-    name = path.stem
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
 
-    for suffix in ("StartingEquipment", "StartingGear"):
-        name = name.removesuffix(suffix)
 
-    if name.startswith("Test"):
-        name = name.removeprefix("Test")
+def _equipment_animal_name(path: Path, equipment_root: Path) -> str:
+    if path.parent.name == "HorseStartingGear":
+        return "Horse"
 
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+    if path.parent != equipment_root:
+        return path.parent.name
+
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
 
 
 def _equipment_probability(value: Any) -> str:
@@ -530,50 +532,55 @@ def write_animal_equipment_page(
     inventory_rows = []
     template_count = 0
 
+    horse_slots = ("Horseshoes", "Headgear", "Saddle", "Saddlebags")
+
     for path in cache.animal_equipment_templates():
         props = cache.properties(path)
 
         if not props:
             continue
 
-        template_count += 1
         template = _equipment_template_name(path)
+        animal = _equipment_animal_name(path, cache.animal_equipment_root)
 
-        if path.parent.name == "HorseStartingGear":
-            animal = "Horse"
-        elif path.parent == cache.animal_equipment_root:
-            animal = template
-        else:
-            animal = path.parent.name
-
-        for slot in ("Horseshoes", "Headgear", "Saddle", "Saddlebags"):
-            entries = props.get(slot)
-
-            if not isinstance(entries, list):
-                continue
-
-            for entry in entries:
-                if not isinstance(entry, dict):
-                    continue
-
-                item = display_reference(entry.get("ItemTemplate"))
-
-                if not item:
-                    continue
-
-                horse_rows.append(
-                    {
-                        "Animal": animal,
-                        "Equipment template": template,
-                        "Slot": slot,
-                        "Item": item,
-                        "Probability": _equipment_probability(entry.get("Probability")),
-                    }
-                )
-
+        has_horse_gear = any(slot in props for slot in horse_slots)
         inventory_items = props.get("InventoryItems")
 
+        if has_horse_gear:
+            template_count += 1
+
+            for slot in horse_slots:
+                entries = props.get(slot)
+
+                if not isinstance(entries, list):
+                    continue
+
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+
+                    item = display_reference(entry.get("ItemTemplate"))
+
+                    if not item:
+                        continue
+
+                    horse_rows.append(
+                        {
+                            "Animal": animal,
+                            "Equipment template": template,
+                            "Slot": slot,
+                            "Item": item,
+                            "Probability": _equipment_probability(
+                                entry.get("Probability")
+                            ),
+                        }
+                    )
+
+            continue
+
         if isinstance(inventory_items, list):
+            template_count += 1
+
             for entry in inventory_items:
                 if not isinstance(entry, dict):
                     continue
@@ -598,7 +605,7 @@ def write_animal_equipment_page(
     if horse_rows:
         sections.extend(
             [
-                "## Horse Equipment",
+                "## Horse Starting Gear",
                 "",
             ]
         )
@@ -619,7 +626,7 @@ def write_animal_equipment_page(
     if inventory_rows:
         sections.extend(
             [
-                "## Animal Inventory",
+                "## Animal Starting Equipment",
                 "",
             ]
         )
@@ -640,7 +647,7 @@ def write_animal_equipment_page(
     _write_page(
         output,
         "Animal Equipment",
-        "Animal equipment templates, horse gear slots, inventory items, probabilities, and quantities.",
+        "Horse starting gear and animal starting equipment templates, including items, probabilities, and quantities.",
         sections,
     )
 
