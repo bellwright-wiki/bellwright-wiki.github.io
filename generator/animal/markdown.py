@@ -178,7 +178,7 @@ def write_livestock_page(
 
     sections.extend(
         [
-            "## Husbandry facilities",
+            "## Husbandry Facilities",
             "",
         ]
     )
@@ -309,7 +309,7 @@ def write_horses_page(
     if horse_facilities:
         sections.extend(
             [
-                "## Horse husbandry",
+                "## Horse Husbandry",
                 "",
             ]
         )
@@ -338,11 +338,31 @@ def write_horses_page(
             trait.name,
         )
 
+        incompatible = trait.properties.get("IncompatibleTraits")
+        incompatible_names = []
+
+        if isinstance(incompatible, list):
+            for reference in incompatible:
+                name = display_reference(reference)
+
+                if name.endswith(" Horse Trait"):
+                    name = name.removesuffix(" Horse Trait")
+
+                if name and name not in incompatible_names:
+                    incompatible_names.append(name)
+
+        polarity = str(trait.properties.get("Polarity", "")).rsplit("::", 1)[-1]
+
+        if polarity not in ("Positive", "Negative"):
+            polarity = "Not specified"
+
         trait_rows.append(
             {
                 "Trait": (icon_html + " " if icon_html else "") + trait.name,
+                "Polarity": polarity,
                 "Description": trait.description,
-                "Effects / metadata": "; ".join(trait.effects),
+                "Effects": "; ".join(trait.effects),
+                "Incompatible traits": ", ".join(incompatible_names),
             }
         )
 
@@ -350,12 +370,21 @@ def write_horses_page(
         [
             "## Traits",
             "",
+            "Trait effects include breed-stat modifiers, additional gameplay "
+            "modifiers, and linked permanent or temporary status effects.",
+            "",
         ]
     )
 
     sections.extend(
         _table(
-            ["Trait", "Description", "Effects / metadata"],
+            [
+                "Trait",
+                "Polarity",
+                "Description",
+                "Effects",
+                "Incompatible traits",
+            ],
             trait_rows,
         )
     )
@@ -363,7 +392,7 @@ def write_horses_page(
     _write_page(
         output,
         "Horses",
-        "Horse breeds, statistics, tiers, and traits",
+        "Horse breeds, statistics, tiers, husbandry, and detailed traits",
         sections,
     )
 

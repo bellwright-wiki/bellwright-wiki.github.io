@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from .cache import AnimalCache, display_reference, text_value
+from .cache import AnimalCache, display_reference, reference_name, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
 
@@ -139,7 +140,10 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
     return result
 
 
-def _trait_effects(props: dict[str, Any]) -> tuple[str, ...]:
+def _trait_effects(
+    props: dict[str, Any],
+    status_effects: dict[str, dict[str, Any]],
+) -> tuple[str, ...]:
     effects = []
     modifiers = props.get("StatModifiers")
 
@@ -176,11 +180,109 @@ def _trait_effects(props: dict[str, Any]) -> tuple[str, ...]:
         if isinstance(value, (int, float)):
             effects.append(f"{label}: {value:g}")
 
+    raw_status_effects = props.get("StatusEffects")
+
+    if isinstance(raw_status_effects, list):
+        for reference in raw_status_effects:
+            name = reference_name(reference)
+
+            if not name:
+                continue
+
+            status = status_effects.get(name)
+
+            if not status:
+                effects.append(f"Status effect: {name}")
+                continue
+
+            action = str(status.get("ActionType", "")).rsplit("::", 1)[-1]
+            modifier = str(status.get("ModifierType", "")).rsplit("::", 1)[-1]
+            value = status.get("Value")
+
+            action = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", action)
+            modifier = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", modifier)
+
+            details = []
+
+            if action:
+                details.append(action)
+
+            if isinstance(value, (int, float)):
+                details.append(f"{value:+.0%}")
+
+            if modifier:
+                details.append(modifier)
+
+            if status.get("bPermanent") is True:
+                details.append("permanent")
+            elif status.get("bPermanent") is False:
+                details.append("temporary")
+
+            effects.append(
+                ": ".join(details[:2])
+                + (f" ({'; '.join(details[2:])})" if len(details) > 2 else "")
+            )
+
     return tuple(effects)
+
+
+def _trait_polarity(props: dict[str, Any]) -> str:
+    polarity = str(props.get("Polarity", "")).rsplit("::", 1)[-1]
+
+    return {
+        "Positive": "Positive",
+        "Negative": "Negative",
+    }.get(polarity, "Not specified")
+
+
+def _incompatible_traits(props: dict[str, Any]) -> tuple[str, ...]:
+    references = props.get("IncompatibleTraits")
+
+    if not isinstance(references, list):
+        return ()
+
+    result = []
+
+    for reference in references:
+        name = reference_name(reference)
+
+        if not name:
+            name = display_reference(reference)
+
+        name = name.removesuffix("HorseTrait")
+        name = name.replace("_", " ")
+        name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+        name = " ".join(name.split())
+
+        if name and name not in result:
+            result.append(name)
+
+    return tuple(result)
+
+
+def _horse_status_effects(cache: AnimalCache) -> dict[str, dict[str, Any]]:
+    root = cache.horse_traits_root / "StatusEffects"
+
+    if not root.is_dir():
+        return {}
+
+    result = {}
+
+    for path in sorted(root.glob("*.json"), key=lambda item: item.stem.casefold()):
+        if not path.is_file():
+            continue
+
+        props = cache.properties(path)
+
+        if props:
+            result[path.stem] = props
+
+    return result
 
 
 def discover_horse_traits(cache: AnimalCache) -> list[HorseTrait]:
     result = []
+    status_effects = _horse_status_effects(cache)
 
     for path in cache.horse_traits():
         props = cache.properties(path)
@@ -190,7 +292,7 @@ def discover_horse_traits(cache: AnimalCache) -> list[HorseTrait]:
                 path,
                 text_value(props.get("Name")) or path.stem.removesuffix("HorseTrait"),
                 text_value(props.get("Description")),
-                _trait_effects(props),
+                _trait_effects(props, status_effects),
                 props,
             )
         )
