@@ -462,10 +462,7 @@ def write_animal_skills_page(
                 }
             )
 
-    sections = [
-        "## Animal Skill Templates",
-        "",
-    ]
+    sections = []
 
     sections.extend(
         _table(
@@ -593,10 +590,7 @@ def write_animal_equipment_page(
                     }
                 )
 
-    sections = [
-        "## Animal Equipment Templates",
-        "",
-    ]
+    sections = []
 
     sections.extend(
         _table(
@@ -640,10 +634,7 @@ def write_quest_animals_page(
         for animal in animals
     ]
 
-    sections = [
-        "## Quest animals",
-        "",
-    ]
+    sections = []
 
     sections.extend(
         _table(
