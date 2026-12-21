@@ -397,7 +397,7 @@ def _write_category_pages(
             1,
         )[-1]
 
-        print(f"\tGENERATED {relative} ({len(items)} items) using schema {schema}")
+        print(f"INFO: Generated {relative} ({len(items)} items; schema: {schema})")
 
         pages.append(
             {
@@ -463,7 +463,7 @@ def _write_group_pages(
 
         categories = populated_categories[node.key]
 
-        print(f"\tGENERATED {relative} ({len(categories)} categories)")
+        print(f"INFO: Generated {relative} ({len(categories)} categories)")
 
         pages.append(
             {
@@ -486,12 +486,26 @@ def generate(
 
     index = category.CategoryIndex.from_assets(asset_cache)
 
+    unresolved: list[str] = []
+
     items = list(
         scanner.discover_items(
             asset_cache,
             index,
+            unresolved,
         )
     )
+
+    print(f"INFO: Item definitions indexed: {len(items)}")
+
+    if unresolved:
+        print(
+            "WARNING: Skipped "
+            f"{len(unresolved)} item definitions due to invalid or unresolved categories"
+        )
+
+        for path in unresolved:
+            print(f"WARNING:   {path}")
 
     relationships = scanner.load_broken_relationships(asset_cache)
 
@@ -598,8 +612,6 @@ def generate(
                 "slug": page["slug"],
             }
         )
-
-    print(f"Item definitions discovered: {len(items)}")
 
     return {
         "title": TITLE,

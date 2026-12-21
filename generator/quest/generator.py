@@ -40,7 +40,8 @@ def generate(
     _resolve_required_quests(quests_by_category)
 
     print(
-        f"Quests indexed: {sum(len(quests) for quests in quests_by_category.values())}"
+        "INFO: Quests indexed: "
+        f"{sum(len(quests) for quests in quests_by_category.values())}"
     )
 
     quest_docs = docs / "quests"
@@ -65,7 +66,7 @@ def generate(
             tree,
         )
 
-        print(f"\tGENERATED quests/{slug}.md ({len(quests)} quests)")
+        print(f"INFO: Generated quests/{slug}.md ({len(quests)} quests)")
 
         pages.append(
             {

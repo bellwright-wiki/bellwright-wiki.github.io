@@ -46,9 +46,8 @@ def template_name(
 def discover_items(
     assets: AssetCache,
     index: CategoryIndex,
+    unresolved: list[str],
 ) -> Iterator[Item]:
-    unresolved: list[str] = []
-
     for path in assets.item_paths():
         cdo = assets.cdo(path)
         props = cdo.get("Properties")
@@ -106,15 +105,6 @@ def discover_items(
             name=name,
             properties=props,
         )
-
-    if unresolved:
-        print(
-            "Item definitions skipped due to invalid "
-            f"or unresolved categories: {len(unresolved)}"
-        )
-
-        for path in unresolved:
-            print(f"\t{path}")
 
 
 def load_broken_relationships(
