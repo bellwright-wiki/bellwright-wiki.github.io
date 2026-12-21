@@ -3,23 +3,29 @@
     <a href="{{ '/' | relative_url }}">Home</a>
   </span>
 
-  {% if page.grand_parent %}
-  <span class="breadcrumb">
-    <span aria-hidden="true">›</span>
-    {% if page.grand_parent_url %}
-    <a href="{{ page.grand_parent_url | relative_url }}">
-      {{ page.grand_parent }}
-    </a>
-    {% else %} {{ page.grand_parent }} {% endif %}
-  </span>
-  {% endif %} {% if page.parent %}
-  <span class="breadcrumb">
-    <span aria-hidden="true">›</span>
-    {% if page.parent_url %}
-    <a href="{{ page.parent_url | relative_url }}"> {{ page.parent }} </a>
-    {% else %} {{ page.parent }} {% endif %}
-  </span>
+  {% assign parts = page.path | split: "/" %}
+  {% assign path = "" %}
+
+  {% for segment in parts %}
+  {% unless forloop.last or segment == "" %}
+  {% if path != "" %}
+  {% assign path = path | append: "/" %}
   {% endif %}
+  {% assign path = path | append: segment %}
+  {% assign ancestor_path = path | append: ".md" %}
+  {% assign target = site.pages | where: "path", ancestor_path | first %}
+  {% assign label = segment | replace: "-", " " | capitalize %}
+
+  <span class="breadcrumb">
+    <span aria-hidden="true">›</span>
+    {% if target %}
+    <a href="{{ path | relative_url }}">{{ target.title | default: label }}</a>
+    {% else %}
+    {{ label }}
+    {% endif %}
+  </span>
+  {% endunless %}
+  {% endfor %}
 
   <span class="breadcrumb">
     <span aria-hidden="true">›</span>

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include, navigation_metadata
+from ..navigation import breadcrumb_include
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
@@ -227,10 +227,6 @@ def _write_front_matter(
     lines: list[str],
     title: str,
     description: str | None = None,
-    parent: str | None = None,
-    parent_url: str | None = None,
-    grand_parent: str | None = None,
-    grand_parent_url: str | None = None,
 ) -> None:
     lines.extend(
         [
@@ -245,12 +241,6 @@ def _write_front_matter(
 
     lines.extend(
         [
-            *navigation_metadata(
-                parent=parent,
-                parent_path=parent_url,
-                grand_parent=grand_parent,
-                grand_parent_path=grand_parent_url,
-            ),
             "---",
             "",
             *breadcrumb_include(),
@@ -261,10 +251,6 @@ def _write_front_matter(
 def _write_quest_page(
     path: Path,
     quest: Quest,
-    parent: str,
-    parent_url: str | None,
-    grand_parent: str | None,
-    grand_parent_url: str | None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -274,10 +260,6 @@ def _write_quest_page(
         lines,
         quest.title,
         description=_quest_description(quest),
-        parent=parent,
-        parent_url=parent_url,
-        grand_parent=grand_parent,
-        grand_parent_url=grand_parent_url,
     )
 
     lines.extend(
@@ -312,8 +294,6 @@ def _write_page(
     path: Path,
     title: str,
     lines: list[str],
-    parent: str | None = None,
-    parent_url: str | None = None,
     description: str | None = None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -324,8 +304,6 @@ def _write_page(
         content,
         title,
         description=description,
-        parent=parent,
-        parent_url=parent_url,
     )
 
     content.extend(
@@ -347,23 +325,12 @@ def _write_page(
 def _write_directory(
     node: QuestNode,
     directory: Path,
-    category: str,
-    category_url: str,
-    directory_url: str,
-    parent: str | None = None,
-    parent_url: str | None = None,
-    grand_parent: str | None = None,
-    grand_parent_url: str | None = None,
 ) -> None:
     """Write quest pages while using tree nodes as directories."""
     if node.quest is not None:
         _write_quest_page(
             directory.with_suffix(".md"),
             node.quest,
-            parent=parent or category,
-            parent_url=parent_url,
-            grand_parent=grand_parent,
-            grand_parent_url=grand_parent_url,
         )
 
     if not node.children:
@@ -375,27 +342,9 @@ def _write_directory(
         node.children.items(),
         key=lambda item: item[1].name.casefold(),
     ):
-        if parent is None:
-            child_parent = category
-            child_parent_url = category_url
-            child_grand_parent = None
-            child_grand_parent_url = None
-        else:
-            child_parent = node.name
-            child_parent_url = directory_url if node.quest is not None else None
-            child_grand_parent = parent
-            child_grand_parent_url = parent_url
-
         _write_directory(
             child,
             directory / key,
-            category,
-            category_url,
-            f"{directory_url}/{key}",
-            parent=child_parent,
-            parent_url=child_parent_url,
-            grand_parent=child_grand_parent,
-            grand_parent_url=child_grand_parent_url,
         )
 
 
@@ -432,14 +381,10 @@ def write_category(
 ) -> None:
     """Write a quest category."""
     directory = docs / category_slug
-    category_url = f"/quests/{category_slug}"
 
     _write_directory(
         tree,
         directory,
-        category=tree.name,
-        category_url=category_url,
-        directory_url=category_url,
     )
 
     index_lines: list[str] = []
