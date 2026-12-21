@@ -68,14 +68,14 @@ def generate(
     )
 
     print(
-        "INFO: Animals indexed: "
-        f"{len(livestock)} livestock, "
-        f"{len(breeds)} horse breeds, "
-        f"{len(tiers)} horse tiers, "
-        f"{len(traits)} horse traits, "
-        f"{skill_template_count} animal skill templates, "
-        f"{equipment_template_count} animal equipment templates, "
-        f"{len(quest_animals)} quest animals"
+        "INFO: Animals: "
+        f"livestock={len(livestock)}, "
+        f"breeds={len(breeds)}, "
+        f"tiers={len(tiers)}, "
+        f"traits={len(traits)}, "
+        f"skill templates={skill_template_count}, "
+        f"equipment templates={equipment_template_count}, "
+        f"quest={len(quest_animals)}"
     )
 
     return {
