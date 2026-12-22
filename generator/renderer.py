@@ -68,18 +68,18 @@ def write_index_page(
         "layout: default",
         "title: Bellwright Wiki",
         (
-            "description: Explore the world of Bellwright with a searchable wiki "
-            "and database covering quests, items, characters, crafting, resources, "
-            "locations, and rewards."
+            "description: Bellwright wiki and searchable game database featuring "
+            "items, quests, NPCs, merchants, animals, weapons, armor, "
+            "crafting recipes, resources, and gameplay information "
+            "extracted directly from game files."
         ),
         "---",
         '<div class="logo"></div>',
         "",
         "# Bellwright Wiki",
         "",
-        "A searchable **Bellwright wiki and database** with quests, items, "
-        "NPCs, rewards, recipes, resources, crafting, locations, "
-        "and other game data.",
+        "**Bellwright** game data, extracted directly from game assets "
+        "and made searchable.",
         "",
         f"![Game Version](https://img.shields.io/badge/Game%20Version-{version}-black?logo=unrealengine)",
         "[![GitHub](https://img.shields.io/badge/Source%20Code-GitHub-black?logo=github)](https://github.com/r0ute/bw-wiki)",
