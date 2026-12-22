@@ -173,8 +173,10 @@ def discover_merchants(
         npc_name = " ".join(
             part
             for part in (
-                string_value(template.get("OverrideNpcFirstName")),
-                string_value(template.get("OverrideNpcLastName")),
+                string_value(template.get("OverrideNpcFirstName"))
+                or string_value(template.get("NpcFirstName")),
+                string_value(template.get("OverrideNpcLastName"))
+                or string_value(template.get("NpcLastName")),
             )
             if part
         )
@@ -216,8 +218,6 @@ def discover_merchants(
             "offers": offers,
         }
 
-        # Multiple templates representing the same NPC and merchant
-        # profile produce only one merchant.
         identity = (str(profile_path), npc_name.casefold())
         current = candidates.get(identity)
 
