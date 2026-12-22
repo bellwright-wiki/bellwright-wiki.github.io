@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,9 @@ def _cell(value: Any) -> str:
 
     if isinstance(value, bool):
         return "Yes" if value else "No"
+
+    if isinstance(value, float):
+        value = format(Decimal(str(value)).normalize(), "f")
 
     return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
 
@@ -70,6 +74,9 @@ def render_merchant_profession_page(
                 ("Price", "price"),
             ]
         )
+
+        if not merchant.get("is_animal_merchant", False):
+            columns.append(("Probability weight", "probability_weight"))
 
         lines.extend(
             [

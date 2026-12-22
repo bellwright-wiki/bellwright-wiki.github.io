@@ -103,6 +103,7 @@ def _table_offers(
                     row.get("MaxQuantity"),
                 ),
                 "price": row.get("Price", ""),
+                "probability_weight": row.get("ProbabilityWeight", ""),
                 "icon_properties": item_properties,
             }
         )
@@ -159,6 +160,7 @@ def _animal_offers(
                     order.get("MaxQuantity"),
                 ),
                 "price": order.get("Price", ""),
+                "probability_weight": "",
                 "icon_properties": animal_properties,
             }
         )
