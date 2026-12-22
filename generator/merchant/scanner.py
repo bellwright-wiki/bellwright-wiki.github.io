@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..item.cache import string_value
+from ..item.cache import game_path, string_value
 from .cache import MerchantCache
 
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -19,6 +19,23 @@ def _display_name(value: str) -> str:
 
     value = value.replace("Trader", "Merchant").replace("_", " ")
     return CAMEL_CASE.sub(" ", value).strip()
+
+
+def _item_display_name(reference: Any) -> str:
+    """Extract a readable item name from an Unreal asset reference."""
+    object_path = game_path(reference)
+
+    if object_path.startswith("/Game/"):
+        name = object_path.rsplit("/", 1)[-1].split(".", 1)[0]
+        return _display_name(name)
+
+    value = string_value(reference)
+
+    match = re.search(r"'([^']+)'", value)
+    if match:
+        value = match.group(1)
+
+    return _display_name(value)
 
 
 def merchant_type_slug(value: str) -> str:
@@ -67,7 +84,7 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
                 item_path = cache.referenced_asset(item_reference)
 
                 if item_path is None:
-                    item = string_value(item_reference)
+                    item = _item_display_name(item_reference)
                 else:
                     item = item_name_cache.get(item_path)
 
