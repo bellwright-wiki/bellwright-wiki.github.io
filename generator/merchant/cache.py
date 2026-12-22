@@ -6,6 +6,7 @@ from typing import Any
 from ..item.cache import AssetCache, game_path, reference_name
 
 NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
+CONTENT_ROOT = Path("Bellwright") / "Content"
 
 
 class MerchantCache:
@@ -14,6 +15,9 @@ class MerchantCache:
     def __init__(self, assets_root: Path) -> None:
         self.assets = AssetCache(assets_root)
         self.npc_root = assets_root / NPC_ROOT
+        self._paths_by_casefold = {
+            path.as_posix().casefold(): path for path in self.assets.paths
+        }
 
         self._npc_paths = tuple(
             path for path in self.assets.paths if path.is_relative_to(self.npc_root)
@@ -31,7 +35,17 @@ class MerchantCache:
 
     def referenced_asset(self, value: Any) -> Path | None:
         object_path = game_path(value)
-        return self.assets.game_object(object_path) if object_path else None
+
+        if not object_path.startswith("/Game/"):
+            return None
+
+        relative = object_path.removeprefix("/Game/").split(".", 1)[0]
+        path = self.assets.assets_root / CONTENT_ROOT / (relative + ".json")
+
+        if path.is_file():
+            return path
+
+        return self._paths_by_casefold.get(path.as_posix().casefold())
 
     def table_rows(self, path: Path) -> dict[str, Any]:
         """Return cached rows from a merchant offer data table."""
