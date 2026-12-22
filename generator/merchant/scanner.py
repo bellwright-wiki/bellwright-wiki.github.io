@@ -10,6 +10,8 @@ from .cache import MerchantCache
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 
+ELDER_PROFESSION = "/Game/Mist/Characters/NPC/Professions/ElderProfession.0"
+
 
 def _display_name(value: str) -> str:
     value = value.removesuffix("_C")
@@ -56,6 +58,9 @@ def discover_merchants(
         template = cache.properties(template_path)
 
         profession_reference = template.get("Profession")
+
+        if not profession_reference and template.get("bIsVillageElder"):
+            profession_reference = ELDER_PROFESSION
 
         if not profession_reference:
             profession_title = "Merchant"
