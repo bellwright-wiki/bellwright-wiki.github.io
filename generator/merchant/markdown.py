@@ -61,7 +61,6 @@ def render_merchant_type_page(
         "Quantity",
         "Package",
         "Price",
-        "Unlock requirements",
     ]
     entries = sorted(
         merchants,
@@ -95,7 +94,6 @@ def render_merchant_type_page(
                 "Quantity": offer["quantity"],
                 "Package": offer["package"],
                 "Price": offer["price"],
-                "Unlock requirements": offer["unlock"],
             }
             for offer in merchant["offers"]
         ]

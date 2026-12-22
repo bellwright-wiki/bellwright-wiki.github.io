@@ -40,58 +40,6 @@ def merchant_type_slug(value: str) -> str:
     return slug or "unknown"
 
 
-def _reference_display_name(cache: MerchantCache, value: Any) -> str:
-    path = cache.referenced_asset(value)
-    if path is not None:
-        return _display_name(path.stem)
-    return string_value(value)
-
-
-def _unlock_requirements(cache: MerchantCache, value: Any) -> str:
-    if not isinstance(value, dict):
-        return ""
-
-    requirements: list[str] = []
-    facilities = value.get("RequiredFacilities", [])
-
-    if isinstance(facilities, list):
-        names = [_reference_display_name(cache, item) for item in facilities]
-        names = [name for name in names if name]
-
-        if names:
-            prefix = "Any of: " if value.get("bRequireAnyFacility") else "All of: "
-            requirements.append("Facilities — " + prefix + ", ".join(names))
-
-    prosperity = value.get("MinProsperityLevel", 0)
-    if isinstance(prosperity, (int, float)) and prosperity > 0:
-        requirements.append(f"Prosperity level {prosperity}")
-
-    quests = value.get("RequiredCompletedQuests", [])
-    if isinstance(quests, list):
-        names = [_reference_display_name(cache, quest) for quest in quests]
-        names = [name for name in names if name]
-
-        if names:
-            prefix = (
-                "Any of: " if value.get("bRequireAnyCompletedQuest") else "All of: "
-            )
-            requirements.append("Completed quests — " + prefix + ", ".join(names))
-
-    if value.get("bRequireLiberatedVillage"):
-        requirements.append("Village liberated")
-
-    global_key = value.get("GlobalDataKey")
-    if isinstance(global_key, str) and global_key and global_key != "None":
-        global_value = value.get("GlobalDataValue")
-
-        if global_value not in (None, ""):
-            requirements.append(f"{global_key} = {global_value}")
-        else:
-            requirements.append(global_key)
-
-    return "; ".join(requirements)
-
-
 def _item_name(cache: MerchantCache, item_class: Any) -> str:
     item_path = cache.referenced_asset(item_class)
     if item_path is None:
@@ -140,10 +88,6 @@ def _offer_rows(cache: MerchantCache, table_path: Path) -> list[dict[str, Any]]:
                 ),
                 "package": row.get("ItemsInPackage", ""),
                 "price": row.get("Price", ""),
-                "unlock": _unlock_requirements(
-                    cache,
-                    row.get("UnlockConditions"),
-                ),
             }
         )
 
