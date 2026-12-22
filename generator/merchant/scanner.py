@@ -17,7 +17,7 @@ def _display_name(value: str) -> str:
     for suffix in ("_NpcTemplate", "NPCTemplate", "NpcTemplate"):
         value = value.removesuffix(suffix)
 
-    value = value.replace("Trader", "Merchant").replace("_", " ")
+    value = value.replace("_", " ")
     return CAMEL_CASE.sub(" ", value).strip()
 
 
@@ -43,7 +43,10 @@ def profession_slug(value: str) -> str:
     return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
 
 
-def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
+def discover_merchants(
+    cache: MerchantCache,
+    unresolved_professions: list[str] | None = None,
+) -> list[dict[str, Any]]:
     """Discover merchants and their offer tables from NPC templates."""
     candidates: dict[tuple[str, str], dict[str, Any]] = {}
     offer_cache: dict[Path, list[dict[str, Any]]] = {}
@@ -51,6 +54,35 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
 
     for template_path in cache.npc_templates():
         template = cache.properties(template_path)
+
+        profession_reference = template.get("Profession")
+
+        if not profession_reference:
+            profession_title = "Merchant"
+        else:
+            profession_path = cache.referenced_asset(profession_reference)
+
+            if profession_path is None:
+                reference_name = (
+                    game_path(profession_reference)
+                    or string_value(profession_reference)
+                    or repr(profession_reference)
+                )
+                unresolved = (
+                    f"{template_path.relative_to(cache.npc_root).as_posix()}"
+                    f" -> {reference_name}"
+                )
+
+                if unresolved_professions is not None:
+                    unresolved_professions.append(unresolved)
+
+                continue
+
+            profession_properties = cache.properties(profession_path)
+            profession_title = string_value(
+                profession_properties.get("Name")
+            ) or _display_name(profession_path.stem.removesuffix("Profession"))
+
         profile_path = cache.referenced_asset(template.get("TraderProfileClass"))
 
         if profile_path is None:
@@ -60,16 +92,6 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
 
         if not profile.get("bUseTable", True):
             continue
-
-        profession_path = cache.referenced_asset(template.get("Profession"))
-
-        if profession_path is None:
-            profession_title = "Merchant"
-        else:
-            profession_properties = cache.properties(profession_path)
-            profession_title = string_value(
-                profession_properties.get("Name")
-            ) or _display_name(profession_path.stem.removesuffix("Profession"))
 
         table_path = cache.referenced_asset(profile.get("OrdersTable"))
 
@@ -98,7 +120,11 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
                         item = next(
                             (
                                 name
-                                for key in ("DisplayName", "ItemName", "Name")
+                                for key in (
+                                    "DisplayName",
+                                    "ItemName",
+                                    "Name",
+                                )
                                 if (name := string_value(properties.get(key)))
                             ),
                             _display_name(item_path.stem),
@@ -121,7 +147,7 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
                 offers.append(
                     {
                         "item": item,
-                        "action": "Sells" if row.get("bSellOrder") else "Buys",
+                        "action": ("Sells" if row.get("bSellOrder") else "Buys"),
                         "quantity": quantity,
                         "price": row.get("Price", ""),
                     }
@@ -184,6 +210,8 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
             "offers": offers,
         }
 
+        # Multiple templates representing the same NPC and merchant
+        # profile produce only one merchant.
         identity = (str(profile_path), npc_name.casefold())
         current = candidates.get(identity)
 

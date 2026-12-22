@@ -13,7 +13,22 @@ def generate(
     icon_index: dict,
 ) -> dict[str, Any]:
     """Generate documentation pages for merchant professions."""
-    merchants = discover_merchants(MerchantCache(assets))
+    unresolved_professions: list[str] = []
+
+    merchants = discover_merchants(
+        MerchantCache(assets),
+        unresolved_professions,
+    )
+
+    if unresolved_professions:
+        print(
+            "WARNING: Unresolved merchant profession references: "
+            f"{len(unresolved_professions)}"
+        )
+
+        for reference in unresolved_professions:
+            print(f"WARNING:   {reference}")
+
     pages = write_merchant_pages(docs, merchants)
 
     print(f"INFO: Merchants indexed: {len(merchants)} across {len(pages)} professions")
