@@ -38,8 +38,8 @@ def _item_display_name(reference: Any) -> str:
     return _display_name(value)
 
 
-def merchant_type_slug(value: str) -> str:
-    """Create a stable page slug from a TraderPostType enum value."""
+def profession_slug(value: str) -> str:
+    """Create a stable page slug from a profession name."""
     return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
 
 
@@ -57,14 +57,19 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
             continue
 
         profile = cache.properties(profile_path)
-        merchant_type = str(profile.get("TraderPostType", "")).rsplit("::", 1)[-1]
 
-        if (
-            not merchant_type
-            or merchant_type == "VillageElder"
-            or not profile.get("bUseTable", True)
-        ):
+        if not profile.get("bUseTable", True):
             continue
+
+        profession_path = cache.referenced_asset(template.get("Profession"))
+
+        if profession_path is None:
+            profession_title = "Merchant"
+        else:
+            profession_properties = cache.properties(profession_path)
+            profession_title = string_value(
+                profession_properties.get("Name")
+            ) or _display_name(profession_path.stem.removesuffix("Profession"))
 
         table_path = cache.referenced_asset(profile.get("OrdersTable"))
 
@@ -175,8 +180,8 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
             "title": _display_name(template_path.stem),
             "npc": npc_name,
             "location": location,
-            "type": merchant_type,
-            "type_title": _display_name(merchant_type),
+            "profession": profession_title,
+            "profession_title": profession_title,
             "offers": offers,
         }
 
@@ -194,7 +199,7 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
 
     merchants.sort(
         key=lambda merchant: (
-            merchant["type"].casefold(),
+            merchant["profession"].casefold(),
             merchant["location"].casefold(),
             merchant["title"].casefold(),
         )

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..navigation import breadcrumb_include
-from .scanner import merchant_type_slug
+from .scanner import profession_slug
 
 
 def _cell(value: Any) -> str:
@@ -18,12 +18,12 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
 
 
-def render_merchant_type_page(
-    merchant_type: str,
+def render_merchant_profession_page(
+    profession: str,
     merchants: list[dict[str, Any]],
 ) -> str:
-    """Render one merchant-type page with one table per merchant."""
-    title = merchants[0]["type_title"] if merchants else f"{merchant_type} Merchants"
+    """Render one profession page with one table per merchant."""
+    title = merchants[0]["profession_title"] if merchants else f"{profession} Merchants"
     description = f"Trading offers and prices for {title.lower()} in Bellwright."
 
     lines = [
@@ -97,29 +97,29 @@ def write_merchant_pages(
     docs: Path,
     merchants: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
-    """Write merchant-type pages and return their index entries."""
+    """Write profession pages and return their index entries."""
     grouped: dict[str, list[dict[str, Any]]] = {}
 
     for merchant in merchants:
-        grouped.setdefault(merchant["type"], []).append(merchant)
+        grouped.setdefault(merchant["profession"], []).append(merchant)
 
     output = docs / "merchants"
     pages = []
 
-    for merchant_type in sorted(grouped, key=str.casefold):
-        entries = grouped[merchant_type]
-        slug = merchant_type_slug(merchant_type)
+    for profession in sorted(grouped, key=str.casefold):
+        entries = grouped[profession]
+        slug = profession_slug(profession)
 
         page = output / f"{slug}.md"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(
-            render_merchant_type_page(merchant_type, entries),
+            render_merchant_profession_page(profession, entries),
             encoding="utf-8",
         )
 
         pages.append(
             {
-                "title": entries[0]["type_title"],
+                "title": entries[0]["profession_title"],
                 "slug": f"merchants/{slug}",
             }
         )
