@@ -78,8 +78,8 @@ def write_index_page(
         "",
         "# Bellwright Wiki",
         "",
-        "**Bellwright** game data, extracted directly from game assets "
-        "and made searchable.",
+        "A searchable **Bellwright** database built directly from game assets, "
+        "not guesswork.",
         "",
         f"![Game Version](https://img.shields.io/badge/Game%20Version-{version}-black?logo=unrealengine)",
         "[![GitHub](https://img.shields.io/badge/Source%20Code-GitHub-black?logo=github)](https://github.com/r0ute/bw-wiki)",
