@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,8 @@ def generate(
         unresolved_professions,
     )
 
+    copied_icons: dict[Path, Path] = {}
+
     for merchant in merchants:
         for offer in merchant["offers"]:
             properties = offer.get("icon_properties", {})
@@ -30,7 +33,12 @@ def generate(
                 offer["icon"] = ""
                 continue
 
-            destination = icon.copy_icon(icon_path, icon_out)
+            destination = copied_icons.get(icon_path)
+
+            if destination is None:
+                destination = icon.copy_icon(icon_path, icon_out)
+                copied_icons[icon_path] = destination
+
             offer["icon"] = (
                 f'<img src="../assets/icons/{destination.name}" '
                 f'alt="{offer["item"]}" width="48">'
@@ -46,11 +54,7 @@ def generate(
             print(f"WARNING:   {reference}")
 
     pages = write_merchant_pages(docs, merchants)
-
-    merchant_counts: dict[str, int] = {}
-    for merchant in merchants:
-        profession = merchant["profession"]
-        merchant_counts[profession] = merchant_counts.get(profession, 0) + 1
+    merchant_counts = Counter(merchant["profession"] for merchant in merchants)
 
     print(f"INFO: Merchants indexed: {len(merchants)} across {len(pages)} professions")
 

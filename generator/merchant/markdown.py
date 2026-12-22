@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from ..navigation import breadcrumb_include
-from .scanner import profession_slug
+
+NON_SLUG = re.compile(r"[^a-z0-9]+")
 
 
 def _cell(value: Any) -> str:
@@ -16,6 +18,10 @@ def _cell(value: Any) -> str:
         return "Yes" if value else "No"
 
     return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
+
+
+def _profession_slug(value: str) -> str:
+    return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
 
 
 def render_merchant_profession_page(
@@ -116,9 +122,9 @@ def write_merchant_pages(
 
     for profession in sorted(grouped, key=str.casefold):
         entries = grouped[profession]
-        slug = profession_slug(profession)
-
+        slug = _profession_slug(profession)
         page = output / f"{slug}.md"
+
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(
             render_merchant_profession_page(profession, entries),

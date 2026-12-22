@@ -8,7 +8,6 @@ from ..item.cache import game_path, string_value
 from .cache import MerchantCache
 
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-NON_SLUG = re.compile(r"[^a-z0-9]+")
 ELDER_PROFESSION = "/Game/Mist/Characters/NPC/Professions/ElderProfession.0"
 
 
@@ -18,25 +17,7 @@ def _display_name(value: str) -> str:
     for suffix in ("_NpcTemplate", "NPCTemplate", "NpcTemplate"):
         value = value.removesuffix(suffix)
 
-    value = value.replace("_", " ")
-    return CAMEL_CASE.sub(" ", value).strip()
-
-
-def _item_display_name(reference: Any) -> str:
-    """Extract a readable item name from an Unreal asset reference."""
-    object_path = game_path(reference)
-
-    if object_path.startswith("/Game/"):
-        name = object_path.rsplit("/", 1)[-1].split(".", 1)[0]
-        return _display_name(name)
-
-    value = string_value(reference)
-
-    match = re.search(r"'([^']+)'", value)
-    if match:
-        value = match.group(1)
-
-    return _display_name(value)
+    return CAMEL_CASE.sub(" ", value.replace("_", " ")).strip()
 
 
 def _quantity(minimum: Any, maximum: Any) -> str:
@@ -54,11 +35,20 @@ def _asset_display_name(
     reference: Any,
     fallback_suffix: str = "",
 ) -> tuple[str, dict[str, Any]]:
-    """Resolve an asset reference to its display name and properties."""
     path = cache.referenced_asset(reference)
 
     if path is None:
-        return _item_display_name(reference), {}
+        object_path = game_path(reference)
+
+        if object_path.startswith("/Game/"):
+            name = object_path.rsplit("/", 1)[-1].split(".", 1)[0]
+        else:
+            name = string_value(reference)
+            match = re.search(r"'([^']+)'", name)
+            if match:
+                name = match.group(1)
+
+        return _display_name(name), {}
 
     properties = cache.properties(path)
     name = string_value(properties.get("Name"))
@@ -82,14 +72,14 @@ def _table_offers(
 
         item_reference = row.get("ItemClass")
         item_path = cache.referenced_asset(item_reference)
-        item_properties = cache.properties(item_path) if item_path is not None else {}
 
         if item_path is None:
-            item = _item_display_name(item_reference)
+            item, item_properties = _asset_display_name(cache, item_reference)
         else:
-            item = item_name_cache.get(item_path)
+            item_properties = cache.properties(item_path)
+            item = item_name_cache.get(item_path, "")
 
-            if item is None:
+            if not item:
                 item = next(
                     (
                         name
@@ -107,7 +97,7 @@ def _table_offers(
             {
                 "item": item,
                 "breed": "",
-                "action": ("Sells" if row.get("bSellOrder") else "Buys"),
+                "action": "Sells" if row.get("bSellOrder") else "Buys",
                 "quantity": _quantity(
                     row.get("MinQuantity"),
                     row.get("MaxQuantity"),
@@ -131,7 +121,6 @@ def _animal_offers(
     cache: MerchantCache,
     profile: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    """Build offers from an animal merchant's AnimalOrdersArray."""
     offers = []
     orders = profile.get("AnimalOrdersArray")
 
@@ -152,12 +141,11 @@ def _animal_offers(
             continue
 
         breed = ""
-        breed_reference = order.get("Breed")
 
-        if breed_reference:
+        if order.get("Breed"):
             breed, _ = _asset_display_name(
                 cache,
-                breed_reference,
+                order["Breed"],
                 "Breed",
             )
 
@@ -165,7 +153,7 @@ def _animal_offers(
             {
                 "item": animal,
                 "breed": breed,
-                "action": ("Sells" if order.get("bSellOrder") else "Buys"),
+                "action": "Sells" if order.get("bSellOrder") else "Buys",
                 "quantity": _quantity(
                     order.get("MinQuantity"),
                     order.get("MaxQuantity"),
@@ -186,18 +174,18 @@ def _animal_offers(
     return offers
 
 
-def profession_slug(value: str) -> str:
-    """Create a stable page slug from a profession name."""
-    return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
-
-
 def discover_merchants(
     cache: MerchantCache,
     unresolved_professions: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Discover merchants and their offers from NPC templates."""
+    """Discover merchants and build their trading offers."""
     candidates: dict[tuple[str, str], dict[str, Any]] = {}
-    offer_cache: dict[Path, list[dict[str, Any]]] = {}
+
+    profile_offer_cache: dict[
+        Path,
+        tuple[bool, list[dict[str, Any]]],
+    ] = {}
+    table_offer_cache: dict[Path, list[dict[str, Any]]] = {}
     item_name_cache: dict[Path, str] = {}
 
     for template_path in cache.npc_templates():
@@ -207,6 +195,7 @@ def discover_merchants(
 
         if not profession_reference and template.get("bIsVillageElder"):
             profession_reference = ELDER_PROFESSION
+
         if not profession_reference:
             profession_title = "Merchant"
         else:
@@ -218,13 +207,12 @@ def discover_merchants(
                     or string_value(profession_reference)
                     or repr(profession_reference)
                 )
-                unresolved = (
-                    f"{template_path.relative_to(cache.npc_root).as_posix()}"
-                    f" -> {reference_name}"
-                )
 
                 if unresolved_professions is not None:
-                    unresolved_professions.append(unresolved)
+                    unresolved_professions.append(
+                        f"{template_path.relative_to(cache.npc_root).as_posix()}"
+                        f" -> {reference_name}"
+                    )
 
                 continue
 
@@ -238,31 +226,37 @@ def discover_merchants(
         if profile_path is None:
             continue
 
-        profile = cache.properties(profile_path)
+        cached_profile = profile_offer_cache.get(profile_path)
 
-        animal_orders = profile.get("AnimalOrdersArray")
-        is_animal_merchant = isinstance(animal_orders, list)
+        if cached_profile is None:
+            profile = cache.properties(profile_path)
+            animal_orders = profile.get("AnimalOrdersArray")
+            is_animal_merchant = isinstance(animal_orders, list)
 
-        if is_animal_merchant:
-            offers = _animal_offers(cache, profile)
-        else:
-            if not profile.get("bUseTable", True):
-                continue
+            if is_animal_merchant:
+                offers = _animal_offers(cache, profile)
+            elif not profile.get("bUseTable", True):
+                offers = []
+            else:
+                table_path = cache.referenced_asset(profile.get("OrdersTable"))
 
-            table_path = cache.referenced_asset(profile.get("OrdersTable"))
+                if table_path is None:
+                    offers = []
+                else:
+                    offers = table_offer_cache.get(table_path)
 
-            if table_path is None:
-                continue
+                    if offers is None:
+                        offers = _table_offers(
+                            cache,
+                            table_path,
+                            item_name_cache,
+                        )
+                        table_offer_cache[table_path] = offers
 
-            offers = offer_cache.get(table_path)
+            cached_profile = (is_animal_merchant, offers)
+            profile_offer_cache[profile_path] = cached_profile
 
-            if offers is None:
-                offers = _table_offers(
-                    cache,
-                    table_path,
-                    item_name_cache,
-                )
-                offer_cache[table_path] = offers
+        is_animal_merchant, offers = cached_profile
 
         if not offers:
             continue
@@ -279,21 +273,20 @@ def discover_merchants(
         )
 
         location = ""
-        profile_parts = profile_path.relative_to(cache.npc_root).parts
+
+        try:
+            profile_parts = profile_path.relative_to(cache.npc_root).parts
+        except ValueError:
+            profile_parts = ()
 
         if profile_parts:
-            if profile_parts[-2:-1] == ("NPCProfile",) and len(profile_parts) >= 3:
+            if len(profile_parts) >= 3 and profile_parts[-2] == "NPCProfile":
                 location = profile_parts[-3]
-            else:
-                location = profile_parts[-2] if len(profile_parts) >= 2 else ""
+            elif len(profile_parts) >= 2:
+                location = profile_parts[-2]
 
             if location in {"GenericNpcs", "NPCProfile"}:
                 location = ""
-
-            if location:
-                location = (
-                    "Caravan" if location == "AICaravan" else _display_name(location)
-                )
 
         if not location:
             template_parent = template_path.relative_to(cache.npc_root).parent.name
@@ -302,6 +295,10 @@ def discover_merchants(
                 if template_parent == "AICaravan"
                 else _display_name(template_parent)
             )
+        elif location == "AICaravan":
+            location = "Caravan"
+        else:
+            location = _display_name(location)
 
         relative = template_path.relative_to(cache.npc_root)
         is_generic = "GenericNpcs" in relative.parts
@@ -314,13 +311,13 @@ def discover_merchants(
             "profession_title": profession_title,
             "is_animal_merchant": is_animal_merchant,
             "offers": offers,
+            "_generic": is_generic,
         }
 
         identity = (str(profile_path), npc_name.casefold())
         current = candidates.get(identity)
 
         if current is None or (current["_generic"] and not is_generic):
-            merchant["_generic"] = is_generic
             candidates[identity] = merchant
 
     merchants = list(candidates.values())
