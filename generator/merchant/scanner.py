@@ -39,6 +39,153 @@ def _item_display_name(reference: Any) -> str:
     return _display_name(value)
 
 
+def _quantity(minimum: Any, maximum: Any) -> str:
+    if minimum in (None, ""):
+        return str(maximum) if maximum not in (None, "") else ""
+
+    if maximum in (None, "") or minimum == maximum:
+        return str(minimum)
+
+    return f"{minimum}–{maximum}"
+
+
+def _asset_display_name(
+    cache: MerchantCache,
+    reference: Any,
+    fallback_suffix: str = "",
+) -> tuple[str, dict[str, Any]]:
+    """Resolve an asset reference to its display name and properties."""
+    path = cache.referenced_asset(reference)
+
+    if path is None:
+        return _item_display_name(reference), {}
+
+    properties = cache.properties(path)
+    name = string_value(properties.get("Name"))
+
+    if not name:
+        name = _display_name(path.stem.removesuffix(fallback_suffix))
+
+    return name, properties
+
+
+def _table_offers(
+    cache: MerchantCache,
+    table_path: Path,
+    item_name_cache: dict[Path, str],
+) -> list[dict[str, Any]]:
+    offers = []
+
+    for row in cache.table_rows(table_path).values():
+        if not isinstance(row, dict):
+            continue
+
+        item_reference = row.get("ItemClass")
+        item_path = cache.referenced_asset(item_reference)
+        item_properties = cache.properties(item_path) if item_path is not None else {}
+
+        if item_path is None:
+            item = _item_display_name(item_reference)
+        else:
+            item = item_name_cache.get(item_path)
+
+            if item is None:
+                item = next(
+                    (
+                        name
+                        for key in ("DisplayName", "ItemName", "Name")
+                        if (name := string_value(item_properties.get(key)))
+                    ),
+                    _display_name(item_path.stem),
+                )
+                item_name_cache[item_path] = item
+
+        if not item:
+            continue
+
+        offers.append(
+            {
+                "item": item,
+                "breed": "",
+                "action": ("Sells" if row.get("bSellOrder") else "Buys"),
+                "quantity": _quantity(
+                    row.get("MinQuantity"),
+                    row.get("MaxQuantity"),
+                ),
+                "price": row.get("Price", ""),
+                "icon_properties": item_properties,
+            }
+        )
+
+    offers.sort(
+        key=lambda offer: (
+            offer["action"] != "Buys",
+            offer["item"].casefold(),
+        )
+    )
+
+    return offers
+
+
+def _animal_offers(
+    cache: MerchantCache,
+    profile: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Build offers from an animal merchant's AnimalOrdersArray."""
+    offers = []
+    orders = profile.get("AnimalOrdersArray")
+
+    if not isinstance(orders, list):
+        return offers
+
+    for order in orders:
+        if not isinstance(order, dict):
+            continue
+
+        animal, animal_properties = _asset_display_name(
+            cache,
+            order.get("AnimalDataTemplate"),
+            "Template",
+        )
+
+        if not animal:
+            continue
+
+        breed = ""
+        breed_reference = order.get("Breed")
+
+        if breed_reference:
+            breed, _ = _asset_display_name(
+                cache,
+                breed_reference,
+                "Breed",
+            )
+
+        offers.append(
+            {
+                "item": animal,
+                "breed": breed,
+                "action": ("Sells" if order.get("bSellOrder") else "Buys"),
+                "quantity": _quantity(
+                    order.get("MinQuantity"),
+                    order.get("MaxQuantity"),
+                ),
+                "price": order.get("Price", ""),
+                "icon_properties": animal_properties,
+            }
+        )
+
+    offers.sort(
+        key=lambda offer: (
+            offer["action"] != "Buys",
+            offer["item"].casefold(),
+            offer["breed"].casefold(),
+        )
+    )
+
+    return offers
+
+
 def profession_slug(value: str) -> str:
     """Create a stable page slug from a profession name."""
     return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
@@ -48,7 +195,7 @@ def discover_merchants(
     cache: MerchantCache,
     unresolved_professions: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Discover merchants and their offer tables from NPC templates."""
+    """Discover merchants and their offers from NPC templates."""
     candidates: dict[tuple[str, str], dict[str, Any]] = {}
     offer_cache: dict[Path, list[dict[str, Any]]] = {}
     item_name_cache: dict[Path, str] = {}
@@ -93,79 +240,28 @@ def discover_merchants(
 
         profile = cache.properties(profile_path)
 
-        if not profile.get("bUseTable", True):
-            continue
+        animal_orders = profile.get("AnimalOrdersArray")
 
-        table_path = cache.referenced_asset(profile.get("OrdersTable"))
+        if isinstance(animal_orders, list):
+            offers = _animal_offers(cache, profile)
+        else:
+            if not profile.get("bUseTable", True):
+                continue
 
-        if table_path is None:
-            continue
+            table_path = cache.referenced_asset(profile.get("OrdersTable"))
 
-        offers = offer_cache.get(table_path)
+            if table_path is None:
+                continue
 
-        if offers is None:
-            offers = []
+            offers = offer_cache.get(table_path)
 
-            for row in cache.table_rows(table_path).values():
-                if not isinstance(row, dict):
-                    continue
-
-                item_reference = row.get("ItemClass")
-                item_path = cache.referenced_asset(item_reference)
-                item_properties = (
-                    cache.properties(item_path) if item_path is not None else {}
+            if offers is None:
+                offers = _table_offers(
+                    cache,
+                    table_path,
+                    item_name_cache,
                 )
-
-                if item_path is None:
-                    item = _item_display_name(item_reference)
-                else:
-                    item = item_name_cache.get(item_path)
-
-                    if item is None:
-                        item = next(
-                            (
-                                name
-                                for key in (
-                                    "DisplayName",
-                                    "ItemName",
-                                    "Name",
-                                )
-                                if (name := string_value(item_properties.get(key)))
-                            ),
-                            _display_name(item_path.stem),
-                        )
-                        item_name_cache[item_path] = item
-
-                if not item:
-                    continue
-
-                minimum = row.get("MinQuantity")
-                maximum = row.get("MaxQuantity")
-
-                if minimum in (None, ""):
-                    quantity = str(maximum) if maximum not in (None, "") else ""
-                elif maximum in (None, "") or minimum == maximum:
-                    quantity = str(minimum)
-                else:
-                    quantity = f"{minimum}–{maximum}"
-
-                offers.append(
-                    {
-                        "item": item,
-                        "action": ("Sells" if row.get("bSellOrder") else "Buys"),
-                        "quantity": quantity,
-                        "price": row.get("Price", ""),
-                        "icon_properties": item_properties,
-                    }
-                )
-
-            offers.sort(
-                key=lambda offer: (
-                    offer["action"] != "Buys",
-                    offer["item"].casefold(),
-                )
-            )
-            offer_cache[table_path] = offers
+                offer_cache[table_path] = offers
 
         if not offers:
             continue
