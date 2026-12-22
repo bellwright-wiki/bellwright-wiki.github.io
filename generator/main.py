@@ -4,6 +4,7 @@ from . import icon, renderer
 from .animal import generator as animal_generator
 from .character import generator as character_generator
 from .item import generator as item_generator
+from .merchant import generator as merchant_generator
 from .quest import generator as quest_generator
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +38,7 @@ def main() -> None:
         animal_generator.generate,
         character_generator.generate,
         item_generator.generate,
+        merchant_generator.generate,
         quest_generator.generate,
     )
 
