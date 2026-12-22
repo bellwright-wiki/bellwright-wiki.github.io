@@ -39,15 +39,6 @@ def render_merchant_profession_page(
         "",
     ]
 
-    columns = (
-        ("Icon", "icon"),
-        ("Item", "item"),
-        ("Breed", "breed"),
-        ("Action", "action"),
-        ("Quantity", "quantity"),
-        ("Price", "price"),
-    )
-
     entries = sorted(
         merchants,
         key=lambda merchant: (
@@ -58,6 +49,22 @@ def render_merchant_profession_page(
     )
 
     for merchant in entries:
+        columns = [
+            ("Icon", "icon"),
+            ("Item", "item"),
+        ]
+
+        if merchant.get("is_animal_merchant", False):
+            columns.append(("Breed", "breed"))
+
+        columns.extend(
+            [
+                ("Action", "action"),
+                ("Quantity", "quantity"),
+                ("Price", "price"),
+            ]
+        )
+
         lines.extend(
             [
                 f"## {_cell(merchant['title'])}",

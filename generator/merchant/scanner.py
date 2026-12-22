@@ -241,8 +241,9 @@ def discover_merchants(
         profile = cache.properties(profile_path)
 
         animal_orders = profile.get("AnimalOrdersArray")
+        is_animal_merchant = isinstance(animal_orders, list)
 
-        if isinstance(animal_orders, list):
+        if is_animal_merchant:
             offers = _animal_offers(cache, profile)
         else:
             if not profile.get("bUseTable", True):
@@ -311,6 +312,7 @@ def discover_merchants(
             "location": location,
             "profession": profession_title,
             "profession_title": profession_title,
+            "is_animal_merchant": is_animal_merchant,
             "offers": offers,
         }
 
