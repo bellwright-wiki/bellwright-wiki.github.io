@@ -43,7 +43,6 @@ def render_merchant_profession_page(
         ("Item", "item"),
         ("Action", "action"),
         ("Quantity", "quantity"),
-        ("Package", "package"),
         ("Price", "price"),
     )
 

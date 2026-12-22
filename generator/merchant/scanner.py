@@ -123,7 +123,6 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
                         "item": item,
                         "action": "Sells" if row.get("bSellOrder") else "Buys",
                         "quantity": quantity,
-                        "package": row.get("ItemsInPackage", ""),
                         "price": row.get("Price", ""),
                     }
                 )
