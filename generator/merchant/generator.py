@@ -31,7 +31,17 @@ def generate(
 
     pages = write_merchant_pages(docs, merchants)
 
+    merchant_counts: dict[str, int] = {}
+    for merchant in merchants:
+        profession = merchant["profession"]
+        merchant_counts[profession] = merchant_counts.get(profession, 0) + 1
+
     print(f"INFO: Merchants indexed: {len(merchants)} across {len(pages)} professions")
+
+    for page in pages:
+        profession = page["title"]
+        count = merchant_counts.get(profession, 0)
+        print(f"INFO: Generated {page['slug']}.md ({count} merchants)")
 
     return {
         "title": "Merchants",
