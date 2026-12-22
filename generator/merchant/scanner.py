@@ -17,8 +17,6 @@ def _display_name(value: str) -> str:
         value = value.removesuffix(suffix)
 
     value = value.replace("Trader", "Merchant").replace("_", " ")
-    if value.startswith("AICaravan"):
-        value = "Caravan" + value.removeprefix("AICaravan")
 
     return CAMEL_CASE.sub(" ", value).strip()
 
@@ -171,8 +169,6 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
         identity = (str(profile_path), npc_name.casefold())
         current = candidates.get(identity)
 
-        # Prefer a settlement-specific template over a generic template that
-        # references the same profile and NPC name.
         if current is None or (current["_generic"] and not is_generic):
             merchant["_generic"] = is_generic
             candidates[identity] = merchant
