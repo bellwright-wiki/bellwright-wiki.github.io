@@ -24,14 +24,7 @@ def _display_name(value: str) -> str:
 
 
 def _type_name(value: str) -> str:
-    name = _display_name(value)
-
-    if name.casefold().endswith("merchants"):
-        return name
-    if name.casefold().endswith("merchant"):
-        return f"{name}s"
-
-    return f"{name} Merchants"
+    return _display_name(value)
 
 
 def merchant_type_slug(value: str) -> str:
