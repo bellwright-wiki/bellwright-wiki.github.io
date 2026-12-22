@@ -13,147 +13,144 @@ NON_SLUG = re.compile(r"[^a-z0-9]+")
 
 def _display_name(value: str) -> str:
     value = value.removesuffix("_C")
+
     for suffix in ("_NpcTemplate", "NPCTemplate", "NpcTemplate"):
         value = value.removesuffix(suffix)
 
     value = value.replace("Trader", "Merchant").replace("_", " ")
-
     return CAMEL_CASE.sub(" ", value).strip()
-
-
-def _type_name(value: str) -> str:
-    return _display_name(value)
 
 
 def merchant_type_slug(value: str) -> str:
     """Create a stable page slug from a TraderPostType enum value."""
-    slug = NON_SLUG.sub("-", value.casefold()).strip("-")
-    return slug or "unknown"
-
-
-def _item_name(cache: MerchantCache, item_class: Any) -> str:
-    item_path = cache.referenced_asset(item_class)
-    if item_path is None:
-        return string_value(item_class)
-
-    properties = cache.properties(item_path)
-    for key in ("DisplayName", "ItemName", "Name"):
-        name = string_value(properties.get(key))
-        if name:
-            return name
-
-    return _display_name(item_path.stem)
-
-
-def _quantity(minimum: Any, maximum: Any) -> str:
-    if minimum in (None, "") and maximum in (None, ""):
-        return ""
-    if minimum in (None, ""):
-        return str(maximum)
-    if maximum in (None, ""):
-        return str(minimum)
-    if minimum == maximum:
-        return str(minimum)
-
-    return f"{minimum}–{maximum}"
-
-
-def _offer_rows(cache: MerchantCache, table_path: Path) -> list[dict[str, Any]]:
-    offers: list[dict[str, Any]] = []
-
-    for row in cache.table_rows(table_path).values():
-        if not isinstance(row, dict):
-            continue
-
-        item = _item_name(cache, row.get("ItemClass"))
-        if not item:
-            continue
-
-        offers.append(
-            {
-                "item": item,
-                "action": "Sells" if row.get("bSellOrder") else "Buys",
-                "quantity": _quantity(
-                    row.get("MinQuantity"),
-                    row.get("MaxQuantity"),
-                ),
-                "package": row.get("ItemsInPackage", ""),
-                "price": row.get("Price", ""),
-            }
-        )
-
-    return sorted(
-        offers,
-        key=lambda offer: (
-            offer["action"] != "Buys",
-            offer["item"].casefold(),
-        ),
-    )
-
-
-def _location(cache: MerchantCache, template_path: Path, profile_path: Path) -> str:
-    """Prefer the profile's settlement folder, including generic NPC templates."""
-    profile_relative = profile_path.relative_to(cache.npc_root)
-    profile_parts = profile_relative.parts
-
-    if profile_parts:
-        if profile_parts[-2:-1] == ("NPCProfile",) and len(profile_parts) >= 3:
-            location = profile_parts[-3]
-        else:
-            location = profile_parts[-2] if len(profile_parts) >= 2 else ""
-
-        if location and location not in {"GenericNpcs", "NPCProfile"}:
-            return "Caravan" if location == "AICaravan" else _display_name(location)
-
-    template_relative = template_path.relative_to(cache.npc_root)
-    location = template_relative.parent.name
-
-    if location == "AICaravan":
-        return "Caravan"
-
-    return _display_name(location) if location else ""
-
-
-def _npc_name(properties: dict[str, Any]) -> str:
-    return " ".join(
-        part
-        for part in (
-            string_value(properties.get("OverrideNpcFirstName")),
-            string_value(properties.get("OverrideNpcLastName")),
-        )
-        if part
-    )
+    return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
 
 
 def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
     """Discover merchants and their offer tables from NPC templates."""
     candidates: dict[tuple[str, str], dict[str, Any]] = {}
+    offer_cache: dict[Path, list[dict[str, Any]]] = {}
+    item_name_cache: dict[Path, str] = {}
 
     for template_path in cache.npc_templates():
         template = cache.properties(template_path)
         profile_path = cache.referenced_asset(template.get("TraderProfileClass"))
+
         if profile_path is None:
             continue
 
         profile = cache.properties(profile_path)
-        enum_value = profile.get("TraderPostType", "")
-        merchant_type = str(enum_value).rsplit("::", 1)[-1]
+        merchant_type = str(profile.get("TraderPostType", "")).rsplit("::", 1)[-1]
 
-        if not merchant_type or merchant_type == "VillageElder":
-            continue
-        if not profile.get("bUseTable", True):
+        if (
+            not merchant_type
+            or merchant_type == "VillageElder"
+            or not profile.get("bUseTable", True)
+        ):
             continue
 
         table_path = cache.referenced_asset(profile.get("OrdersTable"))
+
         if table_path is None:
             continue
 
-        offers = _offer_rows(cache, table_path)
+        offers = offer_cache.get(table_path)
+
+        if offers is None:
+            offers = []
+
+            for row in cache.table_rows(table_path).values():
+                if not isinstance(row, dict):
+                    continue
+
+                item_reference = row.get("ItemClass")
+                item_path = cache.referenced_asset(item_reference)
+
+                if item_path is None:
+                    item = string_value(item_reference)
+                else:
+                    item = item_name_cache.get(item_path)
+
+                    if item is None:
+                        properties = cache.properties(item_path)
+                        item = next(
+                            (
+                                name
+                                for key in ("DisplayName", "ItemName", "Name")
+                                if (name := string_value(properties.get(key)))
+                            ),
+                            _display_name(item_path.stem),
+                        )
+                        item_name_cache[item_path] = item
+
+                if not item:
+                    continue
+
+                minimum = row.get("MinQuantity")
+                maximum = row.get("MaxQuantity")
+
+                if minimum in (None, ""):
+                    quantity = str(maximum) if maximum not in (None, "") else ""
+                elif maximum in (None, "") or minimum == maximum:
+                    quantity = str(minimum)
+                else:
+                    quantity = f"{minimum}–{maximum}"
+
+                offers.append(
+                    {
+                        "item": item,
+                        "action": "Sells" if row.get("bSellOrder") else "Buys",
+                        "quantity": quantity,
+                        "package": row.get("ItemsInPackage", ""),
+                        "price": row.get("Price", ""),
+                    }
+                )
+
+            offers.sort(
+                key=lambda offer: (
+                    offer["action"] != "Buys",
+                    offer["item"].casefold(),
+                )
+            )
+            offer_cache[table_path] = offers
+
         if not offers:
             continue
 
-        npc_name = _npc_name(template)
-        location = _location(cache, template_path, profile_path)
+        npc_name = " ".join(
+            part
+            for part in (
+                string_value(template.get("OverrideNpcFirstName")),
+                string_value(template.get("OverrideNpcLastName")),
+            )
+            if part
+        )
+
+        location = ""
+        profile_parts = profile_path.relative_to(cache.npc_root).parts
+
+        if profile_parts:
+            if profile_parts[-2:-1] == ("NPCProfile",) and len(profile_parts) >= 3:
+                location = profile_parts[-3]
+            else:
+                location = profile_parts[-2] if len(profile_parts) >= 2 else ""
+
+            if location in {"GenericNpcs", "NPCProfile"}:
+                location = ""
+
+            if location:
+                location = (
+                    "Caravan" if location == "AICaravan" else _display_name(location)
+                )
+
+        if not location:
+            template_parent = template_path.relative_to(cache.npc_root).parent.name
+            location = (
+                "Caravan"
+                if template_parent == "AICaravan"
+                else _display_name(template_parent)
+            )
+
         relative = template_path.relative_to(cache.npc_root)
         is_generic = "GenericNpcs" in relative.parts
 
@@ -162,7 +159,7 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
             "npc": npc_name,
             "location": location,
             "type": merchant_type,
-            "type_title": _type_name(merchant_type),
+            "type_title": _display_name(merchant_type),
             "offers": offers,
         }
 
@@ -173,16 +170,17 @@ def discover_merchants(cache: MerchantCache) -> list[dict[str, Any]]:
             merchant["_generic"] = is_generic
             candidates[identity] = merchant
 
-    merchants = []
-    for merchant in candidates.values():
-        merchant.pop("_generic", None)
-        merchants.append(merchant)
+    merchants = list(candidates.values())
 
-    return sorted(
-        merchants,
+    for merchant in merchants:
+        merchant.pop("_generic", None)
+
+    merchants.sort(
         key=lambda merchant: (
             merchant["type"].casefold(),
             merchant["location"].casefold(),
             merchant["title"].casefold(),
-        ),
+        )
     )
+
+    return merchants

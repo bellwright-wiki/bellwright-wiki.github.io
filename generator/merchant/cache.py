@@ -9,48 +9,52 @@ NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
 
 
 class MerchantCache:
-    """Resolve merchant assets through the shared JSON asset cache."""
+    """Provide cached access to merchant-related assets."""
 
     def __init__(self, assets_root: Path) -> None:
         self.assets = AssetCache(assets_root)
         self.npc_root = assets_root / NPC_ROOT
 
-    def npc_templates(self):
-        """Yield NPC assets that reference a merchant orders profile."""
-        for path in self.assets.paths:
-            try:
-                path.relative_to(self.npc_root)
-            except ValueError:
-                continue
+        self._npc_paths = tuple(
+            path for path in self.assets.paths if path.is_relative_to(self.npc_root)
+        )
+        self._table_rows: dict[Path, dict[str, Any]] = {}
 
+    def npc_templates(self):
+        """Yield NPC assets that reference a merchant profile."""
+        for path in self._npc_paths:
             if self.properties(path).get("TraderProfileClass"):
                 yield path
 
     def properties(self, path: Path) -> dict[str, Any]:
         return self.assets.properties(path)
 
-    def objects(self, path: Path) -> list[dict[str, Any]]:
-        return self.assets.objects(path)
-
     def referenced_asset(self, value: Any) -> Path | None:
         object_path = game_path(value)
         return self.assets.game_object(object_path) if object_path else None
 
     def table_rows(self, path: Path) -> dict[str, Any]:
-        """Return rows from a MistTraderRandomOfferRow data table."""
-        for obj in self.objects(path):
-            if obj.get("Type") != "DataTable":
-                continue
+        """Return cached rows from a merchant offer data table."""
+        if path not in self._table_rows:
+            rows: dict[str, Any] = {}
 
-            properties = obj.get("Properties")
-            if not isinstance(properties, dict):
-                continue
+            for obj in self.assets.objects(path):
+                if obj.get("Type") != "DataTable":
+                    continue
 
-            row_struct = reference_name(properties.get("RowStruct"))
-            if row_struct != "MistTraderRandomOfferRow":
-                continue
+                properties = obj.get("Properties")
+                if not isinstance(properties, dict):
+                    continue
 
-            rows = obj.get("Rows")
-            return rows if isinstance(rows, dict) else {}
+                if reference_name(properties.get("RowStruct")) != (
+                    "MistTraderRandomOfferRow"
+                ):
+                    continue
 
-        return {}
+                value = obj.get("Rows")
+                rows = value if isinstance(value, dict) else {}
+                break
+
+            self._table_rows[path] = rows
+
+        return self._table_rows[path]

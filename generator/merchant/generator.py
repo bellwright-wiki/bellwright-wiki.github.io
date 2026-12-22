@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 from .cache import MerchantCache
 from .markdown import write_merchant_pages
@@ -10,10 +11,8 @@ def generate(
     docs: Path,
     icon_out: Path,
     icon_index: dict,
-) -> dict:
-    """Generate one documentation page for each merchant type."""
-    del icon_out, icon_index
-
+) -> dict[str, Any]:
+    """Generate documentation pages for merchant types."""
     merchants = discover_merchants(MerchantCache(assets))
     pages = write_merchant_pages(docs, merchants)
 

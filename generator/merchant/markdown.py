@@ -18,22 +18,6 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
 
 
-def _render_table(
-    headers: list[str],
-    rows: list[dict[str, Any]],
-) -> list[str]:
-    lines = [
-        "| " + " | ".join(headers) + " |",
-        "| " + " | ".join("---" for _ in headers) + " |",
-    ]
-
-    for row in rows:
-        cells = [_cell(row.get(header, "")) for header in headers]
-        lines.append("| " + " | ".join(cells) + " |")
-
-    return lines
-
-
 def render_merchant_type_page(
     merchant_type: str,
     merchants: list[dict[str, Any]],
@@ -55,13 +39,14 @@ def render_merchant_type_page(
         "",
     ]
 
-    headers = [
-        "Item",
-        "Action",
-        "Quantity",
-        "Package",
-        "Price",
-    ]
+    columns = (
+        ("Item", "item"),
+        ("Action", "action"),
+        ("Quantity", "quantity"),
+        ("Package", "package"),
+        ("Price", "price"),
+    )
+
     entries = sorted(
         merchants,
         key=lambda merchant: (
@@ -85,19 +70,21 @@ def render_merchant_type_page(
         if merchant["location"]:
             lines.append(f"**Location:** {_cell(merchant['location'])}")
 
-        lines.append("")
+        lines.extend(
+            [
+                "",
+                "| " + " | ".join(label for label, _ in columns) + " |",
+                "| " + " | ".join("---" for _ in columns) + " |",
+            ]
+        )
 
-        rows = [
-            {
-                "Item": offer["item"],
-                "Action": offer["action"],
-                "Quantity": offer["quantity"],
-                "Package": offer["package"],
-                "Price": offer["price"],
-            }
-            for offer in merchant["offers"]
-        ]
-        lines.extend(_render_table(headers, rows))
+        for offer in merchant["offers"]:
+            lines.append(
+                "| "
+                + " | ".join(_cell(offer.get(key, "")) for _, key in columns)
+                + " |"
+            )
+
         lines.append("")
 
     if not entries:
@@ -106,39 +93,30 @@ def render_merchant_type_page(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def write_merchant_type_page(
-    output: Path,
-    merchant_type: str,
-    merchants: list[dict[str, Any]],
-) -> None:
-    """Write one generated page for a merchant type."""
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        render_merchant_type_page(merchant_type, merchants),
-        encoding="utf-8",
-    )
-
-
 def write_merchant_pages(
     docs: Path,
     merchants: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
-    """Write all merchant-type pages and return their index entries."""
+    """Write merchant-type pages and return their index entries."""
     grouped: dict[str, list[dict[str, Any]]] = {}
 
     for merchant in merchants:
         grouped.setdefault(merchant["type"], []).append(merchant)
 
+    output = docs / "merchants"
     pages = []
+
     for merchant_type in sorted(grouped, key=str.casefold):
         entries = grouped[merchant_type]
         slug = merchant_type_slug(merchant_type)
 
-        write_merchant_type_page(
-            docs / "merchants" / f"{slug}.md",
-            merchant_type,
-            entries,
+        page = output / f"{slug}.md"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(
+            render_merchant_type_page(merchant_type, entries),
+            encoding="utf-8",
         )
+
         pages.append(
             {
                 "title": entries[0]["type_title"],
