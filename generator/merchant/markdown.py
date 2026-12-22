@@ -50,8 +50,8 @@ def render_merchant_type_page(
     entries = sorted(
         merchants,
         key=lambda merchant: (
-            merchant["location"].casefold(),
             merchant["title"].casefold(),
+            merchant["location"].casefold(),
             merchant["npc"].casefold(),
         ),
     )
