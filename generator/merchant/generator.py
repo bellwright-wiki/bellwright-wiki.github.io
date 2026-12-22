@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any
 
+from .. import icon
 from .cache import MerchantCache
 from .markdown import write_merchant_pages
 from .scanner import discover_merchants
@@ -19,6 +20,21 @@ def generate(
         MerchantCache(assets),
         unresolved_professions,
     )
+
+    for merchant in merchants:
+        for offer in merchant["offers"]:
+            properties = offer.get("icon_properties", {})
+            icon_path = icon.find_icon(properties, icon_index)
+
+            if icon_path is None:
+                offer["icon"] = ""
+                continue
+
+            destination = icon.copy_icon(icon_path, icon_out)
+            offer["icon"] = (
+                f'<img src="../assets/icons/{destination.name}" '
+                f'alt="{offer["item"]}" width="48">'
+            )
 
     if unresolved_professions:
         print(

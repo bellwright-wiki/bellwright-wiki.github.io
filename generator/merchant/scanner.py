@@ -9,7 +9,6 @@ from .cache import MerchantCache
 
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 NON_SLUG = re.compile(r"[^a-z0-9]+")
-
 ELDER_PROFESSION = "/Game/Mist/Characters/NPC/Professions/ElderProfession.0"
 
 
@@ -61,7 +60,6 @@ def discover_merchants(
 
         if not profession_reference and template.get("bIsVillageElder"):
             profession_reference = ELDER_PROFESSION
-
         if not profession_reference:
             profession_title = "Merchant"
         else:
@@ -114,6 +112,9 @@ def discover_merchants(
 
                 item_reference = row.get("ItemClass")
                 item_path = cache.referenced_asset(item_reference)
+                item_properties = (
+                    cache.properties(item_path) if item_path is not None else {}
+                )
 
                 if item_path is None:
                     item = _item_display_name(item_reference)
@@ -121,7 +122,6 @@ def discover_merchants(
                     item = item_name_cache.get(item_path)
 
                     if item is None:
-                        properties = cache.properties(item_path)
                         item = next(
                             (
                                 name
@@ -130,7 +130,7 @@ def discover_merchants(
                                     "ItemName",
                                     "Name",
                                 )
-                                if (name := string_value(properties.get(key)))
+                                if (name := string_value(item_properties.get(key)))
                             ),
                             _display_name(item_path.stem),
                         )
@@ -155,6 +155,7 @@ def discover_merchants(
                         "action": ("Sells" if row.get("bSellOrder") else "Buys"),
                         "quantity": quantity,
                         "price": row.get("Price", ""),
+                        "icon_properties": item_properties,
                     }
                 )
 

@@ -40,6 +40,7 @@ def render_merchant_profession_page(
     ]
 
     columns = (
+        ("Icon", "icon"),
         ("Item", "item"),
         ("Action", "action"),
         ("Quantity", "quantity"),
