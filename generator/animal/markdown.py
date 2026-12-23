@@ -227,15 +227,20 @@ def write_horses_page(
         )
     )
 
-    tier_rows = [
+    tier_rows = list(
         {
-            "Breed": tier.breed,
-            "Tier": tier.tier,
-            "Skill template": tier.skills,
-            "Starting equipment": tier.equipment,
-        }
-        for tier in tiers
-    ]
+            (
+                tier.tier,
+                tier.skills,
+                tier.equipment,
+            ): {
+                "Tier": tier.tier,
+                "Skill template": tier.skills,
+                "Starting equipment": tier.equipment,
+            }
+            for tier in tiers
+        }.values()
+    )
 
     sections.extend(
         [
@@ -247,7 +252,6 @@ def write_horses_page(
     sections.extend(
         _table(
             [
-                "Breed",
                 "Tier",
                 "Skill template",
                 "Starting equipment",
