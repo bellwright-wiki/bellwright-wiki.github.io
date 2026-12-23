@@ -182,7 +182,7 @@ def write_injuries_page(
     rows = []
 
     for injury in injuries:
-        effects = "\n".join(effect["name"] for effect in injury["effects"])
+        effects = "\n".join(effect["description"] for effect in injury["effects"])
 
         rows.append(
             {
@@ -202,7 +202,7 @@ def write_injuries_page(
     _write_page(
         output,
         "Injuries",
-        "Character injuries, descriptions, and linked status effects.",
+        "Character injuries, descriptions, and the modifiers applied by their linked status effects.",
         sections,
     )
 

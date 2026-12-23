@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .cache import CharacterCache
@@ -144,6 +145,7 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
             "damage_type": reference_name(props.get("DamageTypeModified")),
             "stat_type": enum_value(props.get("StatType")),
             "healing_value": props.get("HealingValue", ""),
+            "stamina_bonus": props.get("StaminaBonusValue", ""),
             "storage_rows": props.get("BonusStorageRows", ""),
             "stress_factor": text_value(props.get("StressFactorName")),
             "stress_value": props.get("StressValue", ""),
@@ -158,12 +160,19 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
 
 def _format_numeric_value(value: Any, modifier: str) -> str:
-    if isinstance(value, (int, float)):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         if modifier == "AccumulativeMultiplier":
             return f"{value * 100:+g}%"
         return f"{value:+g}"
 
     return str(value)
+
+
+def _humanize_identifier(value: str) -> str:
+    """Turn enum and asset identifiers into readable labels."""
+    value = value.rsplit("::", 1)[-1]
+    value = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", value)
+    return value.strip()
 
 
 def _format_status_effect(
@@ -176,7 +185,11 @@ def _format_status_effect(
     stat = effect.get("stat_type", "")
     damage_type = effect.get("damage_type", "")
 
-    key = f"{damage_type} {action}" if damage_type and action else action or stat
+    key = (
+        f"{_humanize_identifier(damage_type)} {_humanize_identifier(action)}"
+        if damage_type and action
+        else _humanize_identifier(action or stat)
+    )
 
     if key and value not in ("", None):
         return f"{key}: {_format_numeric_value(value, modifier)}"
@@ -188,17 +201,21 @@ def _format_status_effect(
             return f"Morale: {_format_numeric_value(morale_value, 'Bonus')}"
         return "Morale: value unavailable"
 
-    healing_value = effect.get("healing_value", "")
-    if healing_value not in ("", None):
-        return f"HealingValue: {_format_numeric_value(healing_value, 'Bonus')}"
+    for property_name, label in (
+        ("healing_value", "Healing"),
+        ("stamina_bonus", "Stamina bonus"),
+        ("storage_rows", "Bonus storage rows"),
+        ("death_chance", "Death chance"),
+    ):
+        special_value = effect.get(property_name, "")
+        if special_value not in ("", None):
+            return f"{label}: {_format_numeric_value(special_value, 'Bonus')}"
 
-    storage_rows = effect.get("storage_rows", "")
-    if storage_rows not in ("", None):
-        return f"BonusStorageRows: {_format_numeric_value(storage_rows, 'Bonus')}"
-
-    death_chance = effect.get("death_chance", "")
-    if death_chance not in ("", None):
-        return f"DeathChance: {death_chance}"
+    stress_value = effect.get("stress_value", "")
+    if stress_value not in ("", None):
+        stress_factor = effect.get("stress_factor", "")
+        label = _humanize_identifier(stress_factor) if stress_factor else "Stress"
+        return f"{label}: {_format_numeric_value(stress_value, 'Bonus')}"
 
     return "Modifier value unavailable"
 
@@ -329,6 +346,11 @@ def discover_injuries(
                 effects.append(
                     {
                         "name": effect["name"] if effect else asset_name(name),
+                        "description": (
+                            _format_status_effect(effect, {})
+                            if effect
+                            else "Effect definition not found in extracted assets."
+                        ),
                         "source": name,
                     }
                 )
