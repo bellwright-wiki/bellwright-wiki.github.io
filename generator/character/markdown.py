@@ -112,10 +112,7 @@ def write_traits_page(
             }
         )
 
-    sections = [
-        "Character traits provide skill modifiers and additional gameplay effects.",
-        "",
-    ]
+    sections = []
 
     sections.extend(
         _table(
