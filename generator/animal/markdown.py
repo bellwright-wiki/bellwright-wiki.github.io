@@ -535,33 +535,35 @@ def write_animal_equipment_page(
             continue
 
         template = _equipment_template_name(path)
-        horse_entries = [
-            entry
-            for entries in props.values()
-            if isinstance(entries, list)
-            for entry in entries
-            if isinstance(entry, dict)
-            and "ItemTemplate" in entry
-            and isinstance(entry.get("Probability"), (int, float))
-        ]
+        horse_items = []
 
-        if horse_entries:
-            template_count += 1
+        for entries in props.values():
+            if not isinstance(entries, list):
+                continue
 
-            for entry in horse_entries:
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+
+                if "ItemTemplate" not in entry or "Probability" not in entry:
+                    continue
+
                 item = display_reference(entry.get("ItemTemplate"))
 
                 if not item:
                     continue
 
-                horse_rows.append(
-                    {
-                        "Equipment template": template,
-                        "Item": item,
-                        "Probability": _equipment_probability(entry.get("Probability")),
-                    }
-                )
+                probability = _equipment_probability(entry.get("Probability"))
+                horse_items.append(f"{item}: {probability}")
 
+        if horse_items:
+            template_count += 1
+            horse_rows.append(
+                {
+                    "Equipment template": template,
+                    "Item (Probability)": "<br>".join(horse_items),
+                }
+            )
             continue
 
         inventory_items = props.get("InventoryItems")
@@ -601,8 +603,7 @@ def write_animal_equipment_page(
             _table(
                 [
                     "Equipment template",
-                    "Item",
-                    "Probability",
+                    "Item (Probability)",
                 ],
                 horse_rows,
             )
