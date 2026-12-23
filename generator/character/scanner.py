@@ -165,40 +165,22 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
 
 def _format_status_effect(effect: dict[str, Any]) -> str:
-    parts = []
-
-    action = effect.get("action", "")
     stat = effect.get("stat_type") or effect.get("damage_type", "")
     modifier = effect.get("modifier", "")
     value = effect.get("value", "")
 
-    if action:
-        parts.append(action)
-
-    if stat:
-        parts.append(readable_name(str(stat)))
+    if not stat or value in ("", None):
+        return ""
 
     if isinstance(value, (int, float)):
         if modifier == "AccumulativeMultiplier":
-            parts.append(f"{value * 100:+g}%")
+            formatted_value = f"{value * 100:+g}%"
         else:
-            parts.append(f"{value:+g}")
-    elif value != "":
-        parts.append(str(value))
+            formatted_value = f"{value:+g}"
+    else:
+        formatted_value = str(value)
 
-    death_chance = effect.get("death_chance")
-    if death_chance not in ("", None):
-        parts.append(f"Death chance: {death_chance}")
-
-    stress_factor = effect.get("stress_factor")
-    if stress_factor:
-        parts.append(f"Stress factor: {stress_factor}")
-
-    stress_value = effect.get("stress_value")
-    if stress_value not in ("", None):
-        parts.append(f"Stress: {stress_value}")
-
-    return " — ".join(parts) if parts else "Configured status effect"
+    return f"{stat}: {formatted_value}"
 
 
 def discover_character_traits(

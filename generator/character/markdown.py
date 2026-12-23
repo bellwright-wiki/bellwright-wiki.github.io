@@ -95,10 +95,7 @@ def write_traits_page(
             modifier["display"] for modifier in trait["skill_modifiers"]
         )
 
-        effects = "\n".join(
-            (f"**{effect['name']}**: {effect['description']}")
-            for effect in trait["status_effects"]
-        )
+        effects = "\n".join(effect["description"] for effect in trait["status_effects"])
 
         incompatible = "\n".join(trait["incompatible_traits"])
 
@@ -107,7 +104,7 @@ def write_traits_page(
                 "Icon": icon_html,
                 "Trait": trait["name"],
                 "Skill modifiers": skill_modifiers,
-                "Gameplay effects": effects,
+                "Status effects": effects,
                 "Incompatible traits": incompatible,
             }
         )
@@ -120,7 +117,7 @@ def write_traits_page(
                 "Icon",
                 "Trait",
                 "Skill modifiers",
-                "Gameplay effects",
+                "Status effects",
                 "Incompatible traits",
             ],
             rows,
@@ -130,7 +127,7 @@ def write_traits_page(
     _write_page(
         output,
         "Character Traits",
-        "Character traits, skill modifiers, gameplay effects, icons, and incompatible traits.",
+        "Character traits, skill modifiers, status effect modifiers, icons, and incompatible traits.",
         sections,
     )
 
