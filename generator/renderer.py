@@ -66,9 +66,9 @@ def write_index_page(
     )
 
     description = seo_description(
-        "Bellwright Wiki is a searchable guide to items, quests, NPCs, "
-        "merchants, crafting, resources, weapons, armor, locations, "
-        "and gameplay."
+        "Bellwright Wiki covering quests, items, characters, animals, "
+        "and merchants, with game data for equipment, resources, NPCs, "
+        "and quest details."
     )
 
     lines = [
