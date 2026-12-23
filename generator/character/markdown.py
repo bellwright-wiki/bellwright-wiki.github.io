@@ -17,6 +17,13 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
+def _format_duration(value: Any) -> Any:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return format(value, "g")
+
+    return value
+
+
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
     if not rows:
         return ["*No entries found.*", ""]
@@ -141,7 +148,7 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
             "Category": factor["category"],
             "Morale value": factor["value"],
             "Description": factor["description"],
-            "Duration (days)": factor["duration"],
+            "Duration (days)": _format_duration(factor["duration"]),
         }
         for factor in factors
     ]
@@ -308,7 +315,7 @@ def _status_effect_row(
         "Effect": effect["name"],
         "Action": effect["action"],
         "Value": value,
-        "Duration (seconds)": effect["duration"],
+        "Duration (seconds)": _format_duration(effect["duration"]),
         "Stacking": effect["stacking"],
         "Stress factor": effect["stress_factor"],
         "Stress value": effect["stress_value"],
