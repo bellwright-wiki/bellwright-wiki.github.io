@@ -398,6 +398,8 @@ def _skill_range(value: Any) -> str:
 def write_animal_skills_page(
     output: Path,
     cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
 ) -> int:
     rows = []
     template_count = 0
@@ -426,6 +428,18 @@ def write_animal_skills_page(
         animal = path.parent.name
         template = _skill_template_name(path)
 
+        animal_path = cache.animals_root / f"{animal}Template.json"
+        animal_properties = cache.properties(animal_path)
+        icon_html = _icon_cell(
+            animal_properties,
+            icon_index,
+            icon_out,
+            "../",
+            animal,
+        )
+
+        skills = []
+
         for entry in skill_levels:
             if not isinstance(entry, dict):
                 continue
@@ -436,26 +450,34 @@ def write_animal_skills_page(
                 continue
 
             skill = key.rsplit("::", 1)[-1]
-            rows.append(
-                {
-                    "Animal": animal,
-                    "Skill template": template,
-                    "Skill": skill,
-                    "Starting level range": _skill_range(entry.get("Value")),
-                    "Potential maximum": potential_by_skill.get(key, ""),
-                }
-            )
+            starting_range = _skill_range(entry.get("Value"))
+            potential = potential_by_skill.get(key, "")
+
+            details = [f"{skill}: {starting_range}"]
+
+            if potential != "":
+                details.append(f"max {potential}")
+
+            skills.append(" ".join(details))
+
+        rows.append(
+            {
+                "Icon": icon_html,
+                "Animal": animal,
+                "Skill template": template,
+                "Skills": "\n".join(skills),
+            }
+        )
 
     sections = []
 
     sections.extend(
         _table(
             [
+                "Icon",
                 "Animal",
                 "Skill template",
-                "Skill",
-                "Starting level range",
-                "Potential maximum",
+                "Skills",
             ],
             rows,
         )
