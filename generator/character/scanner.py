@@ -65,7 +65,8 @@ def reference_name(value: Any) -> str:
     if isinstance(value, dict):
         raw = value.get("ObjectName", "")
         if isinstance(raw, str):
-            return raw.rsplit("'", 1)[-1].removesuffix("_C")
+            raw = raw.rsplit("'", 1)[-1]
+            return raw.split(".", 1)[0].removesuffix("_C")
 
     return ""
 
@@ -156,10 +157,154 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
             "morale_factor": reference_name(props.get("MoraleFactor")),
             "stacking": enum_value(props.get("StackingMode")),
             "duration": props.get("Duration", ""),
+            "permanent": props.get("bPermanent"),
             "source": path.stem,
         }
 
     return result
+
+
+def _format_status_effect(effect: dict[str, Any]) -> str:
+    parts = []
+
+    action = effect.get("action", "")
+    stat = effect.get("stat_type") or effect.get("damage_type", "")
+    modifier = effect.get("modifier", "")
+    value = effect.get("value", "")
+
+    if action:
+        parts.append(action)
+
+    if stat:
+        parts.append(readable_name(str(stat)))
+
+    if isinstance(value, (int, float)):
+        if modifier == "AccumulativeMultiplier":
+            parts.append(f"{value * 100:+g}%")
+        else:
+            parts.append(f"{value:+g}")
+    elif value != "":
+        parts.append(str(value))
+
+    if effect.get("death_chance") not in ("", None):
+        parts.append(f"Death chance: {effect['death_chance']}")
+
+    if effect.get("permanent") is True:
+        parts.append("Permanent")
+    elif effect.get("permanent") is False:
+        duration = effect.get("duration")
+        parts.append(f"Duration: {duration}" if duration else "Temporary")
+
+    if effect.get("stress_factor"):
+        parts.append(f"Stress factor: {effect['stress_factor']}")
+
+    if effect.get("stress_value") not in ("", None):
+        parts.append(f"Stress: {effect['stress_value']}")
+
+    return " — ".join(parts) if parts else "Configured status effect"
+
+
+def discover_character_traits(
+    cache: CharacterCache,
+    status_effects: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    raw_traits = []
+
+    for path in cache.traits():
+        props = cache.properties(path)
+
+        if not props:
+            continue
+
+        raw_traits.append(
+            {
+                "source": path.stem,
+                "name": text_value(props.get("Name")) or readable_name(path.stem),
+                "properties": props,
+            }
+        )
+
+    names = {trait["source"]: trait["name"] for trait in raw_traits}
+
+    result = []
+
+    for trait in raw_traits:
+        props = trait["properties"]
+        skill_modifiers = []
+
+        raw_modifiers = props.get("SkillModifiers")
+
+        if isinstance(raw_modifiers, list):
+            for modifier in raw_modifiers:
+                if not isinstance(modifier, dict):
+                    continue
+
+                skill = enum_value(modifier.get("Key"))
+                value = modifier.get("Value")
+
+                if not skill or not isinstance(value, (int, float)):
+                    continue
+
+                skill = readable_name(skill)
+                skill_modifiers.append(
+                    {
+                        "skill": skill,
+                        "value": value,
+                        "display": f"{skill}: {value:+g}",
+                    }
+                )
+
+        linked_effects = []
+        raw_effects = props.get("StatusEffects")
+
+        if isinstance(raw_effects, list):
+            for reference in raw_effects:
+                name = reference_name(reference)
+
+                if not name:
+                    continue
+
+                effect = status_effects.get(name)
+
+                linked_effects.append(
+                    {
+                        "name": effect["name"] if effect else readable_name(name),
+                        "description": (
+                            _format_status_effect(effect)
+                            if effect
+                            else "Effect definition not found in extracted assets."
+                        ),
+                        "source": name,
+                    }
+                )
+
+        incompatible = []
+        raw_incompatible = props.get("IncompatibleTraits")
+
+        if isinstance(raw_incompatible, list):
+            for reference in raw_incompatible:
+                name = reference_name(reference)
+
+                if not name:
+                    continue
+
+                display = names.get(name, readable_name(name))
+
+                if display not in incompatible:
+                    incompatible.append(display)
+
+        result.append(
+            {
+                "name": trait["name"],
+                "source": trait["source"],
+                "properties": props,
+                "skill_modifiers": skill_modifiers,
+                "status_effects": linked_effects,
+                "incompatible_traits": incompatible,
+            }
+        )
+
+    return sorted(result, key=lambda item: item["name"].casefold())
 
 
 def discover_injuries(
@@ -231,5 +376,6 @@ def discover_character_data(cache: CharacterCache) -> dict[str, Any]:
         "morale": discover_morale_factors(cache),
         "injuries": discover_injuries(cache, effects),
         "status_effects": effects,
+        "traits": discover_character_traits(cache, effects),
         "food_usage": discover_food_effect_usage(cache),
     }

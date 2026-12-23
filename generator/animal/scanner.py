@@ -93,6 +93,13 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
     return result
 
 
+def _number_display(value: Any) -> str:
+    if isinstance(value, (int, float)):
+        return f"{value:g}"
+
+    return str(value)
+
+
 def _trait_effects(
     props: dict[str, Any],
     status_effects: dict[str, dict[str, Any]],
@@ -112,6 +119,7 @@ def _trait_effects(
             if not stat or not isinstance(value, dict):
                 continue
 
+            stat = STATUS_TYPE_PATTERN.sub(" ", stat)
             multiplier = value.get("Multiplier")
             additive = value.get("Additive")
             parts = []
@@ -127,12 +135,36 @@ def _trait_effects(
 
     for key, label in (
         ("Heritability", "Heritability"),
-        ("StressGainMultiplier", "Stress gain"),
+        ("StressGainMultiplier", "Stress gain multiplier"),
+        ("MutationWeight", "Mutation weight"),
     ):
         value = props.get(key)
 
         if isinstance(value, (int, float)):
-            effects.append(f"{label}: {value:g}")
+            display = (
+                f"{value * 100:g}%" if key == "Heritability" else _number_display(value)
+            )
+            effects.append(f"{label}: {display}")
+
+    mutation_multiplier = props.get("MutationChanceMultiplier")
+
+    if isinstance(mutation_multiplier, (int, float)):
+        effects.append(f"Mutation chance multiplier: {mutation_multiplier:g}×")
+
+    tier_line = text_value(props.get("TierLine"))
+
+    if tier_line:
+        effects.append(f"Trait line: {tier_line}")
+
+    tier = props.get("Tier")
+
+    if isinstance(tier, (int, float)):
+        effects.append(f"Trait tier: {_number_display(tier)}")
+
+    name_word = text_value(props.get("NameWord"))
+
+    if name_word:
+        effects.append(f"Naming word: {name_word}")
 
     raw_status_effects = props.get("StatusEffects")
 
@@ -162,7 +194,12 @@ def _trait_effects(
                 details.append(action)
 
             if isinstance(value, (int, float)):
-                details.append(f"{value:+.0%}")
+                if modifier == "AccumulativeMultiplier":
+                    details.append(f"{value * 100:+g}%")
+                else:
+                    details.append(f"{value:+g}")
+            elif value not in ("", None):
+                details.append(str(value))
 
             if modifier:
                 details.append(modifier)

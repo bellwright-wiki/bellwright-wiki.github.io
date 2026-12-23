@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .. import icon
 from ..renderer import page_front_matter
 
 
@@ -53,6 +54,90 @@ def _write_page(
     output.write_text(
         "\n".join(lines).rstrip() + "\n",
         encoding="utf-8",
+    )
+
+
+def _icon_cell(
+    properties: dict[str, Any],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+    alt: str,
+) -> str:
+    source = icon.find_icon(properties, icon_index)
+
+    if source is None:
+        return ""
+
+    copied = icon.copy_icon(source, icon_out)
+
+    return f'<img src="../assets/icons/{copied.name}" alt="{alt}" width="40">'
+
+
+def write_traits_page(
+    output: Path,
+    traits: list[dict[str, Any]],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    rows = []
+
+    for trait in traits:
+        properties = trait.get("properties", {})
+
+        icon_html = _icon_cell(
+            properties,
+            icon_index,
+            icon_out,
+            trait["name"],
+        )
+
+        skill_modifiers = "\n".join(
+            modifier["display"] for modifier in trait["skill_modifiers"]
+        )
+
+        effects = "\n".join(
+            (f"**{effect['name']}**: {effect['description']}")
+            for effect in trait["status_effects"]
+        )
+
+        incompatible = "\n".join(trait["incompatible_traits"])
+
+        rows.append(
+            {
+                "Icon": icon_html,
+                "Trait": trait["name"],
+                "Skill modifiers": skill_modifiers,
+                "Gameplay effects": effects,
+                "Incompatible traits": incompatible,
+            }
+        )
+
+    sections = [
+        "Character traits provide skill modifiers and additional gameplay effects.",
+        "",
+        "Skill modifiers are shown as configured flat values. Gameplay effects "
+        "are resolved from the linked status-effect definitions where available.",
+        "",
+    ]
+
+    sections.extend(
+        _table(
+            [
+                "Icon",
+                "Trait",
+                "Skill modifiers",
+                "Gameplay effects",
+                "Incompatible traits",
+            ],
+            rows,
+        )
+    )
+
+    _write_page(
+        output,
+        "Character Traits",
+        "Character traits, skill modifiers, gameplay effects, icons, and incompatible traits.",
+        sections,
     )
 
 
