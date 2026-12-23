@@ -2,14 +2,25 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-
-from ..discover import discover_json
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
 
 IGNORED_ITEM_FOLDERS = frozenset({"BrokenItems"})
+JSON_EXTENSIONS = {".json"}
+
+
+def discover_json(assets_root: Path) -> Iterator[Path]:
+    """
+    Recursively yield JSON files under the assets directory.
+
+    Matching is case-insensitive and limited to JSON_EXTENSIONS.
+    """
+    for path in assets_root.rglob("*"):
+        if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
+            yield path
 
 
 class AssetCache:

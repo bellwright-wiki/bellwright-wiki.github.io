@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-from ..navigation import breadcrumb_include
+from ..renderer import page_front_matter
 
 
 def _cell(value: Any) -> str:
@@ -35,18 +34,6 @@ def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-def _front_matter(title: str, description: str) -> list[str]:
-    return [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(description)}",
-        "---",
-        "",
-        *breadcrumb_include(),
-    ]
-
-
 def _write_page(
     output: Path,
     title: str,
@@ -56,7 +43,7 @@ def _write_page(
     output.parent.mkdir(parents=True, exist_ok=True)
 
     lines = [
-        *_front_matter(title, description),
+        *page_front_matter(title, description),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

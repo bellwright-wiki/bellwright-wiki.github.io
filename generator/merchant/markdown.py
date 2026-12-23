@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ..navigation import breadcrumb_include
+from ..renderer import page_front_matter
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 
@@ -34,16 +33,14 @@ def render_merchant_profession_page(
 ) -> str:
     """Render one profession page with one table per merchant."""
     title = merchants[0]["profession_title"] if merchants else f"{profession} Merchants"
-    description = f"Trading offers and prices for {title.lower()} in Bellwright."
+
+    description = (
+        f"Browse Bellwright {title.lower()} merchants, including "
+        "trade offers, available items, quantities, prices, and locations."
+    )
 
     lines = [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(description)}",
-        "---",
-        "",
-        *breadcrumb_include(),
+        *page_front_matter(title, description),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

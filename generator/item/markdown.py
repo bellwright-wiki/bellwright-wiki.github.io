@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..renderer import page_front_matter
 
 
 def markdown_value(value):
@@ -47,28 +46,23 @@ def _description(
     title: str,
     parent: str | None = None,
 ) -> str:
-    description = f"{title} Category"
-
     if parent:
-        description = f"{parent} - {description}"
+        return (
+            f"Browse {title} in {parent} for Bellwright, including "
+            "item stats, properties, and related game data."
+        )
 
-    return description
+    return (
+        f"Browse {title} items in Bellwright, including "
+        "in-game stats, properties, and related data."
+    )
 
 
-def _front_matter(
-    title: str,
-    *,
-    parent: str | None = None,
-) -> list[str]:
-    return [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(_description(title, parent))}",
-        "---",
-        "",
-        *breadcrumb_include(),
-    ]
+def _group_description(title: str) -> str:
+    return (
+        f"Explore {title} item categories in Bellwright "
+        "and browse their available game data."
+    )
 
 
 def render_page(
@@ -80,7 +74,7 @@ def render_page(
     parent=None,
 ):
     lines = [
-        *_front_matter(title, parent=parent),
+        *page_front_matter(title, _description(title, parent)),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",
@@ -125,7 +119,7 @@ def render_tree_page(
     tree: list[str],
 ) -> str:
     lines = [
-        *_front_matter(title),
+        *page_front_matter(title, _group_description(title)),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

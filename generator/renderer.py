@@ -1,4 +1,28 @@
+import json
 from pathlib import Path
+
+
+def page_front_matter(title: str, description: str | None = None) -> list[str]:
+    """Return standard page frontmatter and breadcrumb markup."""
+    lines = [
+        "---",
+        "layout: default",
+        f"title: {json.dumps(title)}",
+    ]
+
+    if description:
+        lines.append(f"description: {json.dumps(description)}")
+
+    lines.extend(
+        [
+            "---",
+            "",
+            "{% include breadcrumbs.html %}",
+            "",
+        ]
+    )
+
+    return lines
 
 
 def _render_group(group: dict) -> list[str]:
@@ -63,23 +87,23 @@ def write_index_page(
         .strip()
     )
 
+    description = (
+        "Bellwright Wiki covering quests, items, characters, animals, "
+        "and merchants, with game data for equipment, resources, NPCs, "
+        "and quest details."
+    )
+
     lines = [
         "---",
         "layout: default",
         "title: Bellwright Wiki",
-        (
-            "description: Bellwright wiki and searchable game database featuring "
-            "items, quests, NPCs, merchants, animals, weapons, armor, "
-            "crafting recipes, resources, and gameplay information "
-            "extracted directly from game files."
-        ),
+        f"description: {description}",
         "---",
         '<div class="logo"></div>',
         "",
         "# Bellwright Wiki",
         "",
-        "A searchable **Bellwright** database built directly from game assets, "
-        "not guesswork.",
+        "A searchable **Bellwright** wiki built directly from game assets.",
         "",
         f"![Game Version](https://img.shields.io/badge/Game%20Version-{version}-black?logo=unrealengine)",
         "[![GitHub](https://img.shields.io/badge/Source%20Code-GitHub-black?logo=github)](https://github.com/r0ute/bw-wiki)",

@@ -1,9 +1,8 @@
 """Render quest documentation to Markdown."""
 
-import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..renderer import page_front_matter
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
@@ -53,20 +52,6 @@ def _format_requirements(quest: Quest) -> list[str]:
     return requirements
 
 
-def _quest_description(quest: Quest) -> str:
-    description = f"{quest.title} Quest"
-    summary = quest.summary.strip()
-
-    if summary:
-        description += f" — {summary}"
-
-    return description
-
-
-def _category_description(title: str) -> str:
-    return f"Quests - {title} Category"
-
-
 def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
     guaranteed = []
 
@@ -86,6 +71,34 @@ def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
     guaranteed.extend(reward_guaranteed)
 
     return guaranteed, random
+
+
+def _quest_description(quest: Quest) -> str:
+    objective = " ".join(quest.summary.split())
+
+    if not objective:
+        objective = next(
+            (
+                " ".join(step.summary.split())
+                for step in quest.steps
+                if step.summary.strip()
+            ),
+            "",
+        )
+
+    description = f"{quest.title} is a Bellwright quest."
+
+    if objective:
+        description = f"{description} {objective}"
+
+    return description
+
+
+def _category_description(title: str) -> str:
+    return (
+        f"Browse {title} quests in Bellwright, including "
+        "quest objectives, requirements, NPCs, and rewards."
+    )
 
 
 def _write_quest_overview(
@@ -223,52 +236,21 @@ def _write_steps(
     lines.append("")
 
 
-def _write_front_matter(
-    lines: list[str],
-    title: str,
-    description: str | None = None,
-) -> None:
-    lines.extend(
-        [
-            "---",
-            "layout: default",
-            f"title: {json.dumps(title)}",
-        ]
-    )
-
-    if description:
-        lines.append(f"description: {json.dumps(description)}")
-
-    lines.extend(
-        [
-            "---",
-            "",
-            *breadcrumb_include(),
-        ]
-    )
-
-
 def _write_quest_page(
     path: Path,
     quest: Quest,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    lines: list[str] = []
-
-    _write_front_matter(
-        lines,
-        quest.title,
-        description=_quest_description(quest),
-    )
-
-    lines.extend(
-        [
-            f"# {quest.title}",
-            '{: data-pagefind-meta="title"}',
-            "",
-        ]
-    )
+    lines = [
+        *page_front_matter(
+            quest.title,
+            _quest_description(quest),
+        ),
+        f"# {quest.title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+    ]
 
     if quest.summary:
         lines.extend(
@@ -298,23 +280,14 @@ def _write_page(
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    content: list[str] = []
-
-    _write_front_matter(
-        content,
-        title,
-        description=description,
-    )
-
-    content.extend(
-        [
-            f"# {title}",
-            '{: data-pagefind-meta="title"}',
-            "",
-            *lines,
-            "",
-        ]
-    )
+    content = [
+        *page_front_matter(title, description),
+        f"# {title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+        *lines,
+        "",
+    ]
 
     path.write_text(
         "\n".join(content),
