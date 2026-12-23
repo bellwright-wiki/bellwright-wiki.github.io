@@ -115,9 +115,6 @@ def write_traits_page(
     sections = [
         "Character traits provide skill modifiers and additional gameplay effects.",
         "",
-        "Skill modifiers are shown as configured flat values. Gameplay effects "
-        "are resolved from the linked status-effect definitions where available.",
-        "",
     ]
 
     sections.extend(

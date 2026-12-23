@@ -353,9 +353,6 @@ def write_horses_page(
         [
             "## Traits",
             "",
-            "Trait effects include breed-stat modifiers, additional gameplay "
-            "modifiers, and linked permanent or temporary status effects.",
-            "",
         ]
     )
 
