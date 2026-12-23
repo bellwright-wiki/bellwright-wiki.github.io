@@ -152,6 +152,8 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
             "death_chance": props.get("DeathChance", ""),
             "damage_type": reference_name(props.get("DamageTypeModified")),
             "stat_type": enum_value(props.get("StatType")),
+            "healing_value": props.get("HealingValue", ""),
+            "storage_rows": props.get("BonusStorageRows", ""),
             "stress_factor": text_value(props.get("StressFactorName")),
             "stress_value": props.get("StressValue", ""),
             "morale_factor": reference_name(props.get("MoraleFactor")),
@@ -164,30 +166,62 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
     return result
 
 
-def _format_status_effect(effect: dict[str, Any]) -> str:
-    key = (
-        effect.get("action") or effect.get("stat_type") or effect.get("damage_type", "")
-    )
-    modifier = effect.get("modifier", "")
-    value = effect.get("value", "")
-
-    if not key or value in ("", None):
-        return ""
-
+def _format_numeric_value(value: Any, modifier: str) -> str:
     if isinstance(value, (int, float)):
         if modifier == "AccumulativeMultiplier":
-            formatted_value = f"{value * 100:+g}%"
-        else:
-            formatted_value = f"{value:+g}"
-    else:
-        formatted_value = str(value)
+            return f"{value * 100:+g}%"
+        return f"{value:+g}"
 
-    return f"{key}: {formatted_value}"
+    return str(value)
+
+
+def _format_status_effect(
+    effect: dict[str, Any],
+    morale_values: dict[str, Any],
+) -> str:
+    modifier = effect.get("modifier", "")
+    value = effect.get("value", "")
+    action = effect.get("action", "")
+    stat = effect.get("stat_type", "")
+    damage_type = effect.get("damage_type", "")
+
+    if damage_type and action:
+        key = f"{damage_type} {action}"
+    else:
+        key = action or stat
+
+    if key and value not in ("", None):
+        return f"{key}: {_format_numeric_value(value, modifier)}"
+
+    morale_factor = effect.get("morale_factor", "")
+    if morale_factor:
+        morale_value = morale_values.get(morale_factor)
+        if isinstance(morale_value, (int, float)):
+            formatted_value = _format_numeric_value(morale_value, "Bonus")
+            return f"Morale: {formatted_value}"
+        return "Morale: value unavailable"
+
+    healing_value = effect.get("healing_value", "")
+    if healing_value not in ("", None):
+        formatted_value = _format_numeric_value(healing_value, "Bonus")
+        return f"HealingValue: {formatted_value}"
+
+    storage_rows = effect.get("storage_rows", "")
+    if storage_rows not in ("", None):
+        formatted_value = _format_numeric_value(storage_rows, "Bonus")
+        return f"BonusStorageRows: {formatted_value}"
+
+    death_chance = effect.get("death_chance", "")
+    if death_chance not in ("", None):
+        return f"DeathChance: {death_chance}"
+
+    return "Modifier value unavailable"
 
 
 def discover_character_traits(
     cache: CharacterCache,
     status_effects: dict[str, dict[str, Any]],
+    morale_values: dict[str, Any],
 ) -> list[dict[str, Any]]:
     raw_traits = []
 
@@ -236,22 +270,24 @@ def discover_character_traits(
                 )
 
         linked_effects = []
+        seen_effects = set()
         raw_effects = props.get("StatusEffects")
 
         if isinstance(raw_effects, list):
             for reference in raw_effects:
                 name = reference_name(reference)
 
-                if not name:
+                if not name or name in seen_effects:
                     continue
 
+                seen_effects.add(name)
                 effect = status_effects.get(name)
 
                 linked_effects.append(
                     {
                         "name": effect["name"] if effect else readable_name(name),
                         "description": (
-                            _format_status_effect(effect)
+                            _format_status_effect(effect, morale_values)
                             if effect
                             else "Effect definition not found in extracted assets."
                         ),
@@ -352,11 +388,13 @@ def discover_food_effect_usage(cache: CharacterCache) -> dict[str, list[str]]:
 
 def discover_character_data(cache: CharacterCache) -> dict[str, Any]:
     effects = discover_status_effects(cache)
+    morale = discover_morale_factors(cache)
+    morale_values = {factor["source"]: factor["value"] for factor in morale}
 
     return {
-        "morale": discover_morale_factors(cache),
+        "morale": morale,
         "injuries": discover_injuries(cache, effects),
         "status_effects": effects,
-        "traits": discover_character_traits(cache, effects),
+        "traits": discover_character_traits(cache, effects, morale_values),
         "food_usage": discover_food_effect_usage(cache),
     }
