@@ -1,8 +1,9 @@
 title: Bellwright Wiki
-tagline: Items, Quests, Crafting & Game Database
+tagline: Quests, Items, Characters, Animals & Merchants
 description: >
-  Search the Bellwright game database for items, quests, NPCs, merchants,
-  crafting recipes, resources, weapons, armor, and gameplay information.
+  Explore the Bellwright Wiki for information on quests, items, characters,
+  NPCs, animals, merchants, quest requirements, and rewards.
 markdown: kramdown
 plugins:
   - jekyll-sitemap
+  - jekyll-seo-tag

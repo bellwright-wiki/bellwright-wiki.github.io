@@ -66,9 +66,9 @@ def write_index_page(
     )
 
     description = seo_description(
-        "Search the Bellwright game database for items, quests, NPCs, "
-        "merchants, crafting recipes, resources, weapons, armor, "
-        "and gameplay information."
+        "Bellwright Wiki is a searchable guide to items, quests, NPCs, "
+        "merchants, crafting, resources, weapons, armor, locations, "
+        "and gameplay."
     )
 
     lines = [
@@ -81,8 +81,7 @@ def write_index_page(
         "",
         "# Bellwright Wiki",
         "",
-        "A searchable **Bellwright** database built directly from game assets, "
-        "not guesswork.",
+        "A searchable **Bellwright** wiki built directly from game assets.",
         "",
         f"![Game Version](https://img.shields.io/badge/Game%20Version-{version}-black?logo=unrealengine)",
         "[![GitHub](https://img.shields.io/badge/Source%20Code-GitHub-black?logo=github)](https://github.com/r0ute/bw-wiki)",

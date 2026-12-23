@@ -53,23 +53,6 @@ def _format_requirements(quest: Quest) -> list[str]:
     return requirements
 
 
-def _quest_description(quest: Quest) -> str:
-    description = f"{quest.title} quest in Bellwright."
-    summary = quest.summary.strip()
-
-    if summary:
-        description += f" {summary}"
-
-    return seo_description(description)
-
-
-def _category_description(title: str) -> str:
-    return seo_description(
-        f"Browse {title} quests in Bellwright, including "
-        "quest objectives, requirements, NPCs, and rewards."
-    )
-
-
 def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
     guaranteed = []
 
@@ -89,6 +72,42 @@ def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
     guaranteed.extend(reward_guaranteed)
 
     return guaranteed, random
+
+
+def _quest_description(quest: Quest) -> str:
+    parts = [f"{quest.title} is a Bellwright quest."]
+
+    if quest.difficulty:
+        parts.append(f"Difficulty: {quest.difficulty}.")
+
+    if quest.giver:
+        parts.append(f"Given by {quest.giver}.")
+
+    objective = quest.summary.strip()
+
+    if not objective:
+        objective = next(
+            (step.summary.strip() for step in quest.steps if step.summary.strip()),
+            "",
+        )
+
+    if objective:
+        parts.append(objective)
+
+    guaranteed, random = _quest_rewards(quest)
+    rewards = guaranteed + random
+
+    if rewards:
+        parts.append(f"Rewards include {', '.join(rewards[:2])}.")
+
+    return seo_description(" ".join(parts))
+
+
+def _category_description(title: str) -> str:
+    return seo_description(
+        f"Browse {title} quests in Bellwright, including "
+        "quest objectives, requirements, NPCs, and rewards."
+    )
 
 
 def _write_quest_overview(
