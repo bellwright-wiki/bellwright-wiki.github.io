@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .cache import CharacterCache
@@ -168,13 +167,6 @@ def _format_numeric_value(value: Any, modifier: str) -> str:
     return str(value)
 
 
-def _humanize_identifier(value: str) -> str:
-    """Turn enum and asset identifiers into readable labels."""
-    value = value.rsplit("::", 1)[-1]
-    value = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", value)
-    return value.strip()
-
-
 def _format_status_effect(
     effect: dict[str, Any],
     morale_values: dict[str, Any],
@@ -185,11 +177,7 @@ def _format_status_effect(
     stat = effect.get("stat_type", "")
     damage_type = effect.get("damage_type", "")
 
-    key = (
-        f"{_humanize_identifier(damage_type)} {_humanize_identifier(action)}"
-        if damage_type and action
-        else _humanize_identifier(action or stat)
-    )
+    key = f"{damage_type} {action}" if damage_type and action else action or stat
 
     if key and value not in ("", None):
         return f"{key}: {_format_numeric_value(value, modifier)}"
@@ -214,7 +202,7 @@ def _format_status_effect(
     stress_value = effect.get("stress_value", "")
     if stress_value not in ("", None):
         stress_factor = effect.get("stress_factor", "")
-        label = _humanize_identifier(stress_factor) if stress_factor else "Stress"
+        label = stress_factor if stress_factor else "Stress"
         return f"{label}: {_format_numeric_value(stress_value, 'Bonus')}"
 
     return "Modifier value unavailable"
