@@ -75,14 +75,6 @@ def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
 
 
 def _quest_description(quest: Quest) -> str:
-    parts = [f"{quest.title} is a Bellwright quest."]
-
-    if quest.difficulty:
-        parts.append(f"Difficulty: {quest.difficulty}.")
-
-    if quest.giver:
-        parts.append(f"Given by {quest.giver}.")
-
     objective = " ".join(quest.summary.split())
 
     if not objective:
@@ -95,16 +87,12 @@ def _quest_description(quest: Quest) -> str:
             "",
         )
 
+    description = f"{quest.title} is a Bellwright quest."
+
     if objective:
-        parts.append(objective)
+        description = f"{description} {objective}"
 
-    guaranteed, random = _quest_rewards(quest)
-    rewards = guaranteed + random
-
-    if rewards:
-        parts.append(f"Rewards include {', '.join(rewards[:2])}.")
-
-    return " ".join(parts)
+    return description
 
 
 def _category_description(title: str) -> str:
