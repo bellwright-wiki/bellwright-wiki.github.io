@@ -186,20 +186,17 @@ def _format_status_effect(effect: dict[str, Any]) -> str:
     elif value != "":
         parts.append(str(value))
 
-    if effect.get("death_chance") not in ("", None):
-        parts.append(f"Death chance: {effect['death_chance']}")
+    death_chance = effect.get("death_chance")
+    if death_chance not in ("", None):
+        parts.append(f"Death chance: {death_chance}")
 
-    if effect.get("permanent") is True:
-        parts.append("Permanent")
-    elif effect.get("permanent") is False:
-        duration = effect.get("duration")
-        parts.append(f"Duration: {duration}" if duration else "Temporary")
+    stress_factor = effect.get("stress_factor")
+    if stress_factor:
+        parts.append(f"Stress factor: {stress_factor}")
 
-    if effect.get("stress_factor"):
-        parts.append(f"Stress factor: {effect['stress_factor']}")
-
-    if effect.get("stress_value") not in ("", None):
-        parts.append(f"Stress: {effect['stress_value']}")
+    stress_value = effect.get("stress_value")
+    if stress_value not in ("", None):
+        parts.append(f"Stress: {stress_value}")
 
     return " — ".join(parts) if parts else "Configured status effect"
 
