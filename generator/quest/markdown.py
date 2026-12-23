@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..navigation import breadcrumb_include, seo_description
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
@@ -54,17 +54,20 @@ def _format_requirements(quest: Quest) -> list[str]:
 
 
 def _quest_description(quest: Quest) -> str:
-    description = f"{quest.title} Quest"
+    description = f"{quest.title} quest in Bellwright."
     summary = quest.summary.strip()
 
     if summary:
-        description += f" — {summary}"
+        description += f" {summary}"
 
-    return description
+    return seo_description(description)
 
 
 def _category_description(title: str) -> str:
-    return f"Quests - {title} Category"
+    return seo_description(
+        f"Browse {title} quests in Bellwright, including "
+        "quest objectives, requirements, NPCs, and rewards."
+    )
 
 
 def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
@@ -237,7 +240,7 @@ def _write_front_matter(
     )
 
     if description:
-        lines.append(f"description: {json.dumps(description)}")
+        lines.append(f"description: {json.dumps(seo_description(description))}")
 
     lines.extend(
         [

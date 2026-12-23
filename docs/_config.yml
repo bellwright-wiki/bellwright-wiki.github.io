@@ -1,7 +1,8 @@
 title: Bellwright Wiki
+tagline: Items, Quests, Crafting & Game Database
 description: >
-  Bellwright wiki and database with quests, items, NPCs, rewards, recipes,
-  resources, crafting, locations, and other game data.
+  Search the Bellwright game database for items, quests, NPCs, merchants,
+  crafting recipes, resources, weapons, armor, and gameplay information.
 markdown: kramdown
 plugins:
   - jekyll-sitemap

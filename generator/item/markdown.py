@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..navigation import breadcrumb_include, seo_description
 
 
 def markdown_value(value):
@@ -47,24 +47,38 @@ def _description(
     title: str,
     parent: str | None = None,
 ) -> str:
-    description = f"{title} Category"
-
     if parent:
-        description = f"{parent} - {description}"
+        description = (
+            f"Browse {title} in {parent} for Bellwright, including "
+            "item stats, properties, and related game data."
+        )
+    else:
+        description = (
+            f"Browse {title} items in Bellwright, including "
+            "in-game stats, properties, and related data."
+        )
 
-    return description
+    return seo_description(description)
+
+
+def _group_description(title: str) -> str:
+    return seo_description(
+        f"Explore {title} item categories in Bellwright "
+        "and browse their available game data."
+    )
 
 
 def _front_matter(
     title: str,
     *,
     parent: str | None = None,
+    description: str | None = None,
 ) -> list[str]:
     return [
         "---",
         "layout: default",
         f"title: {json.dumps(title)}",
-        f"description: {json.dumps(_description(title, parent))}",
+        f"description: {json.dumps(description or _description(title, parent))}",
         "---",
         "",
         *breadcrumb_include(),
@@ -125,7 +139,10 @@ def render_tree_page(
     tree: list[str],
 ) -> str:
     lines = [
-        *_front_matter(title),
+        *_front_matter(
+            title,
+            description=_group_description(title),
+        ),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ..navigation import breadcrumb_include
+from ..navigation import breadcrumb_include, seo_description
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 
@@ -34,7 +34,11 @@ def render_merchant_profession_page(
 ) -> str:
     """Render one profession page with one table per merchant."""
     title = merchants[0]["profession_title"] if merchants else f"{profession} Merchants"
-    description = f"Trading offers and prices for {title.lower()} in Bellwright."
+
+    description = seo_description(
+        f"Browse Bellwright {title.lower()} merchants, including "
+        "trade offers, available items, quantities, prices, and locations."
+    )
 
     lines = [
         "---",
