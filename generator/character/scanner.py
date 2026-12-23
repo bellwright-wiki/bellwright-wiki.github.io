@@ -165,11 +165,13 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
 
 def _format_status_effect(effect: dict[str, Any]) -> str:
-    stat = effect.get("stat_type") or effect.get("damage_type", "")
+    key = (
+        effect.get("action") or effect.get("stat_type") or effect.get("damage_type", "")
+    )
     modifier = effect.get("modifier", "")
     value = effect.get("value", "")
 
-    if not stat or value in ("", None):
+    if not key or value in ("", None):
         return ""
 
     if isinstance(value, (int, float)):
@@ -180,7 +182,7 @@ def _format_status_effect(effect: dict[str, Any]) -> str:
     else:
         formatted_value = str(value)
 
-    return f"{stat}: {formatted_value}"
+    return f"{key}: {formatted_value}"
 
 
 def discover_character_traits(
