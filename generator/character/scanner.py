@@ -86,9 +86,7 @@ def discover_morale_categories(cache: CharacterCache) -> dict[str, str]:
     result = {}
 
     for path in cache.morale_categories():
-        props = cache.properties(path)
-        name = text_value(props.get("Name")) or asset_name(path.stem)
-        result[path.stem] = name
+        result[path.stem] = asset_name(path.stem)
 
     return result
 
@@ -108,7 +106,7 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
 
         result.append(
             {
-                "name": text_value(props.get("Name")) or asset_name(path.stem),
+                "name": asset_name(path.stem),
                 "description": text_value(props.get("Description")),
                 "flavor": text_value(props.get("FlavorText")),
                 "value": props.get("Value", ""),
@@ -337,7 +335,7 @@ def discover_injuries(
 
         result.append(
             {
-                "name": text_value(props.get("DisplayName")) or asset_name(path.stem),
+                "name": asset_name(path.stem),
                 "description": text_value(props.get("Description")),
                 "effects": effects,
                 "source": path.stem,
