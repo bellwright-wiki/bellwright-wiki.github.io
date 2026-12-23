@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .cache import AnimalCache, display_reference, reference_name, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
-
-STATUS_TYPE_PATTERN = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def discover_livestock(cache: AnimalCache) -> list[Livestock]:
@@ -50,10 +47,7 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
         )
 
         stats = (
-            {
-                STATUS_TYPE_PATTERN.sub(" ", key): value
-                for key, value in standard.items()
-            }
+            {key: value for key, value in standard.items()}
             if isinstance(standard, dict)
             else {}
         )
@@ -119,7 +113,6 @@ def _trait_effects(
             if not stat or not isinstance(value, dict):
                 continue
 
-            stat = STATUS_TYPE_PATTERN.sub(" ", stat)
             multiplier = value.get("Multiplier")
             additive = value.get("Additive")
             parts = []
@@ -184,9 +177,6 @@ def _trait_effects(
             action = str(status.get("ActionType", "")).rsplit("::", 1)[-1]
             modifier = str(status.get("ModifierType", "")).rsplit("::", 1)[-1]
             value = status.get("Value")
-
-            action = STATUS_TYPE_PATTERN.sub(" ", action)
-            modifier = STATUS_TYPE_PATTERN.sub(" ", modifier)
 
             details = []
 

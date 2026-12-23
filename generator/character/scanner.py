@@ -78,12 +78,11 @@ def enum_value(value: Any) -> str:
     return value.rsplit("::", 1)[-1]
 
 
-def readable_name(value: str) -> str:
-    value = value.removesuffix("StatusEffect")
-    value = value.removesuffix("MoraleFactor")
-    value = value.removesuffix("Trait")
-    value = value.removesuffix("Injury")
-    return CAMEL_CASE.sub(" ", value).strip()
+def asset_name(value: str) -> str:
+    """Remove asset-type suffixes without changing identifier spelling."""
+    for suffix in ("StatusEffect", "MoraleFactor", "Trait", "Injury"):
+        value = value.removesuffix(suffix)
+    return value
 
 
 def discover_morale_categories(cache: CharacterCache) -> dict[str, str]:
@@ -91,7 +90,7 @@ def discover_morale_categories(cache: CharacterCache) -> dict[str, str]:
 
     for path in cache.morale_categories():
         props = cache.properties(path)
-        name = text_value(props.get("Name")) or readable_name(path.stem)
+        name = text_value(props.get("Name")) or asset_name(path.stem)
         result[path.stem] = name
 
     return result
@@ -112,11 +111,11 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
 
         result.append(
             {
-                "name": text_value(props.get("Name")) or readable_name(path.stem),
+                "name": text_value(props.get("Name")) or asset_name(path.stem),
                 "description": text_value(props.get("Description")),
                 "flavor": text_value(props.get("FlavorText")),
                 "value": props.get("Value", ""),
-                "category": categories.get(category_key, readable_name(category_key)),
+                "category": categories.get(category_key, asset_name(category_key)),
                 "duration": props.get("DaysDuration", ""),
                 "source": path.stem,
             }
@@ -144,7 +143,7 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
         ).strip()
 
         result[path.stem] = {
-            "name": readable_name(path.stem),
+            "name": asset_name(path.stem),
             "category": category,
             "action": enum_value(props.get("ActionType")),
             "modifier": enum_value(props.get("ModifierType")),
@@ -226,7 +225,7 @@ def discover_character_traits(
         if not props:
             continue
 
-        name = text_value(props.get("Name")) or readable_name(path.stem)
+        name = text_value(props.get("Name")) or asset_name(path.stem)
         trait_paths.append((path, name))
         trait_names[path.stem] = name
 
@@ -249,7 +248,6 @@ def discover_character_traits(
                 if not skill or not isinstance(value, (int, float)):
                     continue
 
-                skill = readable_name(skill)
                 skill_modifiers.append(
                     {
                         "skill": skill,
@@ -274,7 +272,7 @@ def discover_character_traits(
 
                 linked_effects.append(
                     {
-                        "name": effect["name"] if effect else readable_name(name),
+                        "name": effect["name"] if effect else asset_name(name),
                         "description": (
                             _format_status_effect(effect, morale_values)
                             if effect
@@ -294,7 +292,7 @@ def discover_character_traits(
                 if not name:
                     continue
 
-                display = trait_names.get(name, readable_name(name))
+                display = trait_names.get(name, asset_name(name))
 
                 if display not in incompatible:
                     incompatible.append(display)
@@ -338,15 +336,14 @@ def discover_injuries(
                 effect = status_effects.get(name)
                 effects.append(
                     {
-                        "name": effect["name"] if effect else readable_name(name),
+                        "name": effect["name"] if effect else asset_name(name),
                         "source": name,
                     }
                 )
 
         result.append(
             {
-                "name": text_value(props.get("DisplayName"))
-                or readable_name(path.stem),
+                "name": text_value(props.get("DisplayName")) or asset_name(path.stem),
                 "description": text_value(props.get("Description")),
                 "effects": effects,
                 "source": path.stem,
@@ -361,7 +358,7 @@ def discover_food_effect_usage(cache: CharacterCache) -> dict[str, list[str]]:
 
     for path in cache.food_items():
         props = cache.properties(path)
-        item_name = text_value(props.get("Name")) or readable_name(path.stem)
+        item_name = text_value(props.get("Name")) or asset_name(path.stem)
 
         for reference in props["ActiveFoodStatusEffects"]:
             name = reference_name(reference)
