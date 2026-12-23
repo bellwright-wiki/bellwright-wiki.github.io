@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ..navigation import page_front_matter
+from ..renderer import page_front_matter
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 

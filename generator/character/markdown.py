@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..navigation import page_front_matter
+from ..renderer import page_front_matter
 
 
 def _cell(value: Any) -> str:

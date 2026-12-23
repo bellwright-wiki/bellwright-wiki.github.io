@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..navigation import page_front_matter
+from ..renderer import page_front_matter
 
 
 def markdown_value(value):

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import icon
-from ..navigation import page_front_matter
+from ..renderer import page_front_matter
 from .cache import AnimalCache, display_reference, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..navigation import page_front_matter
+from ..renderer import page_front_matter
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
