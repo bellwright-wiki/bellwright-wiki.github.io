@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .cache import CharacterCache
-
-CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def text_value(value: Any) -> str:
@@ -137,10 +134,7 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
 
         relative = path.relative_to(cache.status_effects_root)
         category = relative.parts[0] if len(relative.parts) > 1 else "Other"
-        category = CAMEL_CASE.sub(
-            " ",
-            category.removesuffix("StatusEffects"),
-        ).strip()
+        category = category.removesuffix("StatusEffects")
 
         result[path.stem] = {
             "name": asset_name(path.stem),

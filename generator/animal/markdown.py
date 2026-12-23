@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -327,9 +326,6 @@ def write_horses_page(
             for reference in incompatible:
                 name = display_reference(reference)
 
-                if name.endswith(" Horse Trait"):
-                    name = name.removesuffix(" Horse Trait")
-
                 if name and name not in incompatible_names:
                     incompatible_names.append(name)
 
@@ -379,7 +375,7 @@ def write_horses_page(
 
 
 def _skill_template_name(path: Path) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+    return path.stem
 
 
 def _skill_range(value: Any) -> str:
@@ -472,7 +468,7 @@ def write_animal_skills_page(
 
 
 def _equipment_template_name(path: Path) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+    return path.stem
 
 
 def _equipment_probability(value: Any) -> str:

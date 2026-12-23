@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -261,7 +260,4 @@ def display_reference(value: Any) -> str:
             name = name[: -len(suffix)]
             break
 
-    name = name.replace("_", " ")
-    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
-
-    return " ".join(name.split())
+    return name
