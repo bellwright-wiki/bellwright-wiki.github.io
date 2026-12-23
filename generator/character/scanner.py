@@ -185,10 +185,7 @@ def _format_status_effect(
     stat = effect.get("stat_type", "")
     damage_type = effect.get("damage_type", "")
 
-    if damage_type and action:
-        key = f"{damage_type} {action}"
-    else:
-        key = action or stat
+    key = f"{damage_type} {action}" if damage_type and action else action or stat
 
     if key and value not in ("", None):
         return f"{key}: {_format_numeric_value(value, modifier)}"
@@ -197,19 +194,16 @@ def _format_status_effect(
     if morale_factor:
         morale_value = morale_values.get(morale_factor)
         if isinstance(morale_value, (int, float)):
-            formatted_value = _format_numeric_value(morale_value, "Bonus")
-            return f"Morale: {formatted_value}"
+            return f"Morale: {_format_numeric_value(morale_value, 'Bonus')}"
         return "Morale: value unavailable"
 
     healing_value = effect.get("healing_value", "")
     if healing_value not in ("", None):
-        formatted_value = _format_numeric_value(healing_value, "Bonus")
-        return f"HealingValue: {formatted_value}"
+        return f"HealingValue: {_format_numeric_value(healing_value, 'Bonus')}"
 
     storage_rows = effect.get("storage_rows", "")
     if storage_rows not in ("", None):
-        formatted_value = _format_numeric_value(storage_rows, "Bonus")
-        return f"BonusStorageRows: {formatted_value}"
+        return f"BonusStorageRows: {_format_numeric_value(storage_rows, 'Bonus')}"
 
     death_chance = effect.get("death_chance", "")
     if death_chance not in ("", None):
@@ -223,7 +217,8 @@ def discover_character_traits(
     status_effects: dict[str, dict[str, Any]],
     morale_values: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    raw_traits = []
+    trait_paths = []
+    trait_names = {}
 
     for path in cache.traits():
         props = cache.properties(path)
@@ -231,20 +226,14 @@ def discover_character_traits(
         if not props:
             continue
 
-        raw_traits.append(
-            {
-                "source": path.stem,
-                "name": text_value(props.get("Name")) or readable_name(path.stem),
-                "properties": props,
-            }
-        )
-
-    names = {trait["source"]: trait["name"] for trait in raw_traits}
+        name = text_value(props.get("Name")) or readable_name(path.stem)
+        trait_paths.append((path, name))
+        trait_names[path.stem] = name
 
     result = []
 
-    for trait in raw_traits:
-        props = trait["properties"]
+    for path, trait_name in trait_paths:
+        props = cache.properties(path)
         skill_modifiers = []
 
         raw_modifiers = props.get("SkillModifiers")
@@ -305,15 +294,15 @@ def discover_character_traits(
                 if not name:
                     continue
 
-                display = names.get(name, readable_name(name))
+                display = trait_names.get(name, readable_name(name))
 
                 if display not in incompatible:
                     incompatible.append(display)
 
         result.append(
             {
-                "name": trait["name"],
-                "source": trait["source"],
+                "name": trait_name,
+                "source": path.stem,
                 "properties": props,
                 "skill_modifiers": skill_modifiers,
                 "status_effects": linked_effects,
