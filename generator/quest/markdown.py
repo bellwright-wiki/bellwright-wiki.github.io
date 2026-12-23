@@ -1,9 +1,8 @@
 """Render quest documentation to Markdown."""
 
-import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..navigation import page_front_matter
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
@@ -237,52 +236,21 @@ def _write_steps(
     lines.append("")
 
 
-def _write_front_matter(
-    lines: list[str],
-    title: str,
-    description: str | None = None,
-) -> None:
-    lines.extend(
-        [
-            "---",
-            "layout: default",
-            f"title: {json.dumps(title)}",
-        ]
-    )
-
-    if description:
-        lines.append(f"description: {json.dumps(description)}")
-
-    lines.extend(
-        [
-            "---",
-            "",
-            *breadcrumb_include(),
-        ]
-    )
-
-
 def _write_quest_page(
     path: Path,
     quest: Quest,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    lines: list[str] = []
-
-    _write_front_matter(
-        lines,
-        quest.title,
-        description=_quest_description(quest),
-    )
-
-    lines.extend(
-        [
-            f"# {quest.title}",
-            '{: data-pagefind-meta="title"}',
-            "",
-        ]
-    )
+    lines = [
+        *page_front_matter(
+            quest.title,
+            _quest_description(quest),
+        ),
+        f"# {quest.title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+    ]
 
     if quest.summary:
         lines.extend(
@@ -312,23 +280,14 @@ def _write_page(
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    content: list[str] = []
-
-    _write_front_matter(
-        content,
-        title,
-        description=description,
-    )
-
-    content.extend(
-        [
-            f"# {title}",
-            '{: data-pagefind-meta="title"}',
-            "",
-            *lines,
-            "",
-        ]
-    )
+    content = [
+        *page_front_matter(title, description),
+        f"# {title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+        *lines,
+        "",
+    ]
 
     path.write_text(
         "\n".join(content),

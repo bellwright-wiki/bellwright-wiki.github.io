@@ -1,8 +1,8 @@
 title: Bellwright Wiki
 tagline: Quests, Items, Characters, Animals & Merchants
 description: >
-  Bellwright Wiki covering quests, items, characters, animals, and merchants,
-  with game data for equipment, resources, NPCs, and quest details.
+  A searchable Bellwright wiki with game data for quests, items, characters,
+  animals, merchants, equipment, resources, and NPCs.
 markdown: kramdown
 plugins:
   - jekyll-sitemap

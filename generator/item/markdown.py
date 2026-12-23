@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include
+from ..navigation import page_front_matter
 
 
 def markdown_value(value):
@@ -66,23 +65,6 @@ def _group_description(title: str) -> str:
     )
 
 
-def _front_matter(
-    title: str,
-    *,
-    parent: str | None = None,
-    description: str | None = None,
-) -> list[str]:
-    return [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(description or _description(title, parent))}",
-        "---",
-        "",
-        *breadcrumb_include(),
-    ]
-
-
 def render_page(
     title,
     *,
@@ -92,7 +74,7 @@ def render_page(
     parent=None,
 ):
     lines = [
-        *_front_matter(title, parent=parent),
+        *page_front_matter(title, _description(title, parent)),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",
@@ -137,10 +119,7 @@ def render_tree_page(
     tree: list[str],
 ) -> str:
     lines = [
-        *_front_matter(
-            title,
-            description=_group_description(title),
-        ),
+        *page_front_matter(title, _group_description(title)),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

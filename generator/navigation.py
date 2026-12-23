@@ -1,10 +1,26 @@
-"""Navigation helpers for generated Jekyll pages."""
+"""Shared helpers for generated Jekyll pages."""
+
+import json
 
 
-def breadcrumb_include() -> list[str]:
-    """Return the standard breadcrumb include."""
-    return [
-        "",
-        "{% include breadcrumbs.html %}",
-        "",
+def page_front_matter(title: str, description: str | None = None) -> list[str]:
+    """Return standard page frontmatter and breadcrumb markup."""
+    lines = [
+        "---",
+        "layout: default",
+        f"title: {json.dumps(title)}",
     ]
+
+    if description:
+        lines.append(f"description: {json.dumps(description)}")
+
+    lines.extend(
+        [
+            "---",
+            "",
+            "{% include breadcrumbs.html %}",
+            "",
+        ]
+    )
+
+    return lines

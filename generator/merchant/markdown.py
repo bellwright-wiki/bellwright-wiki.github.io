@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ..navigation import breadcrumb_include
+from ..navigation import page_front_matter
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 
@@ -41,13 +40,7 @@ def render_merchant_profession_page(
     )
 
     lines = [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(description)}",
-        "---",
-        "",
-        *breadcrumb_include(),
+        *page_front_matter(title, description),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",

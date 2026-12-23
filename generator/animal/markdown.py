@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
 from .. import icon
-from ..navigation import breadcrumb_include
+from ..navigation import page_front_matter
 from .cache import AnimalCache, display_reference, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
 
@@ -36,18 +35,6 @@ def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-def _front_matter(title: str, description: str) -> list[str]:
-    return [
-        "---",
-        "layout: default",
-        f"title: {json.dumps(title)}",
-        f"description: {json.dumps(description)}",
-        "---",
-        "",
-        *breadcrumb_include(),
-    ]
-
-
 def _write_page(
     path: Path,
     title: str,
@@ -57,7 +44,7 @@ def _write_page(
     path.parent.mkdir(parents=True, exist_ok=True)
 
     lines = [
-        *_front_matter(title, description),
+        *page_front_matter(title, description),
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",
