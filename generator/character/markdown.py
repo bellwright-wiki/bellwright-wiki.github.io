@@ -207,7 +207,7 @@ def _status_effect_headers(category: str) -> list[str]:
             "Action",
             "Value",
             "Stacking",
-            "Duration",
+            "Duration (seconds)",
         ]
 
     if category == "Animal Stress":
@@ -216,7 +216,7 @@ def _status_effect_headers(category: str) -> list[str]:
             "Stress factor",
             "Stress value",
             "Stacking",
-            "Duration",
+            "Duration (seconds)",
         ]
 
     if category == "Death Chance":
@@ -259,7 +259,7 @@ def _status_effect_headers(category: str) -> list[str]:
             "Effect",
             "Morale factor",
             "Stacking",
-            "Duration",
+            "Duration (seconds)",
         ]
 
     if category == "Sleep":
@@ -267,7 +267,7 @@ def _status_effect_headers(category: str) -> list[str]:
             "Effect",
             "Action",
             "Value",
-            "Duration",
+            "Duration (seconds)",
         ]
 
     if category in ("Traits", "Winter"):
@@ -281,7 +281,7 @@ def _status_effect_headers(category: str) -> list[str]:
         "Effect",
         "Action",
         "Value",
-        "Duration",
+        "Duration (seconds)",
     ]
 
 
@@ -308,7 +308,7 @@ def _status_effect_row(
         "Effect": effect["name"],
         "Action": effect["action"],
         "Value": value,
-        "Duration": effect["duration"],
+        "Duration (seconds)": effect["duration"],
         "Stacking": effect["stacking"],
         "Stress factor": effect["stress_factor"],
         "Stress value": effect["stress_value"],
