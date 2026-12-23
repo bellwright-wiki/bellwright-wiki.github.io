@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from .navigation import seo_description
-
 
 def _render_group(group: dict) -> list[str]:
     """Render one generator group."""
@@ -65,7 +63,7 @@ def write_index_page(
         .strip()
     )
 
-    description = seo_description(
+    description = (
         "Bellwright Wiki covering quests, items, characters, animals, "
         "and merchants, with game data for equipment, resources, NPCs, "
         "and quest details."

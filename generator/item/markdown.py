@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include, seo_description
+from ..navigation import breadcrumb_include
 
 
 def markdown_value(value):
@@ -48,21 +48,19 @@ def _description(
     parent: str | None = None,
 ) -> str:
     if parent:
-        description = (
+        return (
             f"Browse {title} in {parent} for Bellwright, including "
             "item stats, properties, and related game data."
         )
-    else:
-        description = (
-            f"Browse {title} items in Bellwright, including "
-            "in-game stats, properties, and related data."
-        )
 
-    return seo_description(description)
+    return (
+        f"Browse {title} items in Bellwright, including "
+        "in-game stats, properties, and related data."
+    )
 
 
 def _group_description(title: str) -> str:
-    return seo_description(
+    return (
         f"Explore {title} item categories in Bellwright "
         "and browse their available game data."
     )

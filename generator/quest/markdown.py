@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ..navigation import breadcrumb_include, seo_description
+from ..navigation import breadcrumb_include
 from .model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
 
 
@@ -83,11 +83,15 @@ def _quest_description(quest: Quest) -> str:
     if quest.giver:
         parts.append(f"Given by {quest.giver}.")
 
-    objective = quest.summary.strip()
+    objective = " ".join(quest.summary.split())
 
     if not objective:
         objective = next(
-            (step.summary.strip() for step in quest.steps if step.summary.strip()),
+            (
+                " ".join(step.summary.split())
+                for step in quest.steps
+                if step.summary.strip()
+            ),
             "",
         )
 
@@ -100,11 +104,11 @@ def _quest_description(quest: Quest) -> str:
     if rewards:
         parts.append(f"Rewards include {', '.join(rewards[:2])}.")
 
-    return seo_description(" ".join(parts))
+    return " ".join(parts)
 
 
 def _category_description(title: str) -> str:
-    return seo_description(
+    return (
         f"Browse {title} quests in Bellwright, including "
         "quest objectives, requirements, NPCs, and rewards."
     )
@@ -259,7 +263,7 @@ def _write_front_matter(
     )
 
     if description:
-        lines.append(f"description: {json.dumps(seo_description(description))}")
+        lines.append(f"description: {json.dumps(description)}")
 
     lines.extend(
         [
