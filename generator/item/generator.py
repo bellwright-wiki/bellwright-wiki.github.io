@@ -8,8 +8,8 @@ from .. import icon
 from . import category, markdown, scanner
 from .cache import AssetCache
 from .category_schema.common import FieldExtractor
-from .category_schema.mapping import schema_module
-from .item_page_schema import armors
+from .category_schema.mapping import schema_module as category_schema_module
+from .item_page_schema.mapping import schema_module as item_page_schema_module
 
 TITLE = "Items"
 
@@ -213,7 +213,7 @@ def _write_item_pages(
 
     for node_key, items in by_category.items():
         node = nodes[node_key]
-        module = armors.schema_module(index, node)
+        module = item_page_schema_module(index, node)
 
         for item in sorted(
             items,
@@ -294,7 +294,7 @@ def _write_category_pages(
         parent = ancestors[-1].title if ancestors else None
         relative_depth = len(output.relative_to(docs).parts) - 1
 
-        module = schema_module(index, node, items[0].template)
+        module = category_schema_module(index, node, items[0].template)
 
         item_links = {
             item.path: _relative_link(output, item_outputs[item.path]) + ".md"
