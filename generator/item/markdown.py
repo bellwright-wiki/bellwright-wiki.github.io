@@ -142,7 +142,7 @@ def _render_crafting_recipes(recipes: list[dict]) -> list[str]:
 
         details = {
             "Output": recipe.get("output"),
-            "Crafting Time": recipe.get("crafting_time"),
+            "Crafting Time (seconds)": recipe.get("crafting_time"),
             "Required Skill": recipe.get("skill"),
             "Category": recipe.get("category"),
         }

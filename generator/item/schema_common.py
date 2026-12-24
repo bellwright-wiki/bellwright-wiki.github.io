@@ -150,12 +150,7 @@ def crafting_recipes(value, context):
                 )
 
         output = recipe.get("Quantity")
-
         crafting_time = recipe.get("CraftingTime")
-        if isinstance(crafting_time, (int, float)):
-            crafting_time = f"{crafting_time:g} s"
-        elif crafting_time is not None:
-            crafting_time = f"{crafting_time} s"
 
         skill_type = enum_value(recipe.get("SkillRequiredTypeOverride"))
         skill_value = recipe.get("SkillRequiredValue")
