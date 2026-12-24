@@ -232,6 +232,8 @@ def _write_item_pages(
                 "damaged_item": item.damaged_item,
                 "unbroken_parent": item.unbroken_parent,
                 "asset_cache": asset_cache,
+                "item_outputs": item_outputs,
+                "output": output,
             }
 
             icon_path = icon.find_icon(item.properties, icon_index)

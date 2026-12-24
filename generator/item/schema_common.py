@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 FieldExtractor = Callable[[dict[str, Any], dict[str, Any]], Any]
@@ -100,28 +102,43 @@ def nonzero_value(value):
     return value
 
 
-def _recipe_item_name(reference, asset_cache):
+def _recipe_item_name(reference, context):
     from .cache import game_path, reference_name, string_value
 
+    asset_cache = context.get("asset_cache")
     object_path = game_path(reference)
+    item_path = (
+        asset_cache.game_object(object_path)
+        if object_path and asset_cache is not None
+        else None
+    )
 
-    if object_path and asset_cache is not None:
-        item_path = asset_cache.game_object(object_path)
+    name = ""
+    if item_path is not None:
+        name = string_value(asset_cache.properties(item_path).get("Name"))
 
-        if item_path is not None:
-            name = string_value(asset_cache.properties(item_path).get("Name"))
+    if not name:
+        name = reference_name(reference) or string_value(reference) or "Unknown item"
 
-            if name:
-                return name
+    item_outputs = context.get("item_outputs")
+    source = context.get("output")
 
-    return reference_name(reference) or string_value(reference) or "Unknown item"
+    if item_path is None or not isinstance(item_outputs, dict) or source is None:
+        return name
+
+    target = item_outputs.get(item_path)
+    if target is None:
+        return name
+
+    link = Path(os.path.relpath(target, Path(source).parent)).as_posix()
+    label = name.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
+    return f"[{label}]({link})"
 
 
 def crafting_recipes(value, context):
     if not isinstance(value, list):
         return None
 
-    asset_cache = context.get("asset_cache")
     recipes = []
 
     for recipe in value:
@@ -144,7 +161,7 @@ def crafting_recipes(value, context):
 
                 ingredients.append(
                     {
-                        "name": _recipe_item_name(reference, asset_cache),
+                        "name": _recipe_item_name(reference, context),
                         "quantity": quantity,
                     }
                 )
