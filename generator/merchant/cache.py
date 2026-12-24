@@ -4,7 +4,12 @@ from pathlib import Path
 from typing import Any
 
 from ..item.cache import game_path, reference_name
-from ..json import discover_json, load_json
+from ..json import (
+    discover_json,
+    first_properties,
+    load_json,
+    normalize_objects,
+)
 
 NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
 CONTENT_ROOT = Path("Bellwright") / "Content"
@@ -53,29 +58,16 @@ class MerchantCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            raw = load_json(path)
-
-            if isinstance(raw, list):
-                objects = [value for value in raw if isinstance(value, dict)]
-            elif isinstance(raw, dict):
-                objects = [raw]
-            else:
-                objects = []
-
-            self._objects[path] = objects
+            self._objects[path] = normalize_objects(
+                load_json(path),
+                unwrap_objects=False,
+            )
 
         return self._objects[path]
 
     def properties(self, path: Path) -> dict[str, Any]:
         if path not in self._properties:
-            self._properties[path] = next(
-                (
-                    obj["Properties"]
-                    for obj in self.objects(path)
-                    if isinstance(obj.get("Properties"), dict)
-                ),
-                {},
-            )
+            self._properties[path] = first_properties(self.objects(path))
 
         return self._properties[path]
 

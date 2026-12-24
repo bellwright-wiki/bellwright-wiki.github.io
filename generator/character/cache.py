@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..json import load_json
+from ..json import first_properties, load_json, normalize_objects
 
 DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 NPC_ROOT = DATA_ROOT / "Npcs"
@@ -31,31 +31,13 @@ class CharacterCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            raw = load_json(path)
-
-            if isinstance(raw, list):
-                values = [item for item in raw if isinstance(item, dict)]
-            elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
-                values = [item for item in raw["Objects"] if isinstance(item, dict)]
-            elif isinstance(raw, dict):
-                values = [raw]
-            else:
-                values = []
-
-            self._objects[path] = values
+            self._objects[path] = normalize_objects(load_json(path))
 
         return self._objects[path]
 
     def properties(self, path: Path) -> dict[str, Any]:
         if path not in self._properties:
-            self._properties[path] = next(
-                (
-                    obj["Properties"]
-                    for obj in self.objects(path)
-                    if isinstance(obj.get("Properties"), dict)
-                ),
-                {},
-            )
+            self._properties[path] = first_properties(self.objects(path))
 
         return self._properties[path]
 
