@@ -12,10 +12,7 @@ def markdown_value(value):
     return str(value).replace("|", r"\|").replace("\r\n", "\n").replace("\n", "<br>")
 
 
-def render_table(
-    rows,
-    headers,
-):
+def render_table(rows, headers):
     if not headers:
         return []
 
@@ -26,15 +23,7 @@ def render_table(
 
     lines += [
         "| "
-        + " | ".join(
-            markdown_value(
-                row.get(
-                    header,
-                    "",
-                )
-            )
-            for header in headers
-        )
+        + " | ".join(markdown_value(row.get(header, "")) for header in headers)
         + " |"
         for row in rows
     ]
@@ -81,7 +70,7 @@ def render_page(
     ]
 
     if links:
-        lines.extend(f"- [{title}]({url})" for title, url in links)
+        lines.extend(f"- [{link_title}]({url})" for link_title, url in links)
         lines.append("")
 
     if rows is not None and headers:
@@ -101,7 +90,6 @@ def write_page(
     parent=None,
 ):
     output.parent.mkdir(parents=True, exist_ok=True)
-
     output.write_text(
         render_page(
             title,
@@ -109,6 +97,62 @@ def write_page(
             headers=headers,
             links=links,
             parent=parent,
+        ),
+        encoding="utf-8",
+    )
+
+
+def render_item_page(
+    title: str,
+    *,
+    parent: str,
+    rows: list[dict],
+    icon: str = "",
+) -> str:
+    description = (
+        f"{title} in Bellwright: stats, properties, crafting details, "
+        f"and other item information. Category: {parent}."
+    )
+
+    lines = [
+        *page_front_matter(title, description),
+        f"# {title}",
+        '{: data-pagefind-meta="title"}',
+        "",
+    ]
+
+    if icon:
+        lines.extend([icon, ""])
+
+    lines.extend(
+        [
+            f"**Category:** [{parent}]",
+            "",
+            "## Properties",
+            "",
+            *render_table(rows, ["Property", "Value"]),
+            "",
+        ]
+    )
+
+    return "\n".join(lines)
+
+
+def write_item_page(
+    output: Path,
+    title: str,
+    *,
+    parent: str,
+    rows: list[dict],
+    icon: str = "",
+) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        render_item_page(
+            title,
+            parent=parent,
+            rows=rows,
+            icon=icon,
         ),
         encoding="utf-8",
     )
@@ -157,7 +201,6 @@ def write_tree_page(
     tree: list[str],
 ):
     output.parent.mkdir(parents=True, exist_ok=True)
-
     output.write_text(
         render_tree_page(title, tree),
         encoding="utf-8",
