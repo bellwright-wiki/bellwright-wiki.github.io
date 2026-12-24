@@ -4,12 +4,18 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from .cache import AssetCache, reference_name, string_value
+from .cache import (
+    AssetCache,
+    reference_name,
+    string_value,
+)
 from .category import CategoryIndex
 from .model import Item
 
 
-def template_name(cdo: dict[str, Any]) -> str:
+def template_name(
+    cdo: dict[str, Any],
+) -> str:
     value = cdo.get("Template")
 
     if isinstance(value, dict):
@@ -22,7 +28,11 @@ def template_name(cdo: dict[str, Any]) -> str:
     if not isinstance(value, str):
         return ""
 
-    match = re.search(r"'([^']+)'", value)
+    match = re.search(
+        r"'([^']+)'",
+        value,
+    )
+
     value = match.group(1) if match else value
 
     return (
@@ -33,16 +43,29 @@ def template_name(cdo: dict[str, Any]) -> str:
     )
 
 
+def _icon_name(
+    properties: dict[str, Any],
+) -> str:
+    icon = properties.get("Icon")
+
+    if not isinstance(icon, dict):
+        return ""
+
+    asset_path = icon.get("AssetPathName")
+
+    if not isinstance(asset_path, str) or not asset_path:
+        return ""
+
+    filename = asset_path.rsplit("/", 1)[-1].split(".", 1)[0]
+
+    return filename.removeprefix("T_")
+
+
 def discover_items(
     assets: AssetCache,
     index: CategoryIndex,
     unresolved: list[str],
 ) -> Iterator[Item]:
-    """Read each item definition through AssetCache and resolve its category.
-
-    Category files are consumed by CategoryIndex.from_assets before this second
-    pass. item_paths() excludes that directory, so the two passes never overlap.
-    """
     for path in assets.item_paths():
         cdo = assets.cdo(path)
         props = cdo.get("Properties")
@@ -51,8 +74,21 @@ def discover_items(
             continue
 
         name = string_value(props.get("Name"))
+
         if not name:
-            continue
+            name = _icon_name(props)
+
+            if name:
+                print(
+                    "WARNING: Derived item name from icon: "
+                    f"{path.relative_to(assets.assets_root).as_posix()} -> {name}"
+                )
+            else:
+                print(
+                    "WARNING: Skipped item without a usable name or icon: "
+                    f"{path.relative_to(assets.assets_root).as_posix()}"
+                )
+                continue
 
         node = index.resolve_ref(props.get("Category"))
 
@@ -62,6 +98,7 @@ def discover_items(
 
             while current not in seen:
                 seen.add(current)
+
                 current_cdo = assets.cdo(current)
                 current_props = current_cdo.get("Properties")
 
@@ -69,14 +106,20 @@ def discover_items(
                     break
 
                 node = index.resolve_ref(current_props.get("Category"))
+
                 if node:
                     break
 
                 current = assets.template_path(current)
+
                 if current is None:
                     break
 
-        if node is None or node.is_group:
+        if node is None:
+            unresolved.append(path.relative_to(assets.assets_root).as_posix())
+            continue
+
+        if node.is_group:
             unresolved.append(path.relative_to(assets.assets_root).as_posix())
             continue
 
@@ -97,14 +140,21 @@ def discover_items(
 def load_broken_relationships(
     assets: AssetCache,
 ) -> dict[str, tuple[str, str]]:
-    result: dict[str, tuple[str, str]] = {}
+    result: dict[
+        str,
+        tuple[str, str],
+    ] = {}
 
     for path in assets.broken_item_paths():
         props = assets.properties(path)
+
         damaged = reference_name(props.get("DamagedItem"))
         parent = reference_name(props.get("UnbrokenParentItem"))
 
         if damaged or parent:
-            result[path.stem] = (damaged, parent)
+            result[path.stem] = (
+                damaged,
+                parent,
+            )
 
     return result
