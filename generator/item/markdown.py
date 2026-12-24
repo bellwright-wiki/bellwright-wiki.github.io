@@ -190,15 +190,10 @@ def render_item_page(
 
     escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
 
-    if parent_link:
-        category_line = f"**Category:** [{escaped_parent}]({parent_link})"
-    else:
-        category_line = f"**Category:** {escaped_parent}"
-
     lines = [
         *page_front_matter(title, description),
         f"# {title}",
-        '{: data-pagefind-meta="title"}',
+        '{: #top data-pagefind-meta="title"}',
         "",
     ]
 
@@ -207,8 +202,6 @@ def render_item_page(
 
     lines.extend(
         [
-            category_line,
-            "",
             "## Properties",
             "",
             *render_table(property_rows, ["Property", "Value"]),
@@ -218,6 +211,21 @@ def render_item_page(
 
     if isinstance(recipe_data, list) and recipe_data:
         lines.extend(_render_crafting_recipes(recipe_data))
+
+    lines.extend(["---", ""])
+
+    if parent_link:
+        lines.append(f"[← {escaped_parent}]({parent_link})")
+    else:
+        lines.append(f"← {escaped_parent}")
+
+    lines.extend(
+        [
+            "",
+            "[↑ Back to Top](#top)",
+            "",
+        ]
+    )
 
     return "\n".join(lines)
 
