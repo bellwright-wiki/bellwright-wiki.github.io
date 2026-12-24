@@ -137,21 +137,21 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
         result[path.stem] = {
             "name": asset_name(path.stem),
             "category": category,
-            "action": enum_value(props.get("ActionType")),
-            "modifier": enum_value(props.get("ModifierType")),
-            "value": props.get("Value", ""),
-            "death_chance": props.get("DeathChance", ""),
-            "damage_type": reference_name(props.get("DamageTypeModified")),
-            "stat_type": enum_value(props.get("StatType")),
-            "healing_value": props.get("HealingValue", ""),
-            "stamina_bonus": props.get("StaminaBonusValue", ""),
-            "storage_rows": props.get("BonusStorageRows", ""),
-            "stress_factor": text_value(props.get("StressFactorName")),
-            "stress_value": props.get("StressValue", ""),
-            "morale_factor": reference_name(props.get("MoraleFactor")),
-            "stacking": enum_value(props.get("StackingMode")),
-            "duration": props.get("Duration", ""),
-            "permanent": props.get("bPermanent"),
+            "ActionType": enum_value(props.get("ActionType")),
+            "ModifierType": enum_value(props.get("ModifierType")),
+            "Value": props.get("Value", ""),
+            "DeathChance": props.get("DeathChance", ""),
+            "DamageTypeModified": reference_name(props.get("DamageTypeModified")),
+            "StatType": enum_value(props.get("StatType")),
+            "HealingValue": props.get("HealingValue", ""),
+            "StaminaBonusValue": props.get("StaminaBonusValue", ""),
+            "BonusStorageRows": props.get("BonusStorageRows", ""),
+            "StressFactorName": text_value(props.get("StressFactorName")),
+            "StressValue": props.get("StressValue", ""),
+            "MoraleFactor": reference_name(props.get("MoraleFactor")),
+            "StackingMode": enum_value(props.get("StackingMode")),
+            "Duration": props.get("Duration", ""),
+            "bPermanent": props.get("bPermanent"),
             "source": path.stem,
         }
 
@@ -171,37 +171,37 @@ def _format_status_effect(
     effect: dict[str, Any],
     morale_values: dict[str, Any],
 ) -> str:
-    modifier = effect.get("modifier", "")
-    value = effect.get("value", "")
-    action = effect.get("action", "")
-    stat = effect.get("stat_type", "")
-    damage_type = effect.get("damage_type", "")
+    modifier = effect.get("ModifierType", "")
+    value = effect.get("Value", "")
+    action = effect.get("ActionType", "")
+    stat = effect.get("StatType", "")
+    damage_type = effect.get("DamageTypeModified", "")
 
     key = f"{damage_type} {action}" if damage_type and action else action or stat
 
     if key and value not in ("", None):
         return f"{key}: {_format_numeric_value(value, modifier)}"
 
-    morale_factor = effect.get("morale_factor", "")
+    morale_factor = effect.get("MoraleFactor", "")
     if morale_factor:
         morale_value = morale_values.get(morale_factor)
         if isinstance(morale_value, (int, float)):
             return f"Morale: {_format_numeric_value(morale_value, 'Bonus')}"
         return "Morale: value unavailable"
 
-    for property_name, label in (
-        ("healing_value", "Healing"),
-        ("stamina_bonus", "Stamina bonus"),
-        ("storage_rows", "Bonus storage rows"),
-        ("death_chance", "Death chance"),
+    for property_name in (
+        "HealingValue",
+        "StaminaBonusValue",
+        "BonusStorageRows",
+        "DeathChance",
     ):
         special_value = effect.get(property_name, "")
         if special_value not in ("", None):
-            return f"{label}: {_format_numeric_value(special_value, 'Bonus')}"
+            return f"{property_name}: {_format_numeric_value(special_value, 'Bonus')}"
 
-    stress_value = effect.get("stress_value", "")
+    stress_value = effect.get("StressValue", "")
     if stress_value not in ("", None):
-        stress_factor = effect.get("stress_factor", "")
+        stress_factor = effect.get("StressFactorName", "")
         label = stress_factor if stress_factor else "Stress"
         return f"{label}: {_format_numeric_value(stress_value, 'Bonus')}"
 

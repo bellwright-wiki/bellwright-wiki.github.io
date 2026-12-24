@@ -297,8 +297,8 @@ def _status_effect_row(
     category: str,
     food_usage: dict[str, list[str]],
 ) -> dict[str, Any]:
-    value = effect["value"]
-    modifier = effect["modifier"]
+    value = effect["Value"]
+    modifier = effect["ModifierType"]
 
     if modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier":
         try:
@@ -309,19 +309,19 @@ def _status_effect_row(
         value = str(value)
 
     if value == "":
-        value = effect["death_chance"]
+        value = effect["DeathChance"]
 
     row = {
         "Effect": effect["name"],
-        "Action": effect["action"],
+        "Action": effect["ActionType"],
         "Value": value,
-        "Duration (seconds)": _format_duration(effect["duration"]),
-        "Stacking": effect["stacking"],
-        "Stress factor": effect["stress_factor"],
-        "Stress value": effect["stress_value"],
-        "Morale factor": effect["morale_factor"],
-        "Stat / damage type": effect["stat_type"] or effect["damage_type"],
-        "Death chance": effect["death_chance"],
+        "Duration (seconds)": _format_duration(effect["Duration"]),
+        "Stacking": effect["StackingMode"],
+        "Stress factor": effect["StressFactorName"],
+        "Stress value": effect["StressValue"],
+        "Morale factor": effect["MoraleFactor"],
+        "Stat / damage type": effect["StatType"] or effect["DamageTypeModified"],
+        "Death chance": effect["DeathChance"],
     }
 
     if category == "Food":
