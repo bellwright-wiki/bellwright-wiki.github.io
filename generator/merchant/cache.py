@@ -13,7 +13,10 @@ class MerchantCache:
     """Provide indexed and cached access to merchant-related assets."""
 
     def __init__(self, assets_root: Path) -> None:
-        self.assets = AssetCache(assets_root)
+        self.assets = AssetCache(
+            assets_root,
+            discovery_root=assets_root,
+        )
         self.npc_root = assets_root / NPC_ROOT
 
         self._paths_by_exact: dict[str, Path] = {}

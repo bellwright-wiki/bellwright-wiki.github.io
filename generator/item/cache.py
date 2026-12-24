@@ -13,24 +13,28 @@ JSON_EXTENSIONS = {".json"}
 
 
 def discover_json(assets_root: Path) -> Iterator[Path]:
-    """
-    Recursively yield JSON files under the assets directory.
-
-    Matching is case-insensitive and limited to JSON_EXTENSIONS.
-    """
+    """Recursively yield JSON files under the specified asset directory."""
     for path in assets_root.rglob("*"):
         if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
             yield path
 
 
 class AssetCache:
-    """Discover JSON assets once and cache parsed asset data."""
+    """Discover JSON assets within a configurable root and cache parsed data."""
 
-    def __init__(self, assets_root: Path):
+    def __init__(
+        self,
+        assets_root: Path,
+        discovery_root: Path | None = None,
+    ):
         self.assets_root = assets_root
         self.items_root = assets_root / ITEMS_ROOT
         self.categories_root = self.items_root / "Categories"
-        self.paths = tuple(discover_json(assets_root))
+
+        self.discovery_root = (
+            discovery_root if discovery_root is not None else self.items_root
+        )
+        self.paths = tuple(discover_json(self.discovery_root))
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._cdos: dict[Path, dict[str, Any]] = {}
