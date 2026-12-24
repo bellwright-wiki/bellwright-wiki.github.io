@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..cache import discover_json, load_json
+from ..json import discover_json, load_json
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..cache import load_json
+from ..json import load_json
 
 DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 NPC_ROOT = DATA_ROOT / "Npcs"

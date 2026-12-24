@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..cache import load_json
+from ..json import load_json
 
 
 def read_objects(path: Path) -> list[dict]:

@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..cache import discover_json, load_json
 from ..item.cache import game_path, reference_name
+from ..json import discover_json, load_json
 
 NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
 CONTENT_ROOT = Path("Bellwright") / "Content"
