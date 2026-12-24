@@ -114,6 +114,27 @@ def write_page(
     )
 
 
+def _add_markdown_extension(line: str) -> str:
+    """Add .md to a generated Markdown link target."""
+    marker = "]("
+    start = line.rfind(marker)
+
+    if start == -1:
+        return line
+
+    end = line.find(")", start + len(marker))
+
+    if end == -1:
+        return line
+
+    target = line[start + len(marker) : end]
+
+    if target and not target.endswith(".md"):
+        return f"{line[:end]}.md{line[end:]}"
+
+    return line
+
+
 def render_tree_page(
     title: str,
     tree: list[str],
@@ -123,7 +144,7 @@ def render_tree_page(
         f"# {title}",
         '{: data-pagefind-meta="title"}',
         "",
-        *tree,
+        *(_add_markdown_extension(line) for line in tree),
         "",
     ]
 

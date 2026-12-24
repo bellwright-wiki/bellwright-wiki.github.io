@@ -1,3 +1,4 @@
+
 title: Bellwright Wiki
 tagline: Quests, Items, Characters, Animals & Merchants
 description: >
@@ -6,5 +7,6 @@ description: >
 markdown: kramdown
 permalink: pretty
 plugins:
+  - jekyll-relative-links
   - jekyll-sitemap
   - jekyll-seo-tag
