@@ -324,7 +324,9 @@ def _write_category_pages(
         relative = output.relative_to(docs).as_posix()
         schema = module.__name__.rsplit(".", 1)[-1]
 
-        print(f"INFO: Generated {relative} ({len(items)} items; schema: {schema})")
+        print(
+            f"INFO: Generated {relative} ({len(items)} items; category schema: {schema})"
+        )
 
         pages.append(
             {

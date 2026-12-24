@@ -12,12 +12,14 @@ FIELDS: dict[str, FieldExtractor] = {
         "ArmorSlot",
         transform=enum_value,
     ),
+    "Armor Type": field(
+        "ArmorType",
+        transform=enum_value,
+    ),
     "Armor": field("Armor"),
     "Movement Speed Reduction": field("MovementSpeedReduction"),
     "Skill Requirements": field(
         "SkillRequirements",
         transform=required_skill_value,
     ),
-    "Durability": field("MaxDurability"),
-    "Expected Price": field("ExpectedPrice"),
 }
