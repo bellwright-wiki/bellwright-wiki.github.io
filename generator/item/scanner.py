@@ -43,24 +43,6 @@ def template_name(
     )
 
 
-def _icon_name(
-    properties: dict[str, Any],
-) -> str:
-    icon = properties.get("Icon")
-
-    if not isinstance(icon, dict):
-        return ""
-
-    asset_path = icon.get("AssetPathName")
-
-    if not isinstance(asset_path, str) or not asset_path:
-        return ""
-
-    filename = asset_path.rsplit("/", 1)[-1].split(".", 1)[0]
-
-    return filename.removeprefix("T_")
-
-
 def discover_items(
     assets: AssetCache,
     index: CategoryIndex,
@@ -76,19 +58,11 @@ def discover_items(
         name = string_value(props.get("Name"))
 
         if not name:
-            name = _icon_name(props)
-
-            if name:
-                print(
-                    "WARNING: Derived item name from icon: "
-                    f"{path.relative_to(assets.assets_root).as_posix()} -> {name}"
-                )
-            else:
-                print(
-                    "WARNING: Skipped item without a usable name or icon: "
-                    f"{path.relative_to(assets.assets_root).as_posix()}"
-                )
-                continue
+            print(
+                "WARNING: Skipped item without a usable name: "
+                f"{path.relative_to(assets.assets_root).as_posix()}"
+            )
+            continue
 
         node = index.resolve_ref(props.get("Category"))
 

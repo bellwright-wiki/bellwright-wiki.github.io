@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 from . import icon, renderer
 from .animal import generator as animal_generator
@@ -42,9 +43,16 @@ def main() -> None:
         quest_generator.generate,
     )
 
-    page_groups = [
-        generator(ASSETS, DOCS, ICON_OUT, icon_index) for generator in generators
-    ]
+    page_groups = []
+
+    for generator in generators:
+        started = perf_counter()
+
+        try:
+            page_groups.append(generator(ASSETS, DOCS, ICON_OUT, icon_index))
+        finally:
+            elapsed = perf_counter() - started
+            print(f"TIMING: {generator.__module__}: {elapsed:.3f}s")
 
     renderer.write_index_page(
         DOCS / "index.md",
