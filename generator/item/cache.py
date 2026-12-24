@@ -13,11 +13,7 @@ JSON_EXTENSIONS = {".json"}
 
 
 def discover_json(assets_root: Path) -> Iterator[Path]:
-    """
-    Recursively yield JSON files under the assets directory.
-
-    Matching is case-insensitive and limited to JSON_EXTENSIONS.
-    """
+    """Recursively yield JSON files under the assets directory."""
     for path in assets_root.rglob("*"):
         if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
             yield path
@@ -102,6 +98,7 @@ class AssetCache:
         return self._template_paths[path]
 
     def item_paths(self):
+        """Yield item JSON files, excluding categories and broken-item assets."""
         for path in self.paths:
             try:
                 relative = path.relative_to(self.items_root)
@@ -133,34 +130,18 @@ def game_path(value: Any) -> str:
     elif isinstance(value, dict):
         candidates = tuple(
             nested
-            for key in (
-                "ObjectPath",
-                "AssetPathName",
-                "ObjectName",
-            )
-            if isinstance(
-                nested := value.get(key),
-                str,
-            )
-            and nested
+            for key in ("ObjectPath", "AssetPathName", "ObjectName")
+            if isinstance(nested := value.get(key), str) and nested
         )
     else:
         return ""
 
     for candidate in candidates:
-        match = re.search(
-            r"(/Game/[^']+)",
-            candidate,
-        )
-
+        match = re.search(r"(/Game/[^']+)", candidate)
         if match:
             return match.group(1)
 
-        match = re.search(
-            r"'([^']+)'",
-            candidate,
-        )
-
+        match = re.search(r"'([^']+)'", candidate)
         if match:
             return match.group(1)
 
@@ -178,13 +159,13 @@ def string_value(value: Any) -> str:
         for key in (
             "LocalizedString",
             "SourceString",
+            "CultureInvariantString",
             "Value",
             "ObjectName",
             "AssetPathName",
             "ObjectPath",
         ):
             nested = value.get(key)
-
             if isinstance(nested, str) and nested.strip():
                 return nested.strip()
 
@@ -193,7 +174,6 @@ def string_value(value: Any) -> str:
 
 def reference_name(value: Any) -> str:
     reference = game_path(value)
-
     if reference:
         return reference.rsplit("/", 1)[-1].split(".", 1)[0].removesuffix("_C")
 
