@@ -4,6 +4,7 @@ description: >
   A searchable Bellwright wiki with game data for quests, items, characters,
   animals, merchants, equipment, resources, and NPCs.
 markdown: kramdown
+permalink: pretty
 plugins:
   - jekyll-sitemap
   - jekyll-seo-tag
