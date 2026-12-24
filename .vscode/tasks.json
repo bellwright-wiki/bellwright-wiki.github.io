@@ -1,10 +1,11 @@
+
 {
   "version": "2.0.0",
   "tasks": [
     {
       "label": "Clean generated docs",
       "type": "shell",
-      "command": "find docs -type f -name '*.md' -delete && find docs -depth -type d -empty -delete",
+      "command": "find docs -type f -name '*.md' -delete && rm -rf docs/assets/icons && find docs -depth -type d -empty -delete",
       "options": {
         "cwd": "${workspaceFolder}"
       },

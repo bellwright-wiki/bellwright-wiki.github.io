@@ -14,21 +14,7 @@ ASSETS = ROOT / "assets"
 ICON_OUT = DOCS / "assets" / "icons"
 
 
-def clean_output() -> None:
-    """Remove generated documentation and assets."""
-    DOCS.mkdir(parents=True, exist_ok=True)
-
-    for path in DOCS.rglob("*.md"):
-        path.unlink()
-
-    if ICON_OUT.exists():
-        for path in ICON_OUT.iterdir():
-            if path.is_file():
-                path.unlink()
-
-
 def main() -> None:
-    clean_output()
     icon_cache = icon.IconCache(ASSETS, ICON_OUT)
 
     icon.copy_site_assets(
