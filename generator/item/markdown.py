@@ -194,7 +194,7 @@ def render_item_page(
     ]
 
     if icon:
-        lines.extend([icon, ""])
+        lines.extend([f"{icon}{{: .item-icon }}", ""])
 
     lines.extend(
         [
@@ -276,7 +276,4 @@ def write_tree_page(
     tree: list[str],
 ):
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        render_tree_page(title, tree),
-        encoding="utf-8",
-    )
+    output.write_text(render_tree_page(title, tree), encoding="utf-8")

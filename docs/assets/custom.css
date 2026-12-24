@@ -178,9 +178,16 @@
   display: none;
 }
 
-/* Resize generated game icons in Markdown previews */
-img[src*="assets/icons/"] {
+/** game icons **/
+
+.markdown-body table img[src*="assets/icons/"] {
   width: 40px;
   height: auto;
+  object-fit: contain;
+}
+
+.markdown-body img.item-icon {
+  width: 128px;
+  height: 128px;
   object-fit: contain;
 }
