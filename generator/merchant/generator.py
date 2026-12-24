@@ -22,8 +22,6 @@ def generate(
         unresolved_professions,
     )
 
-    copied_icons: dict[Path, Path] = {}
-
     for merchant in merchants:
         for offer in merchant["offers"]:
             properties = offer.get("icon_properties", {})
@@ -33,11 +31,7 @@ def generate(
                 offer["icon"] = ""
                 continue
 
-            destination = copied_icons.get(icon_path)
-
-            if destination is None:
-                destination = icon.copy_icon(icon_path, icon_out)
-                copied_icons[icon_path] = destination
+            destination = icon_index.queue_copy(icon_path, icon_out)
 
             offer["icon"] = f"![{offer['item']}](../assets/icons/{destination.name})"
 

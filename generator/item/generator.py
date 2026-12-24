@@ -45,7 +45,7 @@ def _rows(
         )
 
         if icon_path:
-            destination = icon.copy_icon(
+            destination = icon_index.queue_copy(
                 icon_path,
                 icon_out,
             )

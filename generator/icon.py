@@ -2,7 +2,6 @@ from pathlib import Path
 
 ICON_EXTENSIONS = (".webp", ".ico")
 ICON_PATH_KEYS = ("ObjectPath", "AssetPathName", "ObjectName")
-_ACTIVE_CACHE: "IconCache | None" = None
 
 
 class IconCache:
@@ -80,11 +79,6 @@ class IconCache:
         print(f"INFO: Icons copied: {len(self._pending)}")
 
 
-def activate_cache(cache: IconCache) -> None:
-    global _ACTIVE_CACHE
-    _ACTIVE_CACHE = cache
-
-
 def asset_path_stem(asset_path_name: str) -> str:
     """Return the final object name from an Unreal/FModel asset reference."""
     if not isinstance(asset_path_name, str) or not asset_path_name:
@@ -122,18 +116,6 @@ def find_icon(
             return result
 
     return None
-
-
-def copy_icon(icon: Path, output_dir: Path) -> Path:
-    """Queue an icon for the final batch copy."""
-    if _ACTIVE_CACHE is not None:
-        return _ACTIVE_CACHE.queue_copy(icon, output_dir)
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    destination = output_dir / icon.name
-    if not destination.exists() or destination.stat().st_size != icon.stat().st_size:
-        destination.write_bytes(icon.read_bytes())
-    return destination
 
 
 def copy_icon_immediately(icon: Path, output_dir: Path) -> Path:

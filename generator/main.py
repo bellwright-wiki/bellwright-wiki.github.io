@@ -30,7 +30,6 @@ def clean_output() -> None:
 def main() -> None:
     clean_output()
     icon_cache = icon.IconCache(ASSETS, ICON_OUT)
-    icon.activate_cache(icon_cache)
 
     icon.copy_site_assets(
         ASSETS,
