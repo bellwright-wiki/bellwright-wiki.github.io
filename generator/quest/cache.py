@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
+from ..json import load_json, normalize_objects
 from .parser import ObjectIndex, quest_name_and_title
-from .reader import read_objects
 
 QUEST_ROOT = Path("Bellwright/Content/Mist/Data/Quests")
 
@@ -36,7 +36,7 @@ class QuestCache:
         objects = self._objects.get(path)
 
         if objects is None:
-            objects = read_objects(path)
+            objects = normalize_objects(load_json(path))
             self._objects[path] = objects
 
         return objects
