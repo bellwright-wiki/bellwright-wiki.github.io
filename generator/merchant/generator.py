@@ -12,7 +12,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict,
+    icon_index: icon.IconCache,
 ) -> dict[str, Any]:
     """Generate documentation pages for merchant professions."""
     unresolved_professions: list[str] = []
@@ -21,8 +21,6 @@ def generate(
         MerchantCache(assets),
         unresolved_professions,
     )
-
-    copied_icons: dict[Path, Path] = {}
 
     for merchant in merchants:
         for offer in merchant["offers"]:
@@ -33,11 +31,7 @@ def generate(
                 offer["icon"] = ""
                 continue
 
-            destination = copied_icons.get(icon_path)
-
-            if destination is None:
-                destination = icon.copy_icon(icon_path, icon_out)
-                copied_icons[icon_path] = destination
+            destination = icon_index.queue_copy(icon_path, icon_out)
 
             offer["icon"] = f"![{offer['item']}](../assets/icons/{destination.name})"
 

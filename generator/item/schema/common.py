@@ -6,6 +6,7 @@ from typing import Any
 FieldExtractor = Callable[[dict[str, Any], dict[str, Any]], Any]
 VALUE_KEYS = (
     "LocalizedString",
+    "CultureInvariantString",
     "SourceString",
     "AssetPathName",
     "ObjectPath",

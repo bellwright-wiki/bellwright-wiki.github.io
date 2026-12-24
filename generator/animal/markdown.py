@@ -58,7 +58,7 @@ def _write_page(
 
 def _icon_cell(
     properties: dict[str, Any],
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
     prefix: str,
     alt: str,
@@ -68,7 +68,7 @@ def _icon_cell(
     if source is None:
         return ""
 
-    copied = icon.copy_icon(source, icon_out)
+    copied = icon_index.queue_copy(source, icon_out)
 
     return f"![{alt}]({prefix}assets/icons/{copied.name})"
 
@@ -77,7 +77,7 @@ def write_livestock_page(
     output: Path,
     animals: list[Livestock],
     cache: AnimalCache,
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
 ) -> None:
     rows = []
@@ -198,7 +198,7 @@ def write_horses_page(
     tiers: list[HorseTier],
     traits: list[HorseTrait],
     cache: AnimalCache,
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
 ) -> None:
     stat_names = list(dict.fromkeys(name for breed in breeds for name in breed.stats))
@@ -398,7 +398,7 @@ def _skill_range(value: Any) -> str:
 def write_animal_skills_page(
     output: Path,
     cache: AnimalCache,
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
 ) -> int:
     rows = []

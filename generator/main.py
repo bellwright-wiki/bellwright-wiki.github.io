@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 from . import icon, renderer
 from .animal import generator as animal_generator
@@ -13,27 +14,14 @@ ASSETS = ROOT / "assets"
 ICON_OUT = DOCS / "assets" / "icons"
 
 
-def clean_output() -> None:
-    """Remove generated documentation and assets."""
-    DOCS.mkdir(parents=True, exist_ok=True)
-
-    for path in DOCS.rglob("*.md"):
-        path.unlink()
-
-    if ICON_OUT.exists():
-        for path in ICON_OUT.iterdir():
-            if path.is_file():
-                path.unlink()
-
-
 def main() -> None:
-    clean_output()
-    icon_index = icon.build_icon_index(ASSETS)
+    icon_cache = icon.IconCache(ASSETS, ICON_OUT)
 
     icon.copy_site_assets(
         ASSETS,
         DOCS,
     )
+
     generators = (
         animal_generator.generate,
         character_generator.generate,
@@ -42,9 +30,36 @@ def main() -> None:
         quest_generator.generate,
     )
 
-    page_groups = [
-        generator(ASSETS, DOCS, ICON_OUT, icon_index) for generator in generators
+    tasks = [
+        (
+            generator.__module__,
+            generator,
+            (ASSETS, DOCS, ICON_OUT, icon_cache),
+            True,
+        )
+        for generator in generators
     ]
+    tasks.append(
+        (
+            "icon_cache.copy_pending",
+            icon_cache.copy_pending,
+            (),
+            False,
+        )
+    )
+
+    page_groups = []
+
+    for name, task, args, collect_result in tasks:
+        started = perf_counter()
+
+        try:
+            result = task(*args)
+            if collect_result:
+                page_groups.append(result)
+        finally:
+            elapsed = perf_counter() - started
+            print(f"TIMING: {name}: {elapsed:.3f}s")
 
     renderer.write_index_page(
         DOCS / "index.md",

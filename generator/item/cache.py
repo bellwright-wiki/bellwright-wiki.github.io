@@ -1,36 +1,37 @@
 from __future__ import annotations
 
-import json
 import re
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+
+from ..json import (
+    discover_json,
+    first_object_with_properties,
+    load_json,
+    normalize_objects,
+)
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
 
 IGNORED_ITEM_FOLDERS = frozenset({"BrokenItems"})
-JSON_EXTENSIONS = {".json"}
-
-
-def discover_json(assets_root: Path) -> Iterator[Path]:
-    """
-    Recursively yield JSON files under the assets directory.
-
-    Matching is case-insensitive and limited to JSON_EXTENSIONS.
-    """
-    for path in assets_root.rglob("*"):
-        if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
-            yield path
 
 
 class AssetCache:
-    """Discover JSON assets once and cache parsed asset data."""
+    """Discover item assets and cache item-specific lookups."""
 
-    def __init__(self, assets_root: Path):
+    def __init__(
+        self,
+        assets_root: Path,
+        discovery_root: Path | None = None,
+    ):
         self.assets_root = assets_root
         self.items_root = assets_root / ITEMS_ROOT
         self.categories_root = self.items_root / "Categories"
-        self.paths = tuple(discover_json(assets_root))
+
+        self.discovery_root = (
+            discovery_root if discovery_root is not None else self.items_root
+        )
+        self.paths = tuple(discover_json(self.discovery_root))
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._cdos: dict[Path, dict[str, Any]] = {}
@@ -40,32 +41,16 @@ class AssetCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                objects: list[dict[str, Any]] = []
-            else:
-                if isinstance(raw, list):
-                    objects = [value for value in raw if isinstance(value, dict)]
-                elif isinstance(raw, dict):
-                    objects = [raw]
-                else:
-                    objects = []
-
-            self._objects[path] = objects
+            self._objects[path] = normalize_objects(
+                load_json(path),
+                unwrap_objects=False,
+            )
 
         return self._objects[path]
 
     def cdo(self, path: Path) -> dict[str, Any]:
         if path not in self._cdos:
-            self._cdos[path] = next(
-                (
-                    obj
-                    for obj in self.objects(path)
-                    if isinstance(obj.get("Properties"), dict)
-                ),
-                {},
-            )
+            self._cdos[path] = first_object_with_properties(self.objects(path))
 
         return self._cdos[path]
 
@@ -133,33 +118,19 @@ def game_path(value: Any) -> str:
     elif isinstance(value, dict):
         candidates = tuple(
             nested
-            for key in (
-                "ObjectPath",
-                "AssetPathName",
-                "ObjectName",
-            )
-            if isinstance(
-                nested := value.get(key),
-                str,
-            )
-            and nested
+            for key in ("ObjectPath", "AssetPathName", "ObjectName")
+            if isinstance(nested := value.get(key), str) and nested
         )
     else:
         return ""
 
     for candidate in candidates:
-        match = re.search(
-            r"(/Game/[^']+)",
-            candidate,
-        )
+        match = re.search(r"(/Game/[^']+)", candidate)
 
         if match:
             return match.group(1)
 
-        match = re.search(
-            r"'([^']+)'",
-            candidate,
-        )
+        match = re.search(r"'([^']+)'", candidate)
 
         if match:
             return match.group(1)
@@ -177,6 +148,7 @@ def string_value(value: Any) -> str:
     if isinstance(value, dict):
         for key in (
             "LocalizedString",
+            "CultureInvariantString",
             "SourceString",
             "Value",
             "ObjectName",

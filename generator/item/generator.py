@@ -16,7 +16,7 @@ TITLE = "Items"
 def _rows(
     items,
     fields: dict[str, FieldExtractor],
-    icon_index,
+    icon_index: icon.IconCache,
     icon_out,
     icon_prefix,
     asset_cache,
@@ -45,7 +45,7 @@ def _rows(
         )
 
         if icon_path:
-            destination = icon.copy_icon(
+            destination = icon_index.queue_copy(
                 icon_path,
                 icon_out,
             )
@@ -304,7 +304,7 @@ def _write_category_pages(
     by_category,
     populated_categories,
     docs: Path,
-    icon_index,
+    icon_index: icon.IconCache,
     icon_out: Path,
     asset_cache: AssetCache,
 ) -> list[dict]:
@@ -448,7 +448,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
 ) -> dict:
     asset_cache = AssetCache(assets)
 

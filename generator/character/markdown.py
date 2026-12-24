@@ -73,20 +73,16 @@ def _write_page(
 
 def _icon_cell(
     properties: dict[str, Any],
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
     alt: str,
-    copied_icons: dict[Path, Path],
 ) -> str:
     source = icon.find_icon(properties, icon_index)
 
     if source is None:
         return ""
 
-    copied = copied_icons.get(source)
-    if copied is None:
-        copied = icon.copy_icon(source, icon_out)
-        copied_icons[source] = copied
+    copied = icon_index.queue_copy(source, icon_out)
 
     return f"![{alt}](../assets/icons/{copied.name})"
 
@@ -94,11 +90,10 @@ def _icon_cell(
 def write_traits_page(
     output: Path,
     traits: list[dict[str, Any]],
-    icon_index: dict[str, Path],
+    icon_index: icon.IconCache,
     icon_out: Path,
 ) -> None:
     rows = []
-    copied_icons: dict[Path, Path] = {}
 
     for trait in traits:
         properties = trait.get("properties", {})
@@ -108,7 +103,6 @@ def write_traits_page(
             icon_index,
             icon_out,
             trait["name"],
-            copied_icons,
         )
 
         skill_modifiers = "\n".join(

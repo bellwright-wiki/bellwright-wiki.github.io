@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
+
+from ..json import first_object_with_properties, load_json, normalize_objects
 
 DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 ANIMALS_ROOT = DATA_ROOT / "Characters" / "Animals" / "Templates"
@@ -13,7 +14,7 @@ HUSBANDRY_ROOT = DATA_ROOT / "Trading" / "ProductionFacilities" / "Husbandry"
 
 
 class AnimalCache:
-    """Discover and parse animal-related JSON exports once per generator run."""
+    """Discover and parse animal-related JSON exports."""
 
     def __init__(self, assets_root: Path) -> None:
         self.animals_root = assets_root / ANIMALS_ROOT
@@ -29,41 +30,19 @@ class AnimalCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                values: list[dict[str, Any]] = []
-            else:
-                if isinstance(raw, list):
-                    values = [item for item in raw if isinstance(item, dict)]
-                elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
-                    values = [item for item in raw["Objects"] if isinstance(item, dict)]
-                elif isinstance(raw, dict):
-                    values = [raw]
-                else:
-                    values = []
-
-            self._objects[path] = values
+            self._objects[path] = normalize_objects(load_json(path))
 
         return self._objects[path]
 
     def cdo(self, path: Path) -> dict[str, Any]:
         if path not in self._cdos:
-            self._cdos[path] = next(
-                (
-                    obj
-                    for obj in self.objects(path)
-                    if isinstance(obj.get("Properties"), dict)
-                ),
-                {},
-            )
+            self._cdos[path] = first_object_with_properties(self.objects(path))
 
         return self._cdos[path]
 
     def properties(self, path: Path) -> dict[str, Any]:
         if path not in self._properties:
-            value = self.cdo(path).get("Properties")
-            self._properties[path] = value if isinstance(value, dict) else {}
+            self._properties[path] = self.cdo(path).get("Properties", {})
 
         return self._properties[path]
 
@@ -208,7 +187,6 @@ def text_value(value: Any) -> str:
             "ObjectPath",
         ):
             nested = value.get(key)
-
             if isinstance(nested, str) and nested.strip():
                 return nested.strip()
 

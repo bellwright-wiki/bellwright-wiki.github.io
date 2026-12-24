@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from .. import icon
 from .cache import AnimalCache
 from .markdown import (
     write_animal_equipment_page,
@@ -23,7 +24,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict,
+    icon_index: "icon.IconCache",
 ) -> dict:
     """Generate the livestock, horse, and quest-animal reference pages."""
     cache = AnimalCache(assets)
