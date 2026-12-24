@@ -36,6 +36,7 @@ def main() -> None:
         ASSETS,
         DOCS,
     )
+
     generators = (
         animal_generator.generate,
         character_generator.generate,
@@ -44,18 +45,36 @@ def main() -> None:
         quest_generator.generate,
     )
 
+    tasks = [
+        (
+            generator.__module__,
+            generator,
+            (ASSETS, DOCS, ICON_OUT, icon_cache),
+            True,
+        )
+        for generator in generators
+    ]
+    tasks.append(
+        (
+            "icon_cache.copy_pending",
+            icon_cache.copy_pending,
+            (),
+            False,
+        )
+    )
+
     page_groups = []
 
-    for generator in generators:
+    for name, task, args, collect_result in tasks:
         started = perf_counter()
 
         try:
-            page_groups.append(generator(ASSETS, DOCS, ICON_OUT, icon_cache))
+            result = task(*args)
+            if collect_result:
+                page_groups.append(result)
         finally:
             elapsed = perf_counter() - started
-            print(f"TIMING: {generator.__module__}: {elapsed:.3f}s")
-
-    icon_cache.copy_pending()
+            print(f"TIMING: {name}: {elapsed:.3f}s")
 
     renderer.write_index_page(
         DOCS / "index.md",
