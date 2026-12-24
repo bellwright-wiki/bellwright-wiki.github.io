@@ -66,6 +66,7 @@ def main() -> None:
         page_groups,
         ASSETS / "T_Logo.webp",
     )
+    renderer.add_page_navigation(DOCS)
 
 
 if __name__ == "__main__":

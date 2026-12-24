@@ -25,6 +25,57 @@ def page_front_matter(title: str, description: str | None = None) -> list[str]:
     return lines
 
 
+def add_page_navigation(docs: Path) -> None:
+    """Add a stable top anchor and Back to Top link to every Markdown page."""
+    back_to_top = "[↑ Back to Top](#top)"
+
+    for output in docs.rglob("*.md"):
+        lines = output.read_text(encoding="utf-8").splitlines()
+        heading_index = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.startswith("# ") and not line.startswith("## ")
+            ),
+            None,
+        )
+
+        if heading_index is None:
+            continue
+
+        attribute_index = heading_index + 1
+
+        if attribute_index < len(lines) and lines[attribute_index].startswith("{:"):
+            attributes = lines[attribute_index]
+
+            if "#top" not in attributes:
+                lines[attribute_index] = attributes.replace(
+                    "{:",
+                    "{: #top",
+                    1,
+                )
+        else:
+            lines.insert(attribute_index, "{: #top}")
+
+        if back_to_top not in lines:
+            while lines and not lines[-1].strip():
+                lines.pop()
+
+            lines.extend(
+                [
+                    "",
+                    back_to_top,
+                    "",
+                ]
+            )
+
+        updated = "\n".join(lines).rstrip() + "\n"
+        original = output.read_text(encoding="utf-8")
+
+        if updated != original:
+            output.write_text(updated, encoding="utf-8")
+
+
 def _render_group(group: dict) -> list[str]:
     """Render one generator group."""
     lines = [

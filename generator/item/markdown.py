@@ -219,13 +219,7 @@ def render_item_page(
     else:
         lines.append(f"← {escaped_parent}")
 
-    lines.extend(
-        [
-            "",
-            "[↑ Back to Top](#top)",
-            "",
-        ]
-    )
+    lines.append("")
 
     return "\n".join(lines)
 
