@@ -29,7 +29,8 @@ def clean_output() -> None:
 
 def main() -> None:
     clean_output()
-    icon_index = icon.build_icon_index(ASSETS)
+    icon_cache = icon.IconCache(ASSETS, ICON_OUT)
+    icon.activate_cache(icon_cache)
 
     icon.copy_site_assets(
         ASSETS,
@@ -49,10 +50,12 @@ def main() -> None:
         started = perf_counter()
 
         try:
-            page_groups.append(generator(ASSETS, DOCS, ICON_OUT, icon_index))
+            page_groups.append(generator(ASSETS, DOCS, ICON_OUT, icon_cache))
         finally:
             elapsed = perf_counter() - started
             print(f"TIMING: {generator.__module__}: {elapsed:.3f}s")
+
+    icon_cache.copy_pending()
 
     renderer.write_index_page(
         DOCS / "index.md",
