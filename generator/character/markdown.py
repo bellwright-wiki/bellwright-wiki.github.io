@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,12 @@ def _format_duration(value: Any) -> Any:
         return format(value, "g")
 
     return value
+
+
+def _format_category_heading(category: str) -> str:
+    """Convert CamelCase identifiers into readable headings."""
+    category = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", category)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", category)
 
 
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
@@ -325,7 +332,8 @@ def write_status_effects_page(
             key=lambda effect: effect["name"].casefold(),
         )
 
-        sections.extend([f"## {category}", ""])
+        heading = _format_category_heading(category)
+        sections.extend([f"## {heading}", ""])
         sections.extend(
             _table(
                 _status_effect_headers(category),
