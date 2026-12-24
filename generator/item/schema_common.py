@@ -189,6 +189,13 @@ def crafting_recipes(value, context):
         else:
             category = ""
 
+        required_unlockable = recipe.get("RequiredUnlockable")
+        unlock = (
+            _recipe_item_name(required_unlockable, context)
+            if required_unlockable
+            else ""
+        )
+
         if not any(
             (
                 ingredients,
@@ -196,6 +203,7 @@ def crafting_recipes(value, context):
                 crafting_time is not None,
                 skill,
                 category,
+                unlock,
             )
         ):
             continue
@@ -207,6 +215,7 @@ def crafting_recipes(value, context):
                 "crafting_time": crafting_time,
                 "skill": skill,
                 "category": category,
+                "unlock": unlock,
             }
         )
 

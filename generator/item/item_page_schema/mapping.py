@@ -5,7 +5,7 @@ from typing import Any
 
 _SCHEMA_PACKAGE = "generator.item.item_page_schema"
 
-_SCHEMA_PRIORITY = ("armors", "weapons", "equipment")
+_SCHEMA_PRIORITY = ("ammo", "armors", "weapons", "equipment")
 
 
 def _normalize(value: str) -> str:
