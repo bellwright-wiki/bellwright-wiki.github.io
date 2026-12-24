@@ -83,12 +83,7 @@ def asset_name(value: str) -> str:
 
 
 def discover_morale_categories(cache: CharacterCache) -> dict[str, str]:
-    result = {}
-
-    for path in cache.morale_categories():
-        result[path.stem] = asset_name(path.stem)
-
-    return result
+    return {path.stem: asset_name(path.stem) for path in cache.morale_categories()}
 
 
 def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
@@ -208,10 +203,28 @@ def _format_status_effect(
     return "Modifier value unavailable"
 
 
+def _linked_effect(
+    name: str,
+    status_effects: dict[str, dict[str, Any]],
+    descriptions: dict[str, str],
+) -> dict[str, str]:
+    effect = status_effects.get(name)
+
+    return {
+        "name": effect["name"] if effect else asset_name(name),
+        "description": (
+            descriptions[name]
+            if effect
+            else "Effect definition not found in extracted assets."
+        ),
+        "source": name,
+    }
+
+
 def discover_character_traits(
     cache: CharacterCache,
     status_effects: dict[str, dict[str, Any]],
-    morale_values: dict[str, Any],
+    effect_descriptions: dict[str, str],
 ) -> list[dict[str, Any]]:
     trait_paths = []
     trait_names = {}
@@ -223,15 +236,13 @@ def discover_character_traits(
             continue
 
         name = text_value(props.get("Name")) or asset_name(path.stem)
-        trait_paths.append((path, name))
+        trait_paths.append((path, name, props))
         trait_names[path.stem] = name
 
     result = []
 
-    for path, trait_name in trait_paths:
-        props = cache.properties(path)
+    for path, trait_name, props in trait_paths:
         skill_modifiers = []
-
         raw_modifiers = props.get("SkillModifiers")
 
         if isinstance(raw_modifiers, list):
@@ -265,18 +276,8 @@ def discover_character_traits(
                     continue
 
                 seen_effects.add(name)
-                effect = status_effects.get(name)
-
                 linked_effects.append(
-                    {
-                        "name": effect["name"] if effect else asset_name(name),
-                        "description": (
-                            _format_status_effect(effect, morale_values)
-                            if effect
-                            else "Effect definition not found in extracted assets."
-                        ),
-                        "source": name,
-                    }
+                    _linked_effect(name, status_effects, effect_descriptions)
                 )
 
         incompatible = []
@@ -311,6 +312,7 @@ def discover_character_traits(
 def discover_injuries(
     cache: CharacterCache,
     status_effects: dict[str, dict[str, Any]],
+    effect_descriptions: dict[str, str],
 ) -> list[dict[str, Any]]:
     result = []
 
@@ -320,28 +322,17 @@ def discover_injuries(
         if not props:
             continue
 
-        raw_effects = props.get("StatusEffects")
         effects = []
+        raw_effects = props.get("StatusEffects")
 
         if isinstance(raw_effects, list):
             for reference in raw_effects:
                 name = reference_name(reference)
 
-                if not name:
-                    continue
-
-                effect = status_effects.get(name)
-                effects.append(
-                    {
-                        "name": effect["name"] if effect else asset_name(name),
-                        "description": (
-                            _format_status_effect(effect, {})
-                            if effect
-                            else "Effect definition not found in extracted assets."
-                        ),
-                        "source": name,
-                    }
-                )
+                if name:
+                    effects.append(
+                        _linked_effect(name, status_effects, effect_descriptions)
+                    )
 
         result.append(
             {
@@ -379,10 +370,15 @@ def discover_character_data(cache: CharacterCache) -> dict[str, Any]:
     morale = discover_morale_factors(cache)
     morale_values = {factor["source"]: factor["value"] for factor in morale}
 
+    effect_descriptions = {
+        name: _format_status_effect(effect, morale_values)
+        for name, effect in effects.items()
+    }
+
     return {
         "morale": morale,
-        "injuries": discover_injuries(cache, effects),
+        "injuries": discover_injuries(cache, effects, effect_descriptions),
         "status_effects": effects,
-        "traits": discover_character_traits(cache, effects, morale_values),
+        "traits": discover_character_traits(cache, effects, effect_descriptions),
         "food_usage": discover_food_effect_usage(cache),
     }
