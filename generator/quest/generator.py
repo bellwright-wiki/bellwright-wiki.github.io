@@ -1,14 +1,42 @@
 """Quest documentation generator orchestration."""
 
+import re
 from dataclasses import replace
 from pathlib import Path
 
 from .. import icon
 from .markdown import write_category
+from .model import Quest, QuestNode
 from .scanner import discover_quests
-from .tree import build_tree
 
 TITLE = "Quests"
+
+
+def _slugify(value: str) -> str:
+    value = re.sub(r"[^a-zA-Z0-9]+", "-", value.strip().lower())
+    return value.strip("-")
+
+
+def _build_tree(category: str, quests: list[Quest]) -> QuestNode:
+    root = QuestNode(name=category)
+
+    for quest in quests:
+        node = root
+
+        for part in quest.relative_path:
+            key = _slugify(part)
+
+            if not key:
+                continue
+
+            node = node.children.setdefault(
+                key,
+                QuestNode(name=part),
+            )
+
+        node.quest = quest
+
+    return root
 
 
 def _resolve_required_quests(
@@ -56,7 +84,7 @@ def generate(
     for category in quests_by_category:
         slug = category.lower()
         quests = quests_by_category[category]
-        tree = build_tree(
+        tree = _build_tree(
             category,
             quests,
         )
