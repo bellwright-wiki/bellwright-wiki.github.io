@@ -8,6 +8,7 @@ from .schema.common import (
     asset_reference_name,
     enum_value,
     field,
+    required_skill_value,
 )
 
 DEFAULT_FIELDS: dict[str, FieldExtractor] = {
@@ -28,7 +29,10 @@ ARMOR_FIELDS: dict[str, FieldExtractor] = {
     "Armor Slot": field("ArmorSlot", transform=enum_value),
     "Armor": field("Armor"),
     "Movement Speed Reduction": field("MovementSpeedReduction"),
-    "Skill Requirements": field("RequiredSkills"),
+    "Skill Requirements": field(
+        "SkillRequirements",
+        transform=required_skill_value,
+    ),
 }
 
 WEAPON_FIELDS: dict[str, FieldExtractor] = {
