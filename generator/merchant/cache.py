@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..cache import game_path, load_json, reference_name
+from ..cache import discover_json, load_json, resolve_case_insensitive
+from ..item.cache import game_path, reference_name
 
 NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
 CONTENT_ROOT = Path("Bellwright") / "Content"
@@ -20,15 +21,12 @@ class MerchantCache:
         self._table_rows: dict[Path, dict[str, Any]] = {}
         self._referenced_assets: dict[str, Path | None] = {}
 
-        if self.npc_root.is_dir():
-            self._npc_paths = tuple(
-                sorted(
-                    (path for path in self.npc_root.rglob("*.json") if path.is_file()),
-                    key=lambda path: path.as_posix().casefold(),
-                )
+        self._npc_paths = tuple(
+            sorted(
+                discover_json(self.npc_root),
+                key=lambda path: path.as_posix().casefold(),
             )
-        else:
-            self._npc_paths = ()
+        )
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
@@ -76,8 +74,10 @@ class MerchantCache:
         relative = object_path.removeprefix("/Game/").split(".", 1)[0]
 
         if relative not in self._referenced_assets:
-            path = self.assets_root / CONTENT_ROOT / f"{relative}.json"
-            self._referenced_assets[relative] = path if path.is_file() else None
+            self._referenced_assets[relative] = resolve_case_insensitive(
+                self.assets_root / CONTENT_ROOT,
+                Path(relative + ".json"),
+            )
 
         return self._referenced_assets[relative]
 

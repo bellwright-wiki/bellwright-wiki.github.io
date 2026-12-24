@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..cache import game_path, string_value
+from ..item.cache import game_path, string_value
 from .cache import MerchantCache
 
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")

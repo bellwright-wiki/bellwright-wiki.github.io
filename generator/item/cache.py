@@ -1,31 +1,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from ..cache import (
-    game_path,
-    load_json,
-    reference_name,
-    string_value,
-)
+from ..cache import discover_json, load_json
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
 
 IGNORED_ITEM_FOLDERS = frozenset({"BrokenItems"})
-JSON_EXTENSIONS = {".json"}
-
-
-def discover_json(assets_root: Path) -> Iterator[Path]:
-    """Recursively yield JSON files under the specified asset directory."""
-    if not assets_root.is_dir():
-        return
-
-    for path in assets_root.rglob("*"):
-        if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
-            yield path
 
 
 class AssetCache:
@@ -143,33 +126,19 @@ def game_path(value: Any) -> str:
     elif isinstance(value, dict):
         candidates = tuple(
             nested
-            for key in (
-                "ObjectPath",
-                "AssetPathName",
-                "ObjectName",
-            )
-            if isinstance(
-                nested := value.get(key),
-                str,
-            )
-            and nested
+            for key in ("ObjectPath", "AssetPathName", "ObjectName")
+            if isinstance(nested := value.get(key), str) and nested
         )
     else:
         return ""
 
     for candidate in candidates:
-        match = re.search(
-            r"(/Game/[^']+)",
-            candidate,
-        )
+        match = re.search(r"(/Game/[^']+)", candidate)
 
         if match:
             return match.group(1)
 
-        match = re.search(
-            r"'([^']+)'",
-            candidate,
-        )
+        match = re.search(r"'([^']+)'", candidate)
 
         if match:
             return match.group(1)
