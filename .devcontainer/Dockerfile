@@ -1,3 +1,7 @@
-FROM mcr.microsoft.com/devcontainers/python:3
+FROM mcr.microsoft.com/devcontainers/base:alpine
 
-RUN python -m pip install --no-cache-dir ruff
+RUN apk add --no-cache \
+    python3 \
+    py3-pip \
+    py3-pyyaml \
+    ruff
