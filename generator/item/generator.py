@@ -51,9 +51,7 @@ def _rows(
             )
 
             context["icon"] = (
-                f'<img src="{icon_prefix}'
-                f'assets/icons/{destination.name}" '
-                f'alt="{item.stem}" width="48">'
+                f"![{item.stem}]({icon_prefix}assets/icons/{destination.name})"
             )
 
         rows.append(

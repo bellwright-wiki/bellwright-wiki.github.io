@@ -39,10 +39,7 @@ def generate(
                 destination = icon.copy_icon(icon_path, icon_out)
                 copied_icons[icon_path] = destination
 
-            offer["icon"] = (
-                f'<img src="../assets/icons/{destination.name}" '
-                f'alt="{offer["item"]}" width="48">'
-            )
+            offer["icon"] = f"![{offer['item']}](../assets/icons/{destination.name})"
 
     if unresolved_professions:
         print(

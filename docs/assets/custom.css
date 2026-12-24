@@ -177,3 +177,10 @@
 #search-results:empty {
   display: none;
 }
+
+/* Resize generated game icons in Markdown previews */
+img[src*="assets/icons/"] {
+  width: 40px;
+  height: auto;
+  object-fit: contain;
+}

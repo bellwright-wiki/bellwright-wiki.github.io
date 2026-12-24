@@ -6,5 +6,8 @@
             "source.fixAll.ruff": "explicit",
             "source.organizeImports.ruff": "explicit"
         }
-    }
+    },
+    "markdown.styles": [
+        "docs/assets/custom.css"
+    ]
 }
