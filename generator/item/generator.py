@@ -203,6 +203,7 @@ def _item_output_paths(
 def _write_item_pages(
     index: category.CategoryIndex,
     by_category,
+    populated_categories,
     item_outputs: dict[Path, Path],
     icon_index: icon.IconCache,
     icon_out: Path,
@@ -215,6 +216,12 @@ def _write_item_pages(
         node = nodes[node_key]
         module = item_page_schema_module(index, node)
 
+        category_output = docs / _category_path(
+            index,
+            node,
+            populated_categories,
+        )
+
         for item in sorted(
             items,
             key=lambda value: (value.name.casefold(), value.stem.casefold()),
@@ -222,6 +229,10 @@ def _write_item_pages(
             output = item_outputs[item.path]
             relative_depth = len(output.relative_to(docs).parts) - 1
             icon_prefix = "../" * relative_depth
+
+            parent_link = Path(
+                os.path.relpath(category_output, output.parent)
+            ).as_posix()
 
             context = {
                 "path": item.path,
@@ -253,6 +264,7 @@ def _write_item_pages(
                 output,
                 item.name or item.stem,
                 parent=node.title,
+                parent_link=parent_link,
                 rows=rows,
                 icon=context["icon"],
             )
@@ -518,6 +530,7 @@ def generate(
     _write_item_pages(
         index,
         by_category,
+        populated_categories,
         item_outputs,
         icon_index,
         icon_out,

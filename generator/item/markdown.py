@@ -172,6 +172,7 @@ def render_item_page(
     title: str,
     *,
     parent: str,
+    parent_link: str | None = None,
     rows: list[dict],
     icon: str = "",
 ) -> str:
@@ -187,6 +188,13 @@ def render_item_page(
 
     property_rows = [row for row in rows if row.get("Property") != "Crafting Recipe"]
 
+    escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
+
+    if parent_link:
+        category_line = f"**Category:** [{escaped_parent}]({parent_link})"
+    else:
+        category_line = f"**Category:** {escaped_parent}"
+
     lines = [
         *page_front_matter(title, description),
         f"# {title}",
@@ -199,7 +207,7 @@ def render_item_page(
 
     lines.extend(
         [
-            f"**Category:** [{parent}]",
+            category_line,
             "",
             "## Properties",
             "",
@@ -219,6 +227,7 @@ def write_item_page(
     title: str,
     *,
     parent: str,
+    parent_link: str | None = None,
     rows: list[dict],
     icon: str = "",
 ) -> None:
@@ -227,6 +236,7 @@ def write_item_page(
         render_item_page(
             title,
             parent=parent,
+            parent_link=parent_link,
             rows=rows,
             icon=icon,
         ),

@@ -12,6 +12,7 @@ from ..json import (
 )
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
+CONTENT_ROOT = Path("Bellwright") / "Content"
 
 IGNORED_ITEM_FOLDERS = frozenset({"BrokenItems"})
 
@@ -31,13 +32,32 @@ class AssetCache:
         self.discovery_root = (
             discovery_root if discovery_root is not None else self.items_root
         )
-        self.paths = tuple(discover_json(self.discovery_root))
+        self.paths = tuple(
+            sorted(
+                discover_json(self.discovery_root),
+                key=lambda path: path.as_posix().casefold(),
+            )
+        )
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._cdos: dict[Path, dict[str, Any]] = {}
         self._properties: dict[Path, dict[str, Any]] = {}
         self._template_paths: dict[Path, Path | None] = {}
         self._game_objects: dict[str, Path | None] = {}
+
+        self._paths_by_exact: dict[str, Path] = {}
+        self._paths_by_casefold: dict[str, Path | None] = {}
+
+        for path in self.paths:
+            exact_key = path.as_posix()
+            folded_key = exact_key.casefold()
+
+            self._paths_by_exact[exact_key] = path
+
+            if folded_key in self._paths_by_casefold:
+                self._paths_by_casefold[folded_key] = None
+            else:
+                self._paths_by_casefold[folded_key] = path
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
@@ -67,10 +87,14 @@ class AssetCache:
                 result = None
             else:
                 relative = object_path.removeprefix("/Game/").split(".", 1)[0]
-                path = (
-                    self.assets_root / "Bellwright" / "Content" / (relative + ".json")
-                )
-                result = path if path.exists() else None
+                expected = (
+                    self.assets_root / CONTENT_ROOT / f"{relative}.json"
+                ).as_posix()
+
+                result = self._paths_by_exact.get(expected)
+
+                if result is None:
+                    result = self._paths_by_casefold.get(expected.casefold())
 
             self._game_objects[object_path] = result
 
