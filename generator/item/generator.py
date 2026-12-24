@@ -7,9 +7,9 @@ from pathlib import Path
 from .. import icon
 from . import category, markdown, scanner
 from .cache import AssetCache
-from .category_schema.common import FieldExtractor
 from .category_schema.mapping import schema_module as category_schema_module
 from .item_page_schema.mapping import schema_module as item_page_schema_module
+from .schema_common import FieldExtractor
 
 TITLE = "Items"
 

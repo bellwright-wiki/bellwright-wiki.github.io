@@ -1,7 +1,7 @@
 import re
 
 from ..cache import game_path
-from .common import (
+from ..schema_common import (
     FieldExtractor,
     context_field,
     field,

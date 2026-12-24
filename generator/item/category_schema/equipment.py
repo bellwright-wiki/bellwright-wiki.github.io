@@ -1,4 +1,4 @@
-from .common import (
+from ..schema_common import (
     FieldExtractor,
     context_field,
     field,

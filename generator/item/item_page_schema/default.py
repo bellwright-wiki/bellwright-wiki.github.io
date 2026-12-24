@@ -1,4 +1,4 @@
-from ..category_schema.common import (
+from ..schema_common import (
     FieldExtractor,
     asset_reference_name,
     field,
