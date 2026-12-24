@@ -365,6 +365,7 @@ def write_category(
     _write_tree(
         index_lines,
         tree,
+        prefix=f"{category_slug}/",
     )
 
     _write_page(
