@@ -93,6 +93,100 @@ def required_skill_value(value):
     return ", ".join(out)
 
 
+def nonzero_value(value):
+    if value in (None, "", 0, 0.0, "0"):
+        return ""
+
+    return value
+
+
+def _recipe_item_name(reference, asset_cache):
+    from .cache import game_path, reference_name, string_value
+
+    object_path = game_path(reference)
+
+    if object_path and asset_cache is not None:
+        item_path = asset_cache.game_object(object_path)
+
+        if item_path is not None:
+            name = string_value(asset_cache.properties(item_path).get("Name"))
+
+            if name:
+                return name
+
+    return reference_name(reference) or string_value(reference) or "Unknown item"
+
+
+def crafting_recipes(value, context):
+    if not isinstance(value, list):
+        return ""
+
+    asset_cache = context.get("asset_cache")
+    recipes = []
+
+    for recipe in value:
+        if not isinstance(recipe, dict):
+            continue
+
+        inputs = recipe.get("Inputs")
+        ingredients = []
+
+        if isinstance(inputs, list):
+            for ingredient in inputs:
+                if not isinstance(ingredient, dict):
+                    continue
+
+                reference = ingredient.get("Key")
+                quantity = ingredient.get("Value")
+
+                if reference is None or quantity is None:
+                    continue
+
+                name = _recipe_item_name(reference, asset_cache)
+                ingredients.append(f"{quantity}× {name}")
+
+        details = []
+
+        if ingredients:
+            details.append("Ingredients: " + ", ".join(ingredients))
+
+        quantity = recipe.get("Quantity")
+        if quantity is not None:
+            details.append(f"Output: {quantity}")
+
+        crafting_time = recipe.get("CraftingTime")
+        if crafting_time is not None:
+            if isinstance(crafting_time, (int, float)):
+                details.append(f"Time: {crafting_time:g} s")
+            else:
+                details.append(f"Time: {crafting_time} s")
+
+        skill_type = enum_value(recipe.get("SkillRequiredTypeOverride"))
+        skill_value = recipe.get("SkillRequiredValue")
+
+        if skill_type and skill_value is not None:
+            details.append(f"Skill: {skill_type} {skill_value}")
+        elif skill_value is not None:
+            details.append(f"Skill: {skill_value}")
+
+        category = recipe.get("Category")
+        if category:
+            from .cache import reference_name
+
+            category_name = reference_name(category)
+            if category_name:
+                details.append(f"Category: {category_name}")
+
+        if details:
+            recipes.append("; ".join(details))
+
+    return " | ".join(recipes)
+
+
+def crafting_recipe_field(properties, context):
+    return crafting_recipes(properties.get("InstancedRecipes"), context)
+
+
 def field(key, fallback="", transform=None):
     def get(properties, context):
         value = (
