@@ -3,6 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 
+from .. import icon
 from .markdown import write_category
 from .scanner import discover_quests
 from .tree import build_tree
@@ -33,7 +34,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict,
+    icon_index: icon.IconCache,
 ) -> dict:
     """Generate all discovered quest categories."""
     quests_by_category = discover_quests(assets)

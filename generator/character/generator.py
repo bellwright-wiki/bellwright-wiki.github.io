@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from .. import icon
 from .cache import CharacterCache
 from .markdown import (
     write_injuries_page,
@@ -16,7 +17,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict,
+    icon_index: icon.IconCache,
 ) -> dict:
     """Generate character morale, injury, status-effect, and trait pages."""
     cache = CharacterCache(assets)

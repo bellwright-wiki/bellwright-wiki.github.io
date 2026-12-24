@@ -12,7 +12,7 @@ def generate(
     assets: Path,
     docs: Path,
     icon_out: Path,
-    icon_index: dict,
+    icon_index: icon.IconCache,
 ) -> dict[str, Any]:
     """Generate documentation pages for merchant professions."""
     unresolved_professions: list[str] = []
