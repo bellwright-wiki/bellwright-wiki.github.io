@@ -56,6 +56,8 @@ def generate(
     skill_template_count = write_animal_skills_page(
         animal_docs / "skills.md",
         cache,
+        icon_index,
+        icon_out,
     )
     equipment_template_count = write_animal_equipment_page(
         animal_docs / "equipment.md",

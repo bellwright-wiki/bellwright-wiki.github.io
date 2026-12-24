@@ -78,8 +78,8 @@ FIELDS: dict[str, FieldExtractor] = {
     "Name": field("Name"),
     "Description": field("Description"),
     "Tier": tier,
-    "Nutrition Duration": lambda properties, _context: (
-        f"{_format_number(properties['NutritionDurationHours'])} hours"
+    "Nutrition Duration (hours)": lambda properties, _context: (
+        _format_number(properties["NutritionDurationHours"])
         if properties.get("NutritionDurationHours") is not None
         else ""
     ),

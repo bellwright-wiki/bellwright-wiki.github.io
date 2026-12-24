@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
+from .. import icon
 from ..renderer import page_front_matter
 
 
@@ -14,6 +16,19 @@ def _cell(value: Any) -> str:
         return "Yes" if value else "No"
 
     return str(value).replace("|", r"\|").replace("\n", "<br>")
+
+
+def _format_duration(value: Any) -> Any:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return format(value, "g")
+
+    return value
+
+
+def _format_category_heading(category: str) -> str:
+    """Convert CamelCase identifiers into readable headings."""
+    category = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", category)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", category)
 
 
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
@@ -56,31 +71,103 @@ def _write_page(
     )
 
 
-def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
-    sections = []
+def _icon_cell(
+    properties: dict[str, Any],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+    alt: str,
+    copied_icons: dict[Path, Path],
+) -> str:
+    source = icon.find_icon(properties, icon_index)
 
+    if source is None:
+        return ""
+
+    copied = copied_icons.get(source)
+    if copied is None:
+        copied = icon.copy_icon(source, icon_out)
+        copied_icons[source] = copied
+
+    return f'<img src="../assets/icons/{copied.name}" alt="{alt}" width="40">'
+
+
+def write_traits_page(
+    output: Path,
+    traits: list[dict[str, Any]],
+    icon_index: dict[str, Path],
+    icon_out: Path,
+) -> None:
+    rows = []
+    copied_icons: dict[Path, Path] = {}
+
+    for trait in traits:
+        properties = trait.get("properties", {})
+
+        icon_html = _icon_cell(
+            properties,
+            icon_index,
+            icon_out,
+            trait["name"],
+            copied_icons,
+        )
+
+        skill_modifiers = "\n".join(
+            modifier["display"] for modifier in trait["skill_modifiers"]
+        )
+        effects = "\n".join(effect["description"] for effect in trait["status_effects"])
+        incompatible = "\n".join(trait["incompatible_traits"])
+
+        rows.append(
+            {
+                "Icon": icon_html,
+                "Trait": trait["name"],
+                "Skill modifiers": skill_modifiers,
+                "Status effects": effects,
+                "Incompatible traits": incompatible,
+            }
+        )
+
+    sections = _table(
+        [
+            "Icon",
+            "Trait",
+            "Skill modifiers",
+            "Status effects",
+            "Incompatible traits",
+        ],
+        rows,
+    )
+
+    _write_page(
+        output,
+        "Character Traits",
+        "Character traits, skill modifiers, status effect modifiers, icons, "
+        "and incompatible traits.",
+        sections,
+    )
+
+
+def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
     rows = [
         {
             "Factor": factor["name"],
             "Category": factor["category"],
             "Morale value": factor["value"],
             "Description": factor["description"],
-            "Duration (days)": factor["duration"],
+            "Duration (days)": _format_duration(factor["duration"]),
         }
         for factor in factors
     ]
 
-    sections.extend(
-        _table(
-            [
-                "Factor",
-                "Category",
-                "Morale value",
-                "Description",
-                "Duration (days)",
-            ],
-            rows,
-        )
+    sections = _table(
+        [
+            "Factor",
+            "Category",
+            "Morale value",
+            "Description",
+            "Duration (days)",
+        ],
+        rows,
     )
 
     _write_page(
@@ -95,118 +182,101 @@ def write_injuries_page(
     output: Path,
     injuries: list[dict[str, Any]],
 ) -> None:
-    sections = []
-    rows = []
+    rows = [
+        {
+            "Injury": injury["name"],
+            "Description": injury["description"],
+            "Status effects": "\n".join(
+                effect["description"] for effect in injury["effects"]
+            ),
+        }
+        for injury in injuries
+    ]
 
-    for injury in injuries:
-        effects = "\n".join(effect["name"] for effect in injury["effects"])
-
-        rows.append(
-            {
-                "Injury": injury["name"],
-                "Description": injury["description"],
-                "Status effects": effects,
-            }
-        )
-
-    sections.extend(
-        _table(
-            ["Injury", "Description", "Status effects"],
-            rows,
-        )
+    sections = _table(
+        ["Injury", "Description", "Status effects"],
+        rows,
     )
 
     _write_page(
         output,
         "Injuries",
-        "Character injuries, descriptions, and linked status effects.",
+        "Character injuries, descriptions, and the modifiers applied by "
+        "their linked status effects.",
         sections,
     )
 
 
-def _status_effect_headers(category: str) -> list[str]:
-    if category == "Alcohol":
-        return [
-            "Effect",
-            "Action",
-            "Value",
-            "Stacking",
-            "Duration",
-        ]
-
-    if category == "Animal Stress":
-        return [
-            "Effect",
-            "Stress factor",
-            "Stress value",
-            "Stacking",
-            "Duration",
-        ]
-
-    if category == "Death Chance":
-        return [
-            "Effect",
-            "Death chance",
-        ]
-
-    if category == "Food":
-        return [
-            "Effect",
-            "Action",
-            "Value",
-            "Food items",
-        ]
-
-    if category == "Happiness":
-        return [
-            "Effect",
-            "Action",
-            "Value",
-        ]
-
-    if category == "Hunger":
-        return [
-            "Effect",
-            "Action",
-            "Value",
-        ]
-
-    if category == "Injury":
-        return [
-            "Effect",
-            "Stat / damage type",
-            "Value",
-        ]
-
-    if category == "Morale":
-        return [
-            "Effect",
-            "Morale factor",
-            "Stacking",
-            "Duration",
-        ]
-
-    if category == "Sleep":
-        return [
-            "Effect",
-            "Action",
-            "Value",
-            "Duration",
-        ]
-
-    if category in ("Traits", "Winter"):
-        return [
-            "Effect",
-            "Action",
-            "Value",
-        ]
-
-    return [
+_STATUS_EFFECT_HEADERS = {
+    "Alcohol": [
         "Effect",
         "Action",
         "Value",
-        "Duration",
-    ]
+        "Stacking",
+        "Duration (seconds)",
+    ],
+    "AnimalStress": [
+        "Effect",
+        "Stress factor",
+        "Stress value",
+        "Stacking",
+        "Duration (seconds)",
+    ],
+    "DeathChance": [
+        "Effect",
+        "Death chance",
+    ],
+    "Food": [
+        "Effect",
+        "Action",
+        "Value",
+        "Food items",
+    ],
+    "Happiness": [
+        "Effect",
+        "Action",
+        "Value",
+    ],
+    "Hunger": [
+        "Effect",
+        "Action",
+        "Value",
+    ],
+    "Injury": [
+        "Effect",
+        "Stat / damage type",
+        "Value",
+    ],
+    "Morale": [
+        "Effect",
+        "Morale factor",
+        "Stacking",
+        "Duration (seconds)",
+    ],
+    "Sleep": [
+        "Effect",
+        "Action",
+        "Value",
+        "Duration (seconds)",
+    ],
+    "Traits": [
+        "Effect",
+        "Action",
+        "Value",
+    ],
+    "Winter": [
+        "Effect",
+        "Action",
+        "Value",
+    ],
+}
+
+
+def _status_effect_headers(category: str) -> list[str]:
+    return _STATUS_EFFECT_HEADERS.get(
+        category,
+        ["Effect", "Action", "Value", "Duration (seconds)"],
+    ).copy()
 
 
 def _status_effect_row(
@@ -214,8 +284,8 @@ def _status_effect_row(
     category: str,
     food_usage: dict[str, list[str]],
 ) -> dict[str, Any]:
-    value = effect["value"]
-    modifier = effect["modifier"]
+    value = effect["Value"]
+    modifier = effect["ModifierType"]
 
     if modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier":
         try:
@@ -225,20 +295,17 @@ def _status_effect_row(
     else:
         value = str(value)
 
-    if value == "":
-        value = effect["death_chance"]
-
     row = {
         "Effect": effect["name"],
-        "Action": effect["action"],
+        "Action": effect["ActionType"],
         "Value": value,
-        "Duration": effect["duration"],
-        "Stacking": effect["stacking"],
-        "Stress factor": effect["stress_factor"],
-        "Stress value": effect["stress_value"],
-        "Morale factor": effect["morale_factor"],
-        "Stat / damage type": effect["stat_type"] or effect["damage_type"],
-        "Death chance": effect["death_chance"],
+        "Duration (seconds)": _format_duration(effect["Duration"]),
+        "Stacking": effect["StackingMode"],
+        "Stress factor": effect["StressFactorName"],
+        "Stress value": effect["StressValue"],
+        "Morale factor": effect["MoraleFactor"],
+        "Stat / damage type": effect["StatType"] or effect["DamageTypeModified"],
+        "Death chance": effect["DeathChance"],
     }
 
     if category == "Food":
@@ -255,8 +322,7 @@ def write_status_effects_page(
     grouped: dict[str, list[dict[str, Any]]] = {}
 
     for effect in effects.values():
-        category = effect["category"]
-        grouped.setdefault(category, []).append(effect)
+        grouped.setdefault(effect["category"], []).append(effect)
 
     sections = []
 
@@ -266,13 +332,8 @@ def write_status_effects_page(
             key=lambda effect: effect["name"].casefold(),
         )
 
-        sections.extend(
-            [
-                f"## {category}",
-                "",
-            ]
-        )
-
+        heading = _format_category_heading(category)
+        sections.extend([f"## {heading}", ""])
         sections.extend(
             _table(
                 _status_effect_headers(category),
@@ -283,6 +344,7 @@ def write_status_effects_page(
     _write_page(
         output,
         "Status Effects",
-        "Character status effects grouped by category, with category-specific properties and food item relationships.",
+        "Character status effects grouped by category, with category-specific "
+        "properties and food item relationships.",
         sections,
     )

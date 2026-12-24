@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -228,15 +227,20 @@ def write_horses_page(
         )
     )
 
-    tier_rows = [
+    tier_rows = list(
         {
-            "Breed": tier.breed,
-            "Tier": tier.tier,
-            "Skill template": tier.skills,
-            "Starting equipment": tier.equipment,
-        }
-        for tier in tiers
-    ]
+            (
+                tier.tier,
+                tier.skills,
+                tier.equipment,
+            ): {
+                "Tier": tier.tier,
+                "Skill template": tier.skills,
+                "Starting equipment": tier.equipment,
+            }
+            for tier in tiers
+        }.values()
+    )
 
     sections.extend(
         [
@@ -248,7 +252,6 @@ def write_horses_page(
     sections.extend(
         _table(
             [
-                "Breed",
                 "Tier",
                 "Skill template",
                 "Starting equipment",
@@ -327,9 +330,6 @@ def write_horses_page(
             for reference in incompatible:
                 name = display_reference(reference)
 
-                if name.endswith(" Horse Trait"):
-                    name = name.removesuffix(" Horse Trait")
-
                 if name and name not in incompatible_names:
                     incompatible_names.append(name)
 
@@ -352,9 +352,6 @@ def write_horses_page(
     sections.extend(
         [
             "## Traits",
-            "",
-            "Trait effects include breed-stat modifiers, additional gameplay "
-            "modifiers, and linked permanent or temporary status effects.",
             "",
         ]
     )
@@ -382,7 +379,7 @@ def write_horses_page(
 
 
 def _skill_template_name(path: Path) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+    return path.stem
 
 
 def _skill_range(value: Any) -> str:
@@ -401,6 +398,8 @@ def _skill_range(value: Any) -> str:
 def write_animal_skills_page(
     output: Path,
     cache: AnimalCache,
+    icon_index: dict[str, Path],
+    icon_out: Path,
 ) -> int:
     rows = []
     template_count = 0
@@ -429,6 +428,18 @@ def write_animal_skills_page(
         animal = path.parent.name
         template = _skill_template_name(path)
 
+        animal_path = cache.animals_root / f"{animal}Template.json"
+        animal_properties = cache.properties(animal_path)
+        icon_html = _icon_cell(
+            animal_properties,
+            icon_index,
+            icon_out,
+            "../",
+            animal,
+        )
+
+        skills = []
+
         for entry in skill_levels:
             if not isinstance(entry, dict):
                 continue
@@ -439,26 +450,34 @@ def write_animal_skills_page(
                 continue
 
             skill = key.rsplit("::", 1)[-1]
-            rows.append(
-                {
-                    "Animal": animal,
-                    "Skill template": template,
-                    "Skill": skill,
-                    "Starting level range": _skill_range(entry.get("Value")),
-                    "Potential maximum": potential_by_skill.get(key, ""),
-                }
-            )
+            starting_range = _skill_range(entry.get("Value"))
+            potential = potential_by_skill.get(key, "")
+
+            details = [f"{skill}: {starting_range}"]
+
+            if potential != "":
+                details.append(f"max {potential}")
+
+            skills.append(" ".join(details))
+
+        rows.append(
+            {
+                "Icon": icon_html,
+                "Animal": animal,
+                "Skill template": template,
+                "Skills": "\n".join(skills),
+            }
+        )
 
     sections = []
 
     sections.extend(
         _table(
             [
+                "Icon",
                 "Animal",
                 "Skill template",
-                "Skill",
-                "Starting level range",
-                "Potential maximum",
+                "Skills",
             ],
             rows,
         )
@@ -475,7 +494,7 @@ def write_animal_skills_page(
 
 
 def _equipment_template_name(path: Path) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", path.stem)
+    return path.stem
 
 
 def _equipment_probability(value: Any) -> str:
@@ -516,33 +535,35 @@ def write_animal_equipment_page(
             continue
 
         template = _equipment_template_name(path)
-        horse_entries = [
-            entry
-            for entries in props.values()
-            if isinstance(entries, list)
-            for entry in entries
-            if isinstance(entry, dict)
-            and "ItemTemplate" in entry
-            and isinstance(entry.get("Probability"), (int, float))
-        ]
+        horse_items = []
 
-        if horse_entries:
-            template_count += 1
+        for entries in props.values():
+            if not isinstance(entries, list):
+                continue
 
-            for entry in horse_entries:
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+
+                if "ItemTemplate" not in entry or "Probability" not in entry:
+                    continue
+
                 item = display_reference(entry.get("ItemTemplate"))
 
                 if not item:
                     continue
 
-                horse_rows.append(
-                    {
-                        "Equipment template": template,
-                        "Item": item,
-                        "Probability": _equipment_probability(entry.get("Probability")),
-                    }
-                )
+                probability = _equipment_probability(entry.get("Probability"))
+                horse_items.append(f"{item}: {probability}")
 
+        if horse_items:
+            template_count += 1
+            horse_rows.append(
+                {
+                    "Equipment template": template,
+                    "Item (Probability)": "<br>".join(horse_items),
+                }
+            )
             continue
 
         inventory_items = props.get("InventoryItems")
@@ -582,8 +603,7 @@ def write_animal_equipment_page(
             _table(
                 [
                     "Equipment template",
-                    "Item",
-                    "Probability",
+                    "Item (Probability)",
                 ],
                 horse_rows,
             )

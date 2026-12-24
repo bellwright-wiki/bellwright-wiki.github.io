@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .cache import AnimalCache, display_reference, reference_name, text_value
 from .model import HorseBreed, HorseTier, HorseTrait, Livestock, QuestAnimal
-
-STATUS_TYPE_PATTERN = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def discover_livestock(cache: AnimalCache) -> list[Livestock]:
@@ -50,10 +47,7 @@ def discover_horse_breeds(cache: AnimalCache) -> list[HorseBreed]:
         )
 
         stats = (
-            {
-                STATUS_TYPE_PATTERN.sub(" ", key): value
-                for key, value in standard.items()
-            }
+            {key: value for key, value in standard.items()}
             if isinstance(standard, dict)
             else {}
         )
@@ -93,6 +87,13 @@ def discover_horse_tiers(cache: AnimalCache) -> list[HorseTier]:
     return result
 
 
+def _number_display(value: Any) -> str:
+    if isinstance(value, (int, float)):
+        return f"{value:g}"
+
+    return str(value)
+
+
 def _trait_effects(
     props: dict[str, Any],
     status_effects: dict[str, dict[str, Any]],
@@ -127,12 +128,36 @@ def _trait_effects(
 
     for key, label in (
         ("Heritability", "Heritability"),
-        ("StressGainMultiplier", "Stress gain"),
+        ("StressGainMultiplier", "Stress gain multiplier"),
+        ("MutationWeight", "Mutation weight"),
     ):
         value = props.get(key)
 
         if isinstance(value, (int, float)):
-            effects.append(f"{label}: {value:g}")
+            display = (
+                f"{value * 100:g}%" if key == "Heritability" else _number_display(value)
+            )
+            effects.append(f"{label}: {display}")
+
+    mutation_multiplier = props.get("MutationChanceMultiplier")
+
+    if isinstance(mutation_multiplier, (int, float)):
+        effects.append(f"Mutation chance multiplier: {mutation_multiplier:g}×")
+
+    tier_line = text_value(props.get("TierLine"))
+
+    if tier_line:
+        effects.append(f"Trait line: {tier_line}")
+
+    tier = props.get("Tier")
+
+    if isinstance(tier, (int, float)):
+        effects.append(f"Trait tier: {_number_display(tier)}")
+
+    name_word = text_value(props.get("NameWord"))
+
+    if name_word:
+        effects.append(f"Naming word: {name_word}")
 
     raw_status_effects = props.get("StatusEffects")
 
@@ -153,16 +178,18 @@ def _trait_effects(
             modifier = str(status.get("ModifierType", "")).rsplit("::", 1)[-1]
             value = status.get("Value")
 
-            action = STATUS_TYPE_PATTERN.sub(" ", action)
-            modifier = STATUS_TYPE_PATTERN.sub(" ", modifier)
-
             details = []
 
             if action:
                 details.append(action)
 
             if isinstance(value, (int, float)):
-                details.append(f"{value:+.0%}")
+                if modifier == "AccumulativeMultiplier":
+                    details.append(f"{value * 100:+g}%")
+                else:
+                    details.append(f"{value:+g}")
+            elif value not in ("", None):
+                details.append(str(value))
 
             if modifier:
                 details.append(modifier)
