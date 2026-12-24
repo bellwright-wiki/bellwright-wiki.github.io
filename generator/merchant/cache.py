@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ..cache import discover_json, load_json, resolve_case_insensitive
+from ..cache import discover_json, load_json
 from ..item.cache import game_path, reference_name
 
 NPC_ROOT = Path("Bellwright") / "Content" / "Mist" / "Characters" / "NPC"
@@ -11,19 +11,42 @@ CONTENT_ROOT = Path("Bellwright") / "Content"
 
 
 class MerchantCache:
-    """Provide targeted, shared-cache access to merchant-related assets."""
+    """Provide indexed and shared-cache access to merchant-related assets."""
 
     def __init__(self, assets_root: Path) -> None:
         self.assets_root = assets_root
         self.npc_root = assets_root / NPC_ROOT
+
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._properties: dict[Path, dict[str, Any]] = {}
         self._table_rows: dict[Path, dict[str, Any]] = {}
-        self._referenced_assets: dict[str, Path | None] = {}
+
+        self._paths_by_exact: dict[str, Path] = {}
+        self._paths_by_casefold: dict[str, Path | None] = {}
+
+        npc_paths = []
+
+        for path in discover_json(assets_root):
+            exact_key = path.as_posix()
+            folded_key = exact_key.casefold()
+
+            self._paths_by_exact[exact_key] = path
+
+            if folded_key in self._paths_by_casefold:
+                self._paths_by_casefold[folded_key] = None
+            else:
+                self._paths_by_casefold[folded_key] = path
+
+            try:
+                path.relative_to(self.npc_root)
+            except ValueError:
+                continue
+
+            npc_paths.append(path)
 
         self._npc_paths = tuple(
             sorted(
-                discover_json(self.npc_root),
+                npc_paths,
                 key=lambda path: path.as_posix().casefold(),
             )
         )
@@ -65,21 +88,21 @@ class MerchantCache:
         )
 
     def referenced_asset(self, value: Any) -> Path | None:
-        """Resolve a /Game reference without indexing the complete asset tree."""
+        """Resolve a /Game reference using the discovered asset index."""
         object_path = game_path(value)
 
         if not object_path.startswith("/Game/"):
             return None
 
         relative = object_path.removeprefix("/Game/").split(".", 1)[0]
+        expected = (self.assets_root / CONTENT_ROOT / f"{relative}.json").as_posix()
 
-        if relative not in self._referenced_assets:
-            self._referenced_assets[relative] = resolve_case_insensitive(
-                self.assets_root / CONTENT_ROOT,
-                Path(relative + ".json"),
-            )
+        exact_path = self._paths_by_exact.get(expected)
 
-        return self._referenced_assets[relative]
+        if exact_path is not None:
+            return exact_path
+
+        return self._paths_by_casefold.get(expected.casefold())
 
     def table_rows(self, path: Path) -> dict[str, Any]:
         """Return cached rows from a merchant offer data table."""
