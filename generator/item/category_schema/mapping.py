@@ -17,7 +17,7 @@ CATEGORY_SCHEMA_OVERRIDES = {
     "Seeds": "minimal",
 }
 
-_SCHEMA_PACKAGE = "generator.item.schema"
+_SCHEMA_PACKAGE = "generator.item.category_schema"
 _SCHEMA_EXCLUDED = frozenset({"common", "default", "mapping"})
 _DEFAULT_SCHEMA = f"{_SCHEMA_PACKAGE}.default"
 

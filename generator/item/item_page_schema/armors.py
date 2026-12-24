@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from .schema.common import (
+from ..category_schema.common import (
     FieldExtractor,
     asset_reference_name,
     enum_value,

@@ -5,10 +5,11 @@ from collections import defaultdict
 from pathlib import Path
 
 from .. import icon
-from . import category, item_page_schema, markdown, scanner
+from . import category, markdown, scanner
 from .cache import AssetCache
-from .schema.common import FieldExtractor
-from .schema.mapping import schema_module
+from .category_schema.common import FieldExtractor
+from .category_schema.mapping import schema_module
+from .item_page_schema import armors
 
 TITLE = "Items"
 
@@ -212,7 +213,7 @@ def _write_item_pages(
 
     for node_key, items in by_category.items():
         node = nodes[node_key]
-        module = item_page_schema.schema_module(index, node)
+        module = armors.schema_module(index, node)
 
         for item in sorted(
             items,
