@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
+
+from ..cache import load_json
 
 DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 NPC_ROOT = DATA_ROOT / "Npcs"
@@ -30,19 +31,16 @@ class CharacterCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                values: list[dict[str, Any]] = []
+            raw = load_json(path)
+
+            if isinstance(raw, list):
+                values = [item for item in raw if isinstance(item, dict)]
+            elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
+                values = [item for item in raw["Objects"] if isinstance(item, dict)]
+            elif isinstance(raw, dict):
+                values = [raw]
             else:
-                if isinstance(raw, list):
-                    values = [item for item in raw if isinstance(item, dict)]
-                elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
-                    values = [item for item in raw["Objects"] if isinstance(item, dict)]
-                elif isinstance(raw, dict):
-                    values = [raw]
-                else:
-                    values = []
+                values = []
 
             self._objects[path] = values
 

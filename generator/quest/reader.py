@@ -1,19 +1,13 @@
 """Read exported Unreal JSON objects."""
 
-import json
 from pathlib import Path
+
+from ..cache import load_json
 
 
 def read_objects(path: Path) -> list[dict]:
     """Read and normalize objects from an exported JSON file."""
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (
-        OSError,
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-    ):
-        return []
+    value = load_json(path)
 
     if isinstance(value, list):
         return [item for item in value if isinstance(item, dict)]

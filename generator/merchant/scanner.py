@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..item.cache import game_path, string_value
+from ..cache import game_path, string_value
 from .cache import MerchantCache
 
 CAMEL_CASE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -204,7 +204,7 @@ def discover_merchants(
             profession_path = cache.referenced_asset(profession_reference)
 
             if profession_path is None:
-                reference_name = (
+                reference = (
                     game_path(profession_reference)
                     or string_value(profession_reference)
                     or repr(profession_reference)
@@ -213,7 +213,7 @@ def discover_merchants(
                 if unresolved_professions is not None:
                     unresolved_professions.append(
                         f"{template_path.relative_to(cache.npc_root).as_posix()}"
-                        f" -> {reference_name}"
+                        f" -> {reference}"
                     )
 
                 continue

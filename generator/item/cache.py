@@ -1,10 +1,16 @@
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+
+from ..cache import (
+    game_path,
+    load_json,
+    reference_name,
+    string_value,
+)
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
 
@@ -14,13 +20,16 @@ JSON_EXTENSIONS = {".json"}
 
 def discover_json(assets_root: Path) -> Iterator[Path]:
     """Recursively yield JSON files under the specified asset directory."""
+    if not assets_root.is_dir():
+        return
+
     for path in assets_root.rglob("*"):
         if path.is_file() and path.suffix.lower() in JSON_EXTENSIONS:
             yield path
 
 
 class AssetCache:
-    """Discover JSON assets within a configurable root and cache parsed data."""
+    """Discover item assets and cache item-specific lookups."""
 
     def __init__(
         self,
@@ -44,17 +53,14 @@ class AssetCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                objects: list[dict[str, Any]] = []
+            raw = load_json(path)
+
+            if isinstance(raw, list):
+                objects = [value for value in raw if isinstance(value, dict)]
+            elif isinstance(raw, dict):
+                objects = [raw]
             else:
-                if isinstance(raw, list):
-                    objects = [value for value in raw if isinstance(value, dict)]
-                elif isinstance(raw, dict):
-                    objects = [raw]
-                else:
-                    objects = []
+                objects = []
 
             self._objects[path] = objects
 

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
+
+from ..cache import load_json
 
 DATA_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data"
 ANIMALS_ROOT = DATA_ROOT / "Characters" / "Animals" / "Templates"
@@ -13,7 +14,7 @@ HUSBANDRY_ROOT = DATA_ROOT / "Trading" / "ProductionFacilities" / "Husbandry"
 
 
 class AnimalCache:
-    """Discover and parse animal-related JSON exports once per generator run."""
+    """Discover and parse animal-related JSON exports."""
 
     def __init__(self, assets_root: Path) -> None:
         self.animals_root = assets_root / ANIMALS_ROOT
@@ -29,19 +30,16 @@ class AnimalCache:
 
     def objects(self, path: Path) -> list[dict[str, Any]]:
         if path not in self._objects:
-            try:
-                raw = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                values: list[dict[str, Any]] = []
+            raw = load_json(path)
+
+            if isinstance(raw, list):
+                values = [item for item in raw if isinstance(item, dict)]
+            elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
+                values = [item for item in raw["Objects"] if isinstance(item, dict)]
+            elif isinstance(raw, dict):
+                values = [raw]
             else:
-                if isinstance(raw, list):
-                    values = [item for item in raw if isinstance(item, dict)]
-                elif isinstance(raw, dict) and isinstance(raw.get("Objects"), list):
-                    values = [item for item in raw["Objects"] if isinstance(item, dict)]
-                elif isinstance(raw, dict):
-                    values = [raw]
-                else:
-                    values = []
+                values = []
 
             self._objects[path] = values
 
@@ -208,7 +206,6 @@ def text_value(value: Any) -> str:
             "ObjectPath",
         ):
             nested = value.get(key)
-
             if isinstance(nested, str) and nested.strip():
                 return nested.strip()
 
