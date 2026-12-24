@@ -102,6 +102,71 @@ def write_page(
     )
 
 
+def _render_crafting_recipes(recipes: list[dict]) -> list[str]:
+    lines = [
+        "## Crafting Recipe",
+        "",
+    ]
+
+    multiple_recipes = len(recipes) > 1
+
+    for index, recipe in enumerate(recipes, start=1):
+        if multiple_recipes:
+            lines.extend(
+                [
+                    f"### Recipe {index}",
+                    "",
+                ]
+            )
+
+        ingredients = recipe.get("ingredients", [])
+
+        if ingredients:
+            lines.extend(
+                [
+                    "**Ingredients**",
+                    "",
+                    *render_table(
+                        [
+                            {
+                                "Ingredient": ingredient.get("name", ""),
+                                "Quantity": ingredient.get("quantity", ""),
+                            }
+                            for ingredient in ingredients
+                        ],
+                        ["Ingredient", "Quantity"],
+                    ),
+                    "",
+                ]
+            )
+
+        details = {
+            "Output": recipe.get("output"),
+            "Crafting Time": recipe.get("crafting_time"),
+            "Required Skill": recipe.get("skill"),
+            "Category": recipe.get("category"),
+        }
+
+        details = {
+            key: value for key, value in details.items() if value not in (None, "")
+        }
+
+        if details:
+            lines.extend(
+                [
+                    "**Recipe Details**",
+                    "",
+                    *render_table(
+                        [details],
+                        list(details),
+                    ),
+                    "",
+                ]
+            )
+
+    return lines
+
+
 def render_item_page(
     title: str,
     *,
@@ -113,6 +178,13 @@ def render_item_page(
         f"{title} in Bellwright: stats, properties, crafting details, "
         f"and other item information. Category: {parent}."
     )
+
+    recipe_data = next(
+        (row.get("Value") for row in rows if row.get("Property") == "Crafting Recipe"),
+        None,
+    )
+
+    property_rows = [row for row in rows if row.get("Property") != "Crafting Recipe"]
 
     lines = [
         *page_front_matter(title, description),
@@ -130,10 +202,13 @@ def render_item_page(
             "",
             "## Properties",
             "",
-            *render_table(rows, ["Property", "Value"]),
+            *render_table(property_rows, ["Property", "Value"]),
             "",
         ]
     )
+
+    if isinstance(recipe_data, list) and recipe_data:
+        lines.extend(_render_crafting_recipes(recipe_data))
 
     return "\n".join(lines)
 
