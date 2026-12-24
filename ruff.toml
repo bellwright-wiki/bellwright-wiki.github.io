@@ -2,12 +2,8 @@ line-length = 88
 
 [lint]
 select = [
-    "E",
-    "F",
-    "W",
-    "I",
+    "E", # pycodestyle errors
+    "F", # Pyflakes
+    "W", # pycodestyle warnings
+    "I", # isort
 ]
-
-[format]
-quote-style = "double"
-indent-style = "space"

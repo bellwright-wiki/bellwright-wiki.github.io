@@ -334,7 +334,7 @@ def _write_tree(
         padding = "  " * indent
 
         if child.quest is not None:
-            lines.append(f"{padding}- [{child.name}]({prefix}{key})")
+            lines.append(f"{padding}- [{child.name}]({prefix}{key}.md)")
             continue
 
         lines.append(f"{padding}- {child.name}")
@@ -365,7 +365,7 @@ def write_category(
     _write_tree(
         index_lines,
         tree,
-        f"{category_slug}/",
+        prefix=f"{category_slug}/",
     )
 
     _write_page(

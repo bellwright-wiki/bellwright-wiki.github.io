@@ -6,5 +6,9 @@
             "source.fixAll.ruff": "explicit",
             "source.organizeImports.ruff": "explicit"
         }
-    }
+    },
+    "ruff.configurationPreference": "filesystemFirst",
+    "markdown.styles": [
+        "docs/assets/custom.css"
+    ]
 }

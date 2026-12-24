@@ -70,7 +70,7 @@ def _icon_cell(
 
     copied = icon.copy_icon(source, icon_out)
 
-    return f'<img src="{prefix}assets/icons/{copied.name}" alt="{alt}" width="40">'
+    return f"![{alt}]({prefix}assets/icons/{copied.name})"
 
 
 def write_livestock_page(

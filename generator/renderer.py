@@ -35,7 +35,7 @@ def _render_group(group: dict) -> list[str]:
     ]
 
     lines.extend(
-        f"- [{page['title']}]({page['slug']})"
+        f"- [{page['title']}]({page['slug']}.md)"
         for page in sorted(
             group["pages"],
             key=lambda page: page["title"].lower(),

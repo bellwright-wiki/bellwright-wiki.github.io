@@ -88,7 +88,7 @@ def _icon_cell(
         copied = icon.copy_icon(source, icon_out)
         copied_icons[source] = copied
 
-    return f'<img src="../assets/icons/{copied.name}" alt="{alt}" width="40">'
+    return f"![{alt}](../assets/icons/{copied.name})"
 
 
 def write_traits_page(
