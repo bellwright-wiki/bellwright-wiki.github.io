@@ -208,14 +208,14 @@ _STATUS_EFFECT_HEADERS = {
         "Stacking",
         "Duration (seconds)",
     ],
-    "Animal Stress": [
+    "AnimalStress": [
         "Effect",
         "Stress factor",
         "Stress value",
         "Stacking",
         "Duration (seconds)",
     ],
-    "Death Chance": [
+    "DeathChance": [
         "Effect",
         "Death chance",
     ],
