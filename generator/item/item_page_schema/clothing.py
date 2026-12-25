@@ -11,6 +11,4 @@ FIELDS: dict[str, FieldExtractor] = {
         "ArmorSlot",
         transform=enum_value,
     ),
-    "Hides Upper Clothing": field("bHideUpperClothing"),
-    "Hides Lower Clothing": field("bHideLowerClothing"),
 }
