@@ -145,6 +145,9 @@ def crafting_recipes(value, context):
         if not isinstance(recipe, dict):
             continue
 
+        if recipe.get("bIsSystemRecipe") is True:
+            continue
+
         inputs = recipe.get("Inputs")
         ingredients = []
 
