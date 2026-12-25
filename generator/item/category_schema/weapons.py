@@ -13,7 +13,6 @@ FIELDS: dict[str, FieldExtractor] = {
     "Tier": tier,
     "Damage Type": field("DamageType", transform=asset_reference_name),
     "Damage": field("Damage"),
-    "Durability Damage": field("DurabilityDamage"),
     "Skill Requirements": field(
         "SkillRequirements",
         transform=required_skill_value,
