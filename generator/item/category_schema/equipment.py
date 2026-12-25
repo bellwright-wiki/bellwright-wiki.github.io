@@ -1,6 +1,7 @@
 from ..schema_common import (
     FieldExtractor,
     context_field,
+    enum_value,
     field,
     tier,
 )
@@ -8,6 +9,10 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Description": field("Description"),
     "Tier": tier,
+    "Equipment Slot": field(
+        "ArmorSlot",
+        transform=enum_value,
+    ),
+    "Capacity": field("Capacity"),
 }
