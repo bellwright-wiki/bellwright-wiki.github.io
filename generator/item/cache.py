@@ -30,7 +30,7 @@ class AssetCache:
         self.categories_root = self.items_root / "Categories"
 
         self.discovery_root = (
-            discovery_root if discovery_root is not None else self.items_root
+            discovery_root if discovery_root is not None else assets_root / CONTENT_ROOT
         )
         self.paths = tuple(
             sorted(
@@ -83,9 +83,9 @@ class AssetCache:
 
     def game_object(self, object_path: str) -> Path | None:
         if object_path not in self._game_objects:
-            if not object_path.startswith("/Game/"):
-                result = None
-            else:
+            result: Path | None = None
+
+            if object_path.startswith("/Game/"):
                 relative = object_path.removeprefix("/Game/").split(".", 1)[0]
                 expected = (
                     self.assets_root / CONTENT_ROOT / f"{relative}.json"
