@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           token: ${{ secrets.BW_ASSETS_ACCESS }}
@@ -30,7 +30,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26"
+          node-version: "24"
 
       - name: Install Ruff
         run: python -m pip install ruff==0.17.8
@@ -42,20 +42,29 @@ jobs:
         run: python -m generator
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Build Jekyll with Pages action
         uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
           destination: ./_site
-          verbose: true
 
       - name: Fix site ownership
         run: sudo chown -R "$(id -u):$(id -g)" ./_site
 
+      - name: Minify JavaScript and CSS
+        run: |
+          npx --yes esbuild@0.28.2 docs/assets/custom.js \
+            --minify \
+            --outfile=_site/assets/custom.js
+
+          npx --yes esbuild@0.28.2 docs/assets/custom.css \
+            --minify \
+            --outfile=_site/assets/custom.css
+
       - name: Index site with Pagefind
-        run: npx -y pagefind@1.5.2 --site ./_site
+        run: npx -y pagefind@1.6.0 --site ./_site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
