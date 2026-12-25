@@ -15,9 +15,9 @@ FIELDS: dict[str, FieldExtractor] = {
         "NutritionDurationHours",
         transform=nonzero_value,
     ),
-    "Health": field("HealthBonus"),
+    "Health Bonus": field("HealthBonus"),
     "Health Regen": field("HealthRegen"),
-    "Stamina": field("StaminaBonus"),
+    "Stamina Bonus": field("StaminaBonus"),
     "Stamina Regen": field("StaminaRegen"),
-    "Food Effects": food_effects("ActiveFoodStatusEffects"),
+    "Food Status Effects": food_effects("ActiveFoodStatusEffects"),
 }

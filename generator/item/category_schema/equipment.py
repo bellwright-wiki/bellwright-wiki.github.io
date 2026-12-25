@@ -10,6 +10,6 @@ FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
     "Tier": tier("Tier"),
-    "Equipment Slot": field("ArmorSlot", transform=enum_value),
+    "Armor Slot": field("ArmorSlot", transform=enum_value),
     "Capacity": field("Capacity"),
 }
