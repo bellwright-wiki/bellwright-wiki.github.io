@@ -106,6 +106,8 @@ FIELDS: dict[str, FieldExtractor] = {
     "Durability": field("MaxDurability"),
     "Expected Price": field("ExpectedPrice"),
     "Acquisition Hint": field("AcquisitionHint"),
+    "Tree Growth Time": field("TreeGrowthTime", transform=nonzero_value),
+    "Wood Drop Item": field("WoodDropItem", transform=asset_reference_name),
     "Crafting Experience": field(
         "ExperienceRewardCrafting",
         transform=nonzero_value,
