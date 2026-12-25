@@ -1,4 +1,4 @@
-from .common import (
+from ..schema_common import (
     FieldExtractor,
     context_field,
     field,
@@ -9,7 +9,7 @@ from .common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
+    "Tier": tier("Tier"),
     "Max Durability": field("MaxDurability"),
     "Movement Speed Reduction": field("MovementSpeedReduction"),
     "Movement Acceleration Reduction": field("MovementAccelerationReduction"),

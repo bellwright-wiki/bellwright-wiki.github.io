@@ -1,5 +1,6 @@
 """Quest documentation generator orchestration."""
 
+import logging
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -10,6 +11,7 @@ from .model import Quest, QuestNode
 from .scanner import discover_quests
 
 TITLE = "Quests"
+logger = logging.getLogger(__name__)
 
 
 def _slugify(value: str) -> str:
@@ -68,9 +70,9 @@ def generate(
     quests_by_category = discover_quests(assets)
     _resolve_required_quests(quests_by_category)
 
-    print(
-        "INFO: Quests indexed: "
-        f"{sum(len(quests) for quests in quests_by_category.values())}"
+    logger.info(
+        "Quests indexed: %s",
+        sum(len(quests) for quests in quests_by_category.values()),
     )
 
     quest_docs = docs / "quests"
@@ -95,7 +97,7 @@ def generate(
             tree,
         )
 
-        print(f"INFO: Generated quests/{slug}.md ({len(quests)} quests)")
+        logger.info("Generated quests/%s.md (%s quests)", slug, len(quests))
 
         pages.append(
             {

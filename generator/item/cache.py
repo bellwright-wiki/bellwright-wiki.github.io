@@ -12,12 +12,13 @@ from ..json import (
 )
 
 ITEMS_ROOT = Path("Bellwright") / "Content" / "Mist" / "Data" / "Items"
+CONTENT_ROOT = Path("Bellwright") / "Content"
 
 IGNORED_ITEM_FOLDERS = frozenset({"BrokenItems"})
 
 
 class AssetCache:
-    """Discover item assets and cache item-specific lookups."""
+    """Discover item assets and lazily resolve referenced game assets."""
 
     def __init__(
         self,
@@ -25,13 +26,19 @@ class AssetCache:
         discovery_root: Path | None = None,
     ):
         self.assets_root = assets_root
+        self.content_root = assets_root / CONTENT_ROOT
         self.items_root = assets_root / ITEMS_ROOT
         self.categories_root = self.items_root / "Categories"
 
         self.discovery_root = (
             discovery_root if discovery_root is not None else self.items_root
         )
-        self.paths = tuple(discover_json(self.discovery_root))
+        self.paths = tuple(
+            sorted(
+                discover_json(self.discovery_root),
+                key=lambda path: path.as_posix().casefold(),
+            )
+        )
 
         self._objects: dict[Path, list[dict[str, Any]]] = {}
         self._cdos: dict[Path, dict[str, Any]] = {}
@@ -61,16 +68,53 @@ class AssetCache:
 
         return self._properties[path]
 
+    def _resolve_case_insensitive(self, expected: Path) -> Path | None:
+        """Resolve a path by walking its components without indexing Content."""
+        try:
+            relative = expected.relative_to(self.content_root)
+        except ValueError:
+            return None
+
+        if not relative.parts or any(part in {".", ".."} for part in relative.parts):
+            return None
+
+        current = self.content_root
+
+        for index, part in enumerate(relative.parts):
+            if not current.is_dir():
+                return None
+
+            try:
+                matches = [
+                    entry
+                    for entry in current.iterdir()
+                    if entry.name.casefold() == part.casefold()
+                ]
+            except OSError:
+                return None
+
+            if len(matches) != 1:
+                return None
+
+            current = matches[0]
+
+            if index < len(relative.parts) - 1 and not current.is_dir():
+                return None
+
+        return current if current.is_file() else None
+
     def game_object(self, object_path: str) -> Path | None:
         if object_path not in self._game_objects:
-            if not object_path.startswith("/Game/"):
-                result = None
-            else:
+            result: Path | None = None
+
+            if object_path.startswith("/Game/"):
                 relative = object_path.removeprefix("/Game/").split(".", 1)[0]
-                path = (
-                    self.assets_root / "Bellwright" / "Content" / (relative + ".json")
-                )
-                result = path if path.exists() else None
+                expected = self.content_root / f"{relative}.json"
+
+                if expected.is_file():
+                    result = expected
+                else:
+                    result = self._resolve_case_insensitive(expected)
 
             self._game_objects[object_path] = result
 
