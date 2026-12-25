@@ -12,9 +12,9 @@ FIELDS: dict[str, FieldExtractor] = {
     "Tier": tier("Tier"),
     "Armor Slot": field(
         "ArmorSlot",
-        transform=lambda value: value.rsplit("::", 1)[-1]
-        if isinstance(value, str)
-        else "",
+        transform=lambda value: (
+            value.rsplit("::", 1)[-1] if isinstance(value, str) else ""
+        ),
     ),
     "Armor": field("Armor"),
     "Movement Speed Reduction": field("MovementSpeedReduction"),
