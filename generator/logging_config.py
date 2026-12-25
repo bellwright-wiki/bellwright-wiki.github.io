@@ -20,7 +20,7 @@ class LevelColorFormatter(logging.Formatter):
     """Colorize only the log level name."""
 
     def __init__(self, use_colors: bool) -> None:
-        super().__init__("%(levelname)s: %(message)s")
+        super().__init__("%(levelname)s: [%(name)s] %(message)s")
         self.use_colors = use_colors
 
     def format(self, record: logging.LogRecord) -> str:
