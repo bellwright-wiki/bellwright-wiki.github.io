@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .cache import game_path
+from .cache import game_path, reference_name, string_value
 from .schema_common import (
     FieldExtractor,
     asset_reference_name,
@@ -93,6 +93,62 @@ def _kept_on_death(properties, context):
     )
 
 
+def _butchering_loot(properties, context):
+    """Format the possible item yields from a carcass."""
+
+    loot = properties.get("Loot")
+    outputs = loot.get("Outputs") if isinstance(loot, dict) else None
+
+    if not isinstance(outputs, list):
+        return ""
+
+    asset_cache = context.get("asset_cache")
+    results = []
+
+    for output in outputs:
+        if not isinstance(output, dict):
+            continue
+
+        reference = output.get("ItemClass")
+        object_path = game_path(reference)
+
+        if not object_path:
+            continue
+
+        item_name = ""
+
+        if asset_cache is not None:
+            item_path = asset_cache.game_object(object_path)
+
+            if item_path is not None:
+                item_name = string_value(asset_cache.properties(item_path).get("Name"))
+
+        if not item_name:
+            item_name = reference_name(reference)
+
+        if not item_name:
+            continue
+
+        minimum = output.get("LowerBoundMinQuantity")
+        maximum = output.get("UpperBoundMaxQuantity")
+
+        if minimum is None or maximum is None:
+            continue
+
+        try:
+            quantity = f"{float(minimum):g}–{float(maximum):g}"
+        except (TypeError, ValueError):
+            continue
+
+        results.append(f"{item_name}: {quantity}")
+
+    return "\n".join(results)
+
+
+def _spoilage_enabled(properties, _context):
+    return "Yes" if properties.get("bEnableSpoilage") is True else ""
+
+
 FIELDS: dict[str, FieldExtractor] = {
     "Name": field("Name"),
     "Description": field("Description"),
@@ -156,4 +212,12 @@ FIELDS: dict[str, FieldExtractor] = {
     "Tradeable": field("bTradeable"),
     "Spawn Item": field("bIsSpawns"),
     "Kept on Death": _kept_on_death,
+    "Butchering Time": field("ButcheringTime", transform=nonzero_value),
+    "Butchering Skill": field("OverrideRequiredSkill", transform=enum_value),
+    "Butchering Skill Level": field("RequiredSkillLevel", transform=nonzero_value),
+    "Butchering Loot": _butchering_loot,
+    "Minimum Weight": field("MinWeight", transform=nonzero_value),
+    "Maximum Weight": field("MaxWeight", transform=nonzero_value),
+    "Spoilage Enabled": _spoilage_enabled,
+    "Spoils Into": field("DamagedItem", transform=asset_reference_name),
 }
