@@ -1,3 +1,4 @@
+
 // table sorting
 
 document.querySelectorAll("table").forEach((table) => {
@@ -53,6 +54,14 @@ document.querySelector(".logo")?.addEventListener("click", (event) => {
     void logo.offsetWidth;
     logo.classList.add("ringing");
 });
+
+// Google Analytics events
+
+function trackAnalyticsEvent(name, parameters) {
+    if (typeof window.gtag === "function") {
+        window.gtag("event", name, parameters);
+    }
+}
 
 // Pagefind search
 
@@ -114,7 +123,13 @@ if (markdownBody) {
             search.results.slice(0, 20).map((result) => result.data())
         );
 
+        if (request !== searchRequest) return;
+
         searchResults.replaceChildren();
+
+        trackAnalyticsEvent("search", {
+            search_term: query,
+        });
 
         if (!results.length) {
             searchResults.textContent = "No results found.";
@@ -134,6 +149,27 @@ if (markdownBody) {
             heading.append(link);
             article.append(heading, excerpt);
             searchResults.append(article);
+        });
+    });
+
+    // Track navigation to other internal wiki pages, including search results.
+    markdownBody.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const link = event.target.closest("a[href]");
+
+        if (!link || link.hasAttribute("download")) return;
+
+        const destination = new URL(link.href, window.location.href);
+
+        if (destination.origin !== window.location.origin) return;
+        if (destination.pathname === window.location.pathname) return;
+
+        trackAnalyticsEvent("select_content", {
+            content_type: "wiki_entity",
+            content_id: destination.pathname,
+            link_text: link.textContent.trim(),
+            link_url: destination.href,
         });
     });
 }
