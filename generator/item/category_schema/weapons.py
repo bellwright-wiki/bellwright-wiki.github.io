@@ -10,12 +10,9 @@ FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
     "Tier": tier,
-    "Rarity": field(
-        "Rarity",
-        transform=asset_reference_name,
-    ),
     "Damage Type": field("DamageType", transform=asset_reference_name),
     "Damage": field("Damage"),
-    "Speed": field("WeaponSpeed"),
-    "Length": field("WeaponLength"),
+    "Durability Damage": field("DurabilityDamage"),
+    "Weapon Speed": field("WeaponSpeed"),
+    "Weapon Length": field("WeaponLength"),
 }
