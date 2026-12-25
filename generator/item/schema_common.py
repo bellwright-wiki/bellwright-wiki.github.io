@@ -449,51 +449,8 @@ def kept_on_death(properties, context):
     )
 
 
-def _loot_contents(properties, context):
-    """Format possible item yields from a loot container."""
-    from .cache import game_path
-
-    loot = properties.get("Loot")
-    outputs = loot.get("Outputs") if isinstance(loot, dict) else None
-
-    if not isinstance(outputs, list):
-        return ""
-
-    results = []
-
-    for output in outputs:
-        if not isinstance(output, dict):
-            continue
-
-        reference = output.get("ItemClass")
-        if not game_path(reference):
-            continue
-
-        name = _recipe_item_name(reference, context)
-
-        minimum = output.get("LowerBoundMinQuantity")
-        maximum = output.get("UpperBoundMaxQuantity")
-
-        if minimum is None or maximum is None:
-            continue
-
-        try:
-            quantity = f"{float(minimum):g}–{float(maximum):g}"
-        except (TypeError, ValueError):
-            continue
-
-        results.append(f"{name}: {quantity}")
-
-    return "\n".join(results)
-
-
 def loot_contents(properties, context):
-    """Shared field extractor for item loot contents."""
-    return _loot_contents(properties, context)
-
-
-def butchering_loot(properties, context):
-    """Format possible butchering yields with links to generated item pages."""
+    """Format possible item yields from an item's Loot.Outputs."""
     from .cache import game_path
 
     loot = properties.get("Loot")
@@ -509,7 +466,6 @@ def butchering_loot(properties, context):
             continue
 
         reference = output.get("ItemClass")
-
         if not game_path(reference):
             continue
 
