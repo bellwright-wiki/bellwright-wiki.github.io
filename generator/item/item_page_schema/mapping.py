@@ -5,7 +5,7 @@ from typing import Any
 
 _SCHEMA_PACKAGE = "generator.item.item_page_schema"
 
-_SCHEMA_PRIORITY = ("ammo", "armors", "weapons", "equipment")
+_SCHEMA_PRIORITY = ("ammo", "clothing", "armors", "weapons", "equipment")
 
 
 def _normalize(value: str) -> str:
@@ -22,7 +22,6 @@ def _schema_name(index: Any, category_node: Any) -> str:
 
     for key in reversed(getattr(category_node, "group_ancestors", ())):
         group = nodes.get(key)
-
         if group is None:
             continue
 
@@ -37,7 +36,6 @@ def _schema_name(index: Any, category_node: Any) -> str:
 
     for schema_name in _SCHEMA_PRIORITY:
         normalized_schema = _normalize(schema_name)
-
         if any(normalized_schema in name for name in normalized_names):
             return schema_name
 
@@ -46,5 +44,4 @@ def _schema_name(index: Any, category_node: Any) -> str:
 
 def schema_module(index: Any, category_node: Any):
     name = _schema_name(index, category_node)
-
     return import_module(f"{_SCHEMA_PACKAGE}.{name}")
