@@ -9,12 +9,14 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
-    "Healing Value": healing_status_effect_field("HealingValue"),
-    "Healing Duration": healing_status_effect_field("Duration"),
-    "Healing Interval": healing_status_effect_field("Interval"),
-    "Healing Cancelled by Damage": healing_status_effect_field("bIsCancelledByDamage"),
+    "Tier": tier("Tier"),
+    "Healing Value": healing_status_effect_field("StatusEffects", "HealingValue"),
+    "Healing Duration": healing_status_effect_field("StatusEffects", "Duration"),
+    "Healing Interval": healing_status_effect_field("StatusEffects", "Interval"),
+    "Healing Cancelled by Damage": healing_status_effect_field(
+        "StatusEffects", "bIsCancelledByDamage"
+    ),
     "Damage Cancellation Threshold": healing_status_effect_field(
-        "CancelDamageThreshold"
+        "StatusEffects", "CancelDamageThreshold"
     ),
 }

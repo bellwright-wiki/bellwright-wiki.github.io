@@ -10,7 +10,7 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
+    "Tier": tier("Tier"),
     "Nutrition Duration (hours)": field(
         "NutritionDurationHours",
         transform=nonzero_value,
@@ -19,5 +19,5 @@ FIELDS: dict[str, FieldExtractor] = {
     "Health Regen": field("HealthRegen"),
     "Stamina": field("StaminaBonus"),
     "Stamina Regen": field("StaminaRegen"),
-    "Food Effects": food_effects,
+    "Food Effects": food_effects("ActiveFoodStatusEffects"),
 }

@@ -1,7 +1,6 @@
 from ..schema_common import (
     FieldExtractor,
     context_field,
-    enum_value,
     field,
     required_skill_value,
     tier,
@@ -10,10 +9,12 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
+    "Tier": tier("Tier"),
     "Armor Slot": field(
         "ArmorSlot",
-        transform=enum_value,
+        transform=lambda value: value.rsplit("::", 1)[-1]
+        if isinstance(value, str)
+        else "",
     ),
     "Armor": field("Armor"),
     "Movement Speed Reduction": field("MovementSpeedReduction"),

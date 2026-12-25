@@ -10,15 +10,9 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
-    "Category": field(
-        "Category",
-        transform=asset_reference_name,
-    ),
+    "Tier": tier("Tier"),
+    "Category": field("Category", transform=asset_reference_name),
     "Damage Type": field("DamageType", transform=asset_reference_name),
     "Damage": field("Damage"),
-    "Projectile Damage": nested_field(
-        "ProjectileDamage",
-        "Damage",
-    ),
+    "Projectile Damage": nested_field("ProjectileDamage", "Damage"),
 }

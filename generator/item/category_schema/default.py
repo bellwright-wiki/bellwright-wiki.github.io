@@ -8,7 +8,7 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
+    "Tier": tier("Tier"),
     "Description": field("Description"),
     "Acquisition Hint": field("AcquisitionHint"),
 }

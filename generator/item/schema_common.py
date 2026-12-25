@@ -33,12 +33,8 @@ def extract_value(properties, key):
     return None
 
 
-def nested_value(
-    properties: dict[str, Any],
-    keys: tuple[str, ...],
-    fallback: Any = "",
-) -> Any:
-    value: Any = properties
+def nested_value(properties, keys, fallback=""):
+    value = properties
 
     for key in keys:
         if not isinstance(value, dict):
@@ -53,11 +49,7 @@ def asset_reference_name(value):
         value = next(
             (
                 value.get(key)
-                for key in (
-                    "ObjectPath",
-                    "AssetPathName",
-                    "ObjectName",
-                )
+                for key in ("ObjectPath", "AssetPathName", "ObjectName")
                 if value.get(key)
             ),
             None,
@@ -102,25 +94,68 @@ def nonzero_value(value):
     return value
 
 
-def inventory_size(properties, _context):
-    volume = properties.get("Volume")
+def field(key, fallback="", transform=None):
+    def extract(properties, _context):
+        value = (
+            transform(properties.get(key))
+            if transform
+            else extract_value(properties, key)
+        )
+        return fallback if value is None else value
 
-    if not isinstance(volume, dict):
+    return extract
+
+
+def nested_field(*keys, fallback=""):
+    return lambda properties, _context: nested_value(
+        properties,
+        keys,
+        fallback,
+    )
+
+
+def context_field(key):
+    return lambda _properties, context: context.get(key, "")
+
+
+def tier(key):
+    def extract(properties, context):
+        value = properties.get(key)
+
+        if value is not None:
+            return value
+
+        for part in str(context.get("path", "")).replace("\\", "/").split("/"):
+            if part.startswith("Tier") and part[4:].isdigit():
+                return int(part[4:])
+
         return ""
 
-    width = volume.get("X")
-    height = volume.get("Y")
-
-    if width is None or height is None:
-        return ""
-
-    return f"{width} × {height}"
+    return extract
 
 
-def healing_status_effects(properties, context):
+def inventory_size(key):
+    def extract(properties, _context):
+        volume = properties.get(key)
+
+        if not isinstance(volume, dict):
+            return ""
+
+        width = volume.get("X")
+        height = volume.get("Y")
+
+        if width is None or height is None:
+            return ""
+
+        return f"{width} × {height}"
+
+    return extract
+
+
+def healing_status_effects(properties, reference_key, context):
     from .cache import game_path
 
-    references = properties.get("StatusEffects")
+    references = properties.get(reference_key)
     asset_cache = context.get("asset_cache")
 
     if not isinstance(references, list) or asset_cache is None:
@@ -141,9 +176,13 @@ def healing_status_effects(properties, context):
             yield effect_properties
 
 
-def healing_status_effect_field(key: str) -> FieldExtractor:
+def healing_status_effect_field(reference_key, key):
     def extract(properties, context):
-        for effect in healing_status_effects(properties, context):
+        for effect in healing_status_effects(
+            properties,
+            reference_key,
+            context,
+        ):
             value = effect.get(key)
 
             if value is not None and value != "":
@@ -154,15 +193,13 @@ def healing_status_effect_field(key: str) -> FieldExtractor:
     return extract
 
 
-def knowledge_status_effect_field(
-    key: str,
-    transform=None,
-) -> FieldExtractor:
-    """Extract a property from the status effect granted by a knowledge book."""
+def knowledge_status_effect_field(reference_key, key, transform=None):
+    """Extract a property from a referenced knowledge-book status effect."""
+
     from .cache import game_path
 
     def extract(properties, context):
-        reference = properties.get("KnowledgeItemStatusEffect")
+        reference = properties.get(reference_key)
         asset_cache = context.get("asset_cache")
         object_path = game_path(reference)
 
@@ -183,53 +220,57 @@ def knowledge_status_effect_field(
     return extract
 
 
-def food_effects(properties, context):
-    """Format effects referenced by an item's ActiveFoodStatusEffects."""
+def food_effects(key):
+    """Format effects referenced by an item's food-status-effect property."""
+
     from .cache import game_path
 
-    references = properties.get("ActiveFoodStatusEffects")
-    asset_cache = context.get("asset_cache")
+    def extract(properties, context):
+        references = properties.get(key)
+        asset_cache = context.get("asset_cache")
 
-    if not isinstance(references, list) or asset_cache is None:
-        return ""
+        if not isinstance(references, list) or asset_cache is None:
+            return ""
 
-    results = []
+        results = []
 
-    for reference in references:
-        object_path = game_path(reference)
-        if not object_path:
-            continue
+        for reference in references:
+            object_path = game_path(reference)
+            if not object_path:
+                continue
 
-        effect_path = asset_cache.game_object(object_path)
-        if effect_path is None:
-            continue
+            effect_path = asset_cache.game_object(object_path)
+            if effect_path is None:
+                continue
 
-        effect = asset_cache.properties(effect_path)
-        action = effect.get("ActionType", "")
-        modifier = effect.get("ModifierType", "")
-        value = effect.get("Value")
+            effect = asset_cache.properties(effect_path)
+            action = effect.get("ActionType", "")
+            modifier = effect.get("ModifierType", "")
+            value = effect.get("Value")
 
-        if not action or value is None:
-            continue
+            if not action or value is None:
+                continue
 
-        action = action.rsplit("::", 1)[-1]
-        action = re.sub(r"Modifier$", "", action)
-        action = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", action)
+            action = action.rsplit("::", 1)[-1]
+            action = re.sub(r"Modifier$", "", action)
+            action = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", action)
 
-        if (
-            isinstance(modifier, str)
-            and modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier"
-        ):
-            try:
-                display_value = f"{float(value) * 100:+g}%"
-            except (TypeError, ValueError):
+            if (
+                isinstance(modifier, str)
+                and modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier"
+            ):
+                try:
+                    display_value = f"{float(value) * 100:+g}%"
+                except (TypeError, ValueError):
+                    display_value = str(value)
+            else:
                 display_value = str(value)
-        else:
-            display_value = str(value)
 
-        results.append(f"{action}: {display_value}")
+            results.append(f"{action}: {display_value}")
 
-    return "\n".join(results)
+        return "\n".join(results)
+
+    return extract
 
 
 def _recipe_item_name(reference, context):
@@ -357,138 +398,115 @@ def crafting_recipes(value, context):
     return recipes or None
 
 
-def crafting_recipe_field(properties, context):
-    return crafting_recipes(properties.get("InstancedRecipes"), context)
+def crafting_recipe_field(key):
+    def extract(properties, context):
+        return crafting_recipes(properties.get(key), context)
+
+    return extract
 
 
-def field(key, fallback="", transform=None):
-    def get(properties, context):
-        value = (
-            transform(properties.get(key))
-            if transform
-            else extract_value(properties, key)
+def tool_types(key):
+    def extract(properties, _context):
+        tool_properties = properties.get(key)
+        types = (
+            tool_properties.get("Types") if isinstance(tool_properties, dict) else None
         )
 
-        return fallback if value is None else value
+        if not isinstance(types, list):
+            return ""
 
-    return get
+        results = []
 
+        for entry in types:
+            if not isinstance(entry, dict):
+                continue
 
-def nested_field(
-    *keys: str,
-    fallback: str = "",
-) -> FieldExtractor:
-    return lambda properties, _context: nested_value(
-        properties,
-        keys,
-        fallback,
-    )
+            tool_type = enum_value(entry.get("ToolType"))
+            if not tool_type or tool_type == "LAST":
+                continue
 
+            label = tool_type.replace("_", " ")
+            tool_tier = entry.get("Tier")
 
-def context_field(key):
-    return lambda properties, context: context.get(key, "")
+            if tool_tier is not None:
+                label = f"{label} (Tier {tool_tier})"
 
+            results.append(label)
 
-def tier(properties, context):
-    value = properties.get("Tier")
+        return ", ".join(results)
 
-    if value is not None:
-        return value
-
-    for part in str(context.get("path", "")).replace("\\", "/").split("/"):
-        if part.startswith("Tier") and part[4:].isdigit():
-            return int(part[4:])
-
-    return ""
+    return extract
 
 
-def tool_types(properties, _context):
-    tool_properties = properties.get("ToolProperties")
-    types = tool_properties.get("Types") if isinstance(tool_properties, dict) else None
-
-    if not isinstance(types, list):
-        return ""
-
-    results = []
-
-    for entry in types:
-        if not isinstance(entry, dict):
-            continue
-
-        tool_type = enum_value(entry.get("ToolType"))
-        if not tool_type or tool_type == "LAST":
-            continue
-
-        label = tool_type.replace("_", " ")
-        tool_tier = entry.get("Tier")
-
-        if tool_tier is not None:
-            label = f"{label} (Tier {tool_tier})"
-
-        results.append(label)
-
-    return ", ".join(results)
-
-
-def kept_on_death(properties, context):
+def kept_on_death(key):
     from .cache import game_path
 
-    category_path = game_path(properties.get("Category"))
-    asset_cache = context.get("asset_cache")
+    def extract(properties, context):
+        category_path = game_path(properties.get(key))
+        asset_cache = context.get("asset_cache")
 
-    if not category_path or asset_cache is None:
-        return ""
+        if not category_path or asset_cache is None:
+            return ""
 
-    category_asset_path = asset_cache.game_object(category_path)
-    if category_asset_path is None:
-        return ""
+        category_asset_path = asset_cache.game_object(category_path)
+        if category_asset_path is None:
+            return ""
 
-    return asset_cache.properties(category_asset_path).get(
-        "bPlayerKeepsOnDeath",
-        "",
-    )
+        return asset_cache.properties(category_asset_path).get(
+            "bPlayerKeepsOnDeath",
+            "",
+        )
+
+    return extract
 
 
-def loot_contents(properties, context):
-    """Format possible item yields from an item's Loot.Outputs."""
+def loot_contents(key):
+    """Format possible item yields from an item's loot property."""
+
     from .cache import game_path
 
-    loot = properties.get("Loot")
-    outputs = loot.get("Outputs") if isinstance(loot, dict) else None
+    def extract(properties, context):
+        loot = properties.get(key)
+        outputs = loot.get("Outputs") if isinstance(loot, dict) else None
 
-    if not isinstance(outputs, list):
-        return ""
+        if not isinstance(outputs, list):
+            return ""
 
-    results = []
+        results = []
 
-    for output in outputs:
-        if not isinstance(output, dict):
-            continue
+        for output in outputs:
+            if not isinstance(output, dict):
+                continue
 
-        reference = output.get("ItemClass")
-        if not game_path(reference):
-            continue
+            reference = output.get("ItemClass")
+            if not game_path(reference):
+                continue
 
-        name = _recipe_item_name(reference, context)
+            name = _recipe_item_name(reference, context)
 
-        minimum = output.get("LowerBoundMinQuantity")
-        maximum = output.get("UpperBoundMaxQuantity")
+            minimum = output.get("LowerBoundMinQuantity")
+            maximum = output.get("UpperBoundMaxQuantity")
 
-        if minimum is None or maximum is None:
-            continue
+            if minimum is None or maximum is None:
+                continue
 
-        try:
-            quantity = f"{float(minimum):g}–{float(maximum):g}"
-        except (TypeError, ValueError):
-            continue
+            try:
+                quantity = f"{float(minimum):g}–{float(maximum):g}"
+            except (TypeError, ValueError):
+                continue
 
-        results.append(f"{name}: {quantity}")
+            results.append(f"{name}: {quantity}")
 
-    return "\n".join(results)
+        return "\n".join(results)
+
+    return extract
 
 
-def spoilage_enabled(properties, _context):
-    return "Yes" if properties.get("bEnableSpoilage") is True else ""
+def spoilage_enabled(key):
+    def extract(properties, _context):
+        return "Yes" if properties.get(key) is True else ""
+
+    return extract
 
 
 def extract_fields(
@@ -499,6 +517,7 @@ def extract_fields(
     include_empty: bool = True,
 ) -> dict[str, Any]:
     """Evaluate a schema consistently for category and item pages."""
+
     values = {
         name: extractor(properties, context) for name, extractor in fields.items()
     }

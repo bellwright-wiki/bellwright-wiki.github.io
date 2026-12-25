@@ -9,10 +9,7 @@ from ..schema_common import (
 FIELDS: dict[str, FieldExtractor] = {
     "Icon": context_field("icon"),
     "Name": field("Name"),
-    "Tier": tier,
-    "Equipment Slot": field(
-        "ArmorSlot",
-        transform=enum_value,
-    ),
+    "Tier": tier("Tier"),
+    "Equipment Slot": field("ArmorSlot", transform=enum_value),
     "Capacity": field("Capacity"),
 }
