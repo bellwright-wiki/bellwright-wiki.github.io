@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .cache import game_path
 from .schema_common import (
     FieldExtractor,
     asset_reference_name,
@@ -46,6 +47,24 @@ def tool_types(properties, _context):
         values.append(label)
 
     return ", ".join(values)
+
+
+def _kept_on_death(properties, context):
+    category_path = game_path(properties.get("Category"))
+    asset_cache = context.get("asset_cache")
+
+    if not category_path or asset_cache is None:
+        return ""
+
+    category_asset_path = asset_cache.game_object(category_path)
+
+    if category_asset_path is None:
+        return ""
+
+    return asset_cache.properties(category_asset_path).get(
+        "bPlayerKeepsOnDeath",
+        "",
+    )
 
 
 FIELDS: dict[str, FieldExtractor] = {
@@ -103,4 +122,7 @@ FIELDS: dict[str, FieldExtractor] = {
     "Movement Acceleration Reduction": field("MovementAccelerationReduction"),
     "Skill Requirements": field("SkillRequirements", transform=required_skill_value),
     "Tool Types": tool_types,
+    "Tradeable": field("bTradeable"),
+    "Spawn Item": field("bIsSpawns"),
+    "Kept on Death": _kept_on_death,
 }

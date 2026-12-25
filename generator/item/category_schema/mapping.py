@@ -5,18 +5,6 @@ from importlib.util import find_spec
 from pkgutil import iter_modules
 from typing import Any
 
-CATEGORY_SCHEMA_OVERRIDES = {
-    "Decorations": "minimal",
-    "Equipment": "minimal",
-    "KnowledgeBooks": "minimal",
-    "Medicine": "minimal",
-    "Liquids": "minimal",
-    "Other": "minimal",
-    "Resources": "minimal",
-    "QuestItem": "minimal",
-    "Seeds": "minimal",
-}
-
 _SCHEMA_PACKAGE = "generator.item.category_schema"
 _SCHEMA_EXCLUDED = frozenset({"common", "default", "mapping"})
 _DEFAULT_SCHEMA = f"{_SCHEMA_PACKAGE}.default"
@@ -150,17 +138,6 @@ def schema_module(
         index,
         category_node,
     )
-
-    if module_name is None:
-        class_name = str(
-            getattr(
-                category_node,
-                "class_name",
-                "",
-            )
-            or ""
-        )
-        module_name = CATEGORY_SCHEMA_OVERRIDES.get(class_name)
 
     if module_name:
         module_path = f"{_SCHEMA_PACKAGE}.{module_name}"
