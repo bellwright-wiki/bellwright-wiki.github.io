@@ -49,7 +49,6 @@ jobs:
         with:
           source: ./docs
           destination: ./_site
-          verbose: true
 
       - name: Fix site ownership
         run: sudo chown -R "$(id -u):$(id -g)" ./_site
