@@ -30,7 +30,9 @@ def add_page_navigation(docs: Path) -> None:
     back_to_top = "[↑ Back to Top](#top)"
 
     for output in docs.rglob("*.md"):
-        lines = output.read_text(encoding="utf-8").splitlines()
+        original = output.read_text(encoding="utf-8")
+        lines = original.splitlines()
+
         heading_index = next(
             (
                 index
@@ -70,7 +72,6 @@ def add_page_navigation(docs: Path) -> None:
             )
 
         updated = "\n".join(lines).rstrip() + "\n"
-        original = output.read_text(encoding="utf-8")
 
         if updated != original:
             output.write_text(updated, encoding="utf-8")
