@@ -62,9 +62,13 @@ def _markdown_text(value: str) -> str:
     )
 
 
-def _render_breadcrumbs(output: Path, docs: Path, lines: list[str]) -> str:
-    """Render breadcrumbs using standard Markdown links and text."""
-    title = _front_matter_value(lines, "title") or output.stem
+def _render_breadcrumbs(
+    output: Path,
+    docs: Path,
+    title: str | None,
+    page_titles: dict[Path, str | None],
+) -> str:
+    """Render breadcrumbs using cached page titles and standard Markdown."""
     path_parts = output.relative_to(docs).parts
 
     home = os.path.relpath(docs / "index.md", output.parent).replace(
@@ -74,12 +78,12 @@ def _render_breadcrumbs(output: Path, docs: Path, lines: list[str]) -> str:
     breadcrumbs = [f"[Home]({home})"]
 
     for index, segment in enumerate(path_parts[:-1], start=1):
-        ancestor = docs.joinpath(*path_parts[:index]).with_suffix(".md")
+        ancestor = docs.joinpath(*path_parts[:index])
+        ancestor = ancestor.with_name(f"{ancestor.name}.md")
         label = segment.replace("-", " ").capitalize()
 
-        if ancestor.is_file():
-            ancestor_lines = ancestor.read_text(encoding="utf-8").splitlines()
-            ancestor_title = _front_matter_value(ancestor_lines, "title") or label
+        if ancestor in page_titles:
+            ancestor_title = page_titles[ancestor] or label
             href = os.path.relpath(ancestor, output.parent).replace(
                 os.sep,
                 "/",
@@ -88,7 +92,7 @@ def _render_breadcrumbs(output: Path, docs: Path, lines: list[str]) -> str:
         else:
             breadcrumbs.append(_markdown_text(label))
 
-    breadcrumbs.append(_markdown_text(title))
+    breadcrumbs.append(_markdown_text(title or output.stem))
 
     return " › ".join(breadcrumbs)
 
@@ -96,15 +100,29 @@ def _render_breadcrumbs(output: Path, docs: Path, lines: list[str]) -> str:
 def add_page_navigation(docs: Path) -> None:
     """Generate Markdown breadcrumbs, a stable top anchor, and Back to Top links."""
     back_to_top = "[↑ Back to Top](#top)"
+    pages = sorted(
+        docs.rglob("*.md"),
+        key=lambda output: (
+            len(output.relative_to(docs).parts),
+            output.relative_to(docs).as_posix(),
+        ),
+    )
+    page_titles: dict[Path, str | None] = {}
 
-    for output in docs.rglob("*.md"):
+    for output in pages:
         original = output.read_text(encoding="utf-8")
         lines = original.splitlines()
+        title = _front_matter_value(lines, "title")
+        page_titles[output] = title
 
         if BREADCRUMB_MARKER in lines:
             marker_index = lines.index(BREADCRUMB_MARKER)
-            breadcrumbs = _render_breadcrumbs(output, docs, lines)
-            lines[marker_index] = breadcrumbs
+            lines[marker_index] = _render_breadcrumbs(
+                output,
+                docs,
+                title,
+                page_titles,
+            )
 
         heading_index = next(
             (
