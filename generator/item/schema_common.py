@@ -493,8 +493,8 @@ def loot_contents(properties, context):
 
 
 def butchering_loot(properties, context):
-    """Format the possible item yields from a carcass."""
-    from .cache import game_path, reference_name, string_value
+    """Format possible butchering yields with links to generated item pages."""
+    from .cache import game_path
 
     loot = properties.get("Loot")
     outputs = loot.get("Outputs") if isinstance(loot, dict) else None
@@ -502,7 +502,6 @@ def butchering_loot(properties, context):
     if not isinstance(outputs, list):
         return ""
 
-    asset_cache = context.get("asset_cache")
     results = []
 
     for output in outputs:
@@ -510,24 +509,11 @@ def butchering_loot(properties, context):
             continue
 
         reference = output.get("ItemClass")
-        object_path = game_path(reference)
 
-        if not object_path:
+        if not game_path(reference):
             continue
 
-        item_name = ""
-
-        if asset_cache is not None:
-            item_path = asset_cache.game_object(object_path)
-
-            if item_path is not None:
-                item_name = string_value(asset_cache.properties(item_path).get("Name"))
-
-        if not item_name:
-            item_name = reference_name(reference)
-
-        if not item_name:
-            continue
+        name = _recipe_item_name(reference, context)
 
         minimum = output.get("LowerBoundMinQuantity")
         maximum = output.get("UpperBoundMaxQuantity")
@@ -540,7 +526,7 @@ def butchering_loot(properties, context):
         except (TypeError, ValueError):
             continue
 
-        results.append(f"{item_name}: {quantity}")
+        results.append(f"{name}: {quantity}")
 
     return "\n".join(results)
 
