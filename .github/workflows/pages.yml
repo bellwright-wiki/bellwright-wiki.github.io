@@ -1,3 +1,4 @@
+
 name: Build and Deploy Pages
 
 on:
@@ -50,6 +51,16 @@ jobs:
           source: ./docs
           destination: ./_site
           verbose: true
+
+      - name: Minify JavaScript and CSS
+        run: |
+          npx --yes esbuild docs/assets/custom.js \
+            --minify \
+            --outfile=_site/assets/custom.js
+
+          npx --yes esbuild docs/assets/custom.css \
+            --minify \
+            --outfile=_site/assets/custom.css
 
       - name: Fix site ownership
         run: sudo chown -R "$(id -u):$(id -g)" ./_site
