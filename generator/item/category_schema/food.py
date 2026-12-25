@@ -1,8 +1,8 @@
 from ..schema_common import (
     FieldExtractor,
-    _food_effects,
     context_field,
     field,
+    food_effects,
     nonzero_value,
     tier,
 )
@@ -19,5 +19,5 @@ FIELDS: dict[str, FieldExtractor] = {
     "Health Regen": field("HealthRegen"),
     "Stamina": field("StaminaBonus"),
     "Stamina Regen": field("StaminaRegen"),
-    "Food Effects": _food_effects,
+    "Food Effects": food_effects,
 }

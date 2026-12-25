@@ -9,7 +9,7 @@ from . import category, markdown, scanner
 from .cache import AssetCache
 from .category_schema.mapping import schema_module as category_schema_module
 from .item_page_schema import FIELDS as ITEM_PAGE_FIELDS
-from .schema_common import FieldExtractor
+from .schema_common import FieldExtractor, extract_fields
 
 TITLE = "Items"
 
@@ -49,10 +49,7 @@ def _rows(
                 f"![{item.stem}]({icon_prefix}assets/icons/{destination.name})"
             )
 
-        row = {
-            name: extractor(item.properties, context)
-            for name, extractor in fields.items()
-        }
+        row = extract_fields(item.properties, context, fields)
 
         if item_links and "Name" in row:
             target = item_links.get(item.path)
@@ -250,11 +247,16 @@ def _write_item_pages(
                     f"![{item.name}]({icon_prefix}assets/icons/{destination.name})"
                 )
 
-            rows = []
-            for label, extractor in ITEM_PAGE_FIELDS.items():
-                value = extractor(item.properties, context)
-                if value not in (None, ""):
-                    rows.append({"Property": label, "Value": value})
+            values = extract_fields(
+                item.properties,
+                context,
+                ITEM_PAGE_FIELDS,
+                include_empty=False,
+            )
+
+            rows = [
+                {"Property": label, "Value": value} for label, value in values.items()
+            ]
 
             markdown.write_item_page(
                 output,
@@ -301,7 +303,7 @@ def _write_category_pages(
         parent = ancestors[-1].title if ancestors else None
         relative_depth = len(output.relative_to(docs).parts) - 1
 
-        module = category_schema_module(index, node, items[0].template)
+        module = category_schema_module(index, node)
 
         item_links = {
             item.path: _relative_link(output, item_outputs[item.path]) + ".md"
@@ -330,7 +332,8 @@ def _write_category_pages(
         schema = module.__name__.rsplit(".", 1)[-1]
 
         print(
-            f"INFO: Generated {relative} ({len(items)} items; category schema: {schema})"
+            f"INFO: Generated {relative} "
+            f"({len(items)} items; category schema: {schema})"
         )
 
         pages.append(
