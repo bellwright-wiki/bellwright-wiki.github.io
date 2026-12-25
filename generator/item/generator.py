@@ -267,9 +267,6 @@ def _write_item_pages(
                 icon=context["icon"],
             )
 
-            relative = output.relative_to(docs).as_posix()
-            print(f"INFO: Generated {relative}")
-
 
 def _write_category_pages(
     index: category.CategoryIndex,
