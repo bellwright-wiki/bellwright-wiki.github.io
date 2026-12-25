@@ -102,6 +102,63 @@ def nonzero_value(value):
     return value
 
 
+def inventory_size(properties, _context):
+    volume = properties.get("Volume")
+
+    if not isinstance(volume, dict):
+        return ""
+
+    width = volume.get("X")
+    height = volume.get("Y")
+
+    if width is None or height is None:
+        return ""
+
+    return f"{width} × {height}"
+
+
+def healing_status_effects(
+    properties: dict[str, Any],
+    context: dict[str, Any],
+):
+    from .cache import game_path
+
+    references = properties.get("StatusEffects")
+    asset_cache = context.get("asset_cache")
+
+    if not isinstance(references, list) or asset_cache is None:
+        return
+
+    for reference in references:
+        object_path = game_path(reference)
+
+        if not object_path:
+            continue
+
+        effect_path = asset_cache.game_object(object_path)
+
+        if effect_path is None:
+            continue
+
+        effect_properties = asset_cache.properties(effect_path)
+
+        if "HealingValue" in effect_properties:
+            yield effect_properties
+
+
+def healing_status_effect_field(key: str) -> FieldExtractor:
+    def extract(properties, context):
+        for effect in healing_status_effects(properties, context):
+            value = effect.get(key)
+
+            if value is not None and value != "":
+                return value
+
+        return ""
+
+    return extract
+
+
 def _recipe_item_name(reference, context):
     from .cache import game_path, reference_name, string_value
 

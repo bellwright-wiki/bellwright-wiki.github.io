@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+from ..schema_common import (
+    FieldExtractor,
+    asset_reference_name,
+    crafting_recipe_field,
+    enum_value,
+    field,
+    healing_status_effect_field,
+    inventory_size,
+    nested_field,
+    nonzero_value,
+    required_skill_value,
+    tier,
+)
+
+
+def tool_types(properties, _context):
+    tool_properties = properties.get("ToolProperties")
+
+    if not isinstance(tool_properties, dict):
+        return ""
+
+    types = tool_properties.get("Types")
+
+    if not isinstance(types, list):
+        return ""
+
+    values = []
+
+    for entry in types:
+        if not isinstance(entry, dict):
+            continue
+
+        tool_type = enum_value(entry.get("ToolType"))
+
+        if not tool_type or tool_type == "LAST":
+            continue
+
+        label = tool_type.replace("_", " ")
+        tool_tier = entry.get("Tier")
+
+        if tool_tier is not None:
+            label = f"{label} (Tier {tool_tier})"
+
+        values.append(label)
+
+    return ", ".join(values)
+
+
+FIELDS: dict[str, FieldExtractor] = {
+    "Name": field("Name"),
+    "Description": field("Description"),
+    "Rarity": field("Rarity", transform=asset_reference_name),
+    "Tier": tier,
+    "Maximum Stack": field("MaxStackSize"),
+    "Inventory Size": inventory_size,
+    "Durability": field("MaxDurability"),
+    "Expected Price": field("ExpectedPrice"),
+    "Acquisition Hint": field("AcquisitionHint"),
+    "Crafting Experience": field(
+        "ExperienceRewardCrafting",
+        transform=nonzero_value,
+    ),
+    "Crafting Recipe": crafting_recipe_field,
+    "Food Ingredient": field("bCanBeFoodIgredient"),
+    "Slot": field("ArmorSlot", transform=enum_value),
+    "Armor Type": field("ArmorType", transform=enum_value),
+    "Armor": field("Armor"),
+    "Capacity": field("Capacity"),
+    "Human-Drivable": field("bIsDriveableByHuman"),
+    "Healing Value": healing_status_effect_field("HealingValue"),
+    "Healing Duration": healing_status_effect_field("Duration"),
+    "Healing Interval": healing_status_effect_field("Interval"),
+    "Healing Cancelled by Damage": healing_status_effect_field("bIsCancelledByDamage"),
+    "Damage Cancellation Threshold": healing_status_effect_field(
+        "CancelDamageThreshold"
+    ),
+    "Animated Usage": field("AnimatedUsage"),
+    "Damage Type": field("DamageType", transform=asset_reference_name),
+    "Damage": field("Damage"),
+    "Projectile Damage": nested_field("ProjectileDamage", "Damage"),
+    "Draw Weight (lbs)": field("DrawWeightLbs", transform=nonzero_value),
+    "Projectile Speed": field("ProjectileSpeed", transform=nonzero_value),
+    "Speed Reduction": field("SpeedReduction", transform=nonzero_value),
+    "Ammunition": field("AmmunitionCategory", transform=asset_reference_name),
+    "Weapon Type": field("WeaponType", transform=asset_reference_name),
+    "Carry Type": field("CarryType", transform=asset_reference_name),
+    "Repair Value": field("RepairValue"),
+    "Durability Damage": field("DurabilityDamage"),
+    "Thrust Damage": field("ThrustDamage"),
+    "Thrust Damage Type": field("ThrustDamageType", transform=asset_reference_name),
+    "Weapon Speed": field("WeaponSpeed"),
+    "Impact": field("Impact"),
+    "Stability": field("Stability"),
+    "Weapon Length": field("WeaponLength"),
+    "Hand Requirement": field("HandRequirement", transform=enum_value),
+    "Hand Requirement While Mounting": field(
+        "HandRequirementWhileMounting",
+        transform=enum_value,
+    ),
+    "Movement Speed Reduction": field("MovementSpeedReduction"),
+    "Movement Acceleration Reduction": field("MovementAccelerationReduction"),
+    "Skill Requirements": field("SkillRequirements", transform=required_skill_value),
+    "Tool Types": tool_types,
+}
