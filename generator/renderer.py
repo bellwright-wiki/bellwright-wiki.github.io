@@ -1,9 +1,13 @@
 import json
+import os
+import re
 from pathlib import Path
+
+BREADCRUMB_MARKER = "<!-- BREADCRUMBS -->"
 
 
 def page_front_matter(title: str, description: str | None = None) -> list[str]:
-    """Return standard page frontmatter and breadcrumb markup."""
+    """Return standard page frontmatter and a breadcrumb generation marker."""
     lines = [
         "---",
         "layout: default",
@@ -17,7 +21,7 @@ def page_front_matter(title: str, description: str | None = None) -> list[str]:
         [
             "---",
             "",
-            "{% include breadcrumbs.html %}",
+            BREADCRUMB_MARKER,
             "",
         ]
     )
@@ -25,13 +29,82 @@ def page_front_matter(title: str, description: str | None = None) -> list[str]:
     return lines
 
 
+def _front_matter_value(lines: list[str], key: str) -> str | None:
+    """Read a scalar value from generated YAML frontmatter."""
+    if not lines or lines[0].strip() != "---":
+        return None
+
+    prefix = f"{key}:"
+
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+
+        if line.startswith(prefix):
+            value = line[len(prefix) :].strip()
+
+            try:
+                parsed = json.loads(value)
+            except json.JSONDecodeError:
+                parsed = value.strip("'\"")
+
+            return str(parsed) if parsed else None
+
+    return None
+
+
+def _markdown_text(value: str) -> str:
+    """Escape Markdown syntax in breadcrumb labels."""
+    return re.sub(
+        r"([\\`*_{}\[\]()#+.!|>~-])",
+        r"\\\1",
+        value,
+    )
+
+
+def _render_breadcrumbs(output: Path, docs: Path, lines: list[str]) -> str:
+    """Render breadcrumbs using standard Markdown links and text."""
+    title = _front_matter_value(lines, "title") or output.stem
+    path_parts = output.relative_to(docs).parts
+
+    home = os.path.relpath(docs / "index.md", output.parent).replace(
+        os.sep,
+        "/",
+    )
+    breadcrumbs = [f"[Home]({home})"]
+
+    for index, segment in enumerate(path_parts[:-1], start=1):
+        ancestor = docs.joinpath(*path_parts[:index]).with_suffix(".md")
+        label = segment.replace("-", " ").capitalize()
+
+        if ancestor.is_file():
+            ancestor_lines = ancestor.read_text(encoding="utf-8").splitlines()
+            ancestor_title = _front_matter_value(ancestor_lines, "title") or label
+            href = os.path.relpath(ancestor, output.parent).replace(
+                os.sep,
+                "/",
+            )
+            breadcrumbs.append(f"[{_markdown_text(ancestor_title)}]({href})")
+        else:
+            breadcrumbs.append(_markdown_text(label))
+
+    breadcrumbs.append(_markdown_text(title))
+
+    return " › ".join(breadcrumbs)
+
+
 def add_page_navigation(docs: Path) -> None:
-    """Add a stable top anchor and Back to Top link to every Markdown page."""
+    """Generate Markdown breadcrumbs, a stable top anchor, and Back to Top links."""
     back_to_top = "[↑ Back to Top](#top)"
 
     for output in docs.rglob("*.md"):
         original = output.read_text(encoding="utf-8")
         lines = original.splitlines()
+
+        if BREADCRUMB_MARKER in lines:
+            marker_index = lines.index(BREADCRUMB_MARKER)
+            breadcrumbs = _render_breadcrumbs(output, docs, lines)
+            lines[marker_index] = breadcrumbs
 
         heading_index = next(
             (
@@ -42,34 +115,32 @@ def add_page_navigation(docs: Path) -> None:
             None,
         )
 
-        if heading_index is None:
-            continue
+        if heading_index is not None:
+            attribute_index = heading_index + 1
 
-        attribute_index = heading_index + 1
+            if attribute_index < len(lines) and lines[attribute_index].startswith("{:"):
+                attributes = lines[attribute_index]
 
-        if attribute_index < len(lines) and lines[attribute_index].startswith("{:"):
-            attributes = lines[attribute_index]
+                if "#top" not in attributes:
+                    lines[attribute_index] = attributes.replace(
+                        "{:",
+                        "{: #top",
+                        1,
+                    )
+            else:
+                lines.insert(attribute_index, "{: #top}")
 
-            if "#top" not in attributes:
-                lines[attribute_index] = attributes.replace(
-                    "{:",
-                    "{: #top",
-                    1,
+            if back_to_top not in lines:
+                while lines and not lines[-1].strip():
+                    lines.pop()
+
+                lines.extend(
+                    [
+                        "",
+                        back_to_top,
+                        "",
+                    ]
                 )
-        else:
-            lines.insert(attribute_index, "{: #top}")
-
-        if back_to_top not in lines:
-            while lines and not lines[-1].strip():
-                lines.pop()
-
-            lines.extend(
-                [
-                    "",
-                    back_to_top,
-                    "",
-                ]
-            )
 
         updated = "\n".join(lines).rstrip() + "\n"
 
