@@ -14,7 +14,6 @@ from .schema_common import (
     nested_field,
     nonzero_value,
     required_skill_value,
-    spoilage_enabled,
     tier,
     tool_types,
 )
@@ -45,11 +44,11 @@ FIELDS: dict[str, FieldExtractor] = {
     "Nutrition Duration (hours)": field(
         "NutritionDurationHours", transform=nonzero_value
     ),
-    "Health": field("HealthBonus"),
+    "Health Bonus": field("HealthBonus"),
     "Health Regen": field("HealthRegen"),
-    "Stamina": field("StaminaBonus"),
+    "Stamina Bonus": field("StaminaBonus"),
     "Stamina Regen": field("StaminaRegen"),
-    "Food Effects": food_effects("ActiveFoodStatusEffects"),
+    "Food Status Effects": food_effects("ActiveFoodStatusEffects"),
     "Healing Value": healing_status_effect_field("StatusEffects", "HealingValue"),
     "Healing Duration": healing_status_effect_field("StatusEffects", "Duration"),
     "Healing Interval": healing_status_effect_field("StatusEffects", "Interval"),
@@ -59,7 +58,7 @@ FIELDS: dict[str, FieldExtractor] = {
     "Damage Cancellation Threshold": healing_status_effect_field(
         "StatusEffects", "CancelDamageThreshold"
     ),
-    "Slot": field("ArmorSlot", transform=enum_value),
+    "Armor Slot": field("ArmorSlot", transform=enum_value),
     "Armor Type": field("ArmorType", transform=enum_value),
     "Armor": field("Armor"),
     "Damage Type": field("DamageType", transform=asset_reference_name),
@@ -92,9 +91,9 @@ FIELDS: dict[str, FieldExtractor] = {
     "Tradeable": field("bTradeable"),
     "Loot": loot_contents("Loot"),
     "Butchering Time": field("ButcheringTime", transform=nonzero_value),
-    "OverrideRequiredSkill": field("OverrideRequiredSkill", transform=enum_value),
-    "RequiredSkillLevel": field("RequiredSkillLevel", transform=nonzero_value),
+    "Required Skill Override": field("OverrideRequiredSkill", transform=enum_value),
+    "Required Skill Level": field("RequiredSkillLevel", transform=nonzero_value),
     "Minimum Weight": field("MinWeight", transform=nonzero_value),
     "Maximum Weight": field("MaxWeight", transform=nonzero_value),
-    "Spoilage Enabled": spoilage_enabled("bEnableSpoilage"),
+    "Spoilage Enabled": field("bEnableSpoilage"),
 }
