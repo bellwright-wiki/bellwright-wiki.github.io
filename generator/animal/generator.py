@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from .. import icon
@@ -18,6 +19,7 @@ from .scanner import (
 )
 
 TITLE = "Animals"
+logger = logging.getLogger(__name__)
 
 
 def generate(
@@ -70,15 +72,22 @@ def generate(
         quest_animals,
     )
 
-    print(
-        "INFO: Animals: "
-        f"livestock={len(livestock)}, "
-        f"breeds={len(breeds)}, "
-        f"tiers={len(tiers)}, "
-        f"traits={len(traits)}, "
-        f"skill templates={skill_template_count}, "
-        f"equipment templates={equipment_template_count}, "
-        f"quest={len(quest_animals)}"
+    logger.info(
+        "Animals: "
+        "livestock=%s, "
+        "breeds=%s, "
+        "tiers=%s, "
+        "traits=%s, "
+        "skill templates=%s, "
+        "equipment templates=%s, "
+        "quest=%s",
+        len(livestock),
+        len(breeds),
+        len(tiers),
+        len(traits),
+        skill_template_count,
+        equipment_template_count,
+        len(quest_animals),
     )
 
     return {

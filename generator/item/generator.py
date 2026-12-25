@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -12,6 +13,7 @@ from .item_page_schema import FIELDS as ITEM_PAGE_FIELDS
 from .schema_common import FieldExtractor, extract_fields
 
 TITLE = "Items"
+logger = logging.getLogger(__name__)
 
 
 def _rows(
@@ -328,9 +330,11 @@ def _write_category_pages(
         relative = output.relative_to(docs).as_posix()
         schema = module.__name__.rsplit(".", 1)[-1]
 
-        print(
-            f"INFO: Generated {relative} "
-            f"({len(items)} items; category schema: {schema})"
+        logger.info(
+            "Generated %s (%s items; category schema: %s)",
+            relative,
+            len(items),
+            schema,
         )
 
         pages.append(
@@ -450,7 +454,7 @@ def _write_group_pages(
         relative = output.relative_to(docs).as_posix()
         categories = populated_categories[node.key]
 
-        print(f"INFO: Generated {relative} ({len(categories)} categories)")
+        logger.info("Generated %s (%s categories)", relative, len(categories))
 
         pages.append(
             {
@@ -475,15 +479,15 @@ def generate(
 
     items = list(scanner.discover_items(asset_cache, index, unresolved))
 
-    print(f"INFO: Item definitions indexed: {len(items)}")
+    logger.info("Item definitions indexed: %s", len(items))
 
     if unresolved:
-        print(
-            "WARNING: Skipped "
-            f"{len(unresolved)} item definitions due to invalid or unresolved categories"
+        logger.warning(
+            "Skipped %s item definitions due to invalid or unresolved categories",
+            len(unresolved),
         )
         for path in unresolved:
-            print(f"WARNING:   {path}")
+            logger.warning("  %s", path)
 
     relationships = scanner.load_broken_relationships(asset_cache)
     by_parent: dict[str, str] = {}

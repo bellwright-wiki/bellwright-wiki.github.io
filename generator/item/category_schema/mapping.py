@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from importlib import import_module
 from importlib.util import find_spec
 from pkgutil import iter_modules
@@ -10,6 +11,8 @@ _SCHEMA_EXCLUDED = frozenset({"common", "default", "mapping"})
 _DEFAULT_SCHEMA = f"{_SCHEMA_PACKAGE}.default"
 
 _WARNED_DEFAULTS: set[str] = set()
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize(value: str) -> str:
@@ -110,7 +113,7 @@ def _warn_default(category_node: Any) -> None:
         return
 
     _WARNED_DEFAULTS.add(category)
-    print(f"WARNING: using default item schema for category '{category}'")
+    logger.warning("using default item schema for category '%s'", category)
 
 
 def schema_module(index: Any, category_node: Any):

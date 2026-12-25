@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from time import perf_counter
 
@@ -5,6 +6,7 @@ from . import icon, renderer
 from .animal import generator as animal_generator
 from .character import generator as character_generator
 from .item import generator as item_generator
+from .logging_config import TIMING_LEVEL, configure_logging
 from .merchant import generator as merchant_generator
 from .quest import generator as quest_generator
 
@@ -13,8 +15,12 @@ DOCS = ROOT / "docs"
 ASSETS = ROOT / "assets"
 ICON_OUT = DOCS / "assets" / "icons"
 
+logger = logging.getLogger(__name__)
+
 
 def main() -> None:
+    configure_logging()
+
     icon_cache = icon.IconCache(ASSETS, ICON_OUT)
 
     icon.copy_site_assets(
@@ -59,7 +65,7 @@ def main() -> None:
                 page_groups.append(result)
         finally:
             elapsed = perf_counter() - started
-            print(f"TIMING: {name}: {elapsed:.3f}s")
+            logger.log(TIMING_LEVEL, "%s: %.3fs", name, elapsed)
 
     renderer.write_index_page(
         DOCS / "index.md",

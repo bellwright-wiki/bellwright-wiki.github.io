@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from .. import icon
@@ -11,6 +12,7 @@ from .markdown import (
 from .scanner import discover_character_data
 
 TITLE = "Characters"
+logger = logging.getLogger(__name__)
 
 
 def generate(
@@ -46,13 +48,18 @@ def generate(
         icon_out,
     )
 
-    print(
-        "INFO: Characters: "
-        f"morale factors={len(data['morale'])}, "
-        f"injuries={len(data['injuries'])}, "
-        f"status effects={len(data['status_effects'])}, "
-        f"traits={len(data['traits'])}, "
-        f"food effect links={sum(len(items) for items in data['food_usage'].values())}"
+    logger.info(
+        "Characters: "
+        "morale factors=%s, "
+        "injuries=%s, "
+        "status effects=%s, "
+        "traits=%s, "
+        "food effect links=%s",
+        len(data["morale"]),
+        len(data["injuries"]),
+        len(data["status_effects"]),
+        len(data["traits"]),
+        sum(len(items) for items in data["food_usage"].values()),
     )
 
     return {

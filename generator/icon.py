@@ -1,7 +1,10 @@
+import logging
 from pathlib import Path
 
 ICON_EXTENSIONS = (".webp", ".ico")
 ICON_PATH_KEYS = ("ObjectPath", "AssetPathName", "ObjectName")
+
+logger = logging.getLogger(__name__)
 
 
 class IconCache:
@@ -76,7 +79,7 @@ class IconCache:
             ):
                 destination.write_bytes(source.read_bytes())
 
-        print(f"INFO: Icons copied: {len(self._pending)}")
+        logger.info("Icons copied: %s", len(self._pending))
 
 
 def asset_path_stem(asset_path_name: str) -> str:

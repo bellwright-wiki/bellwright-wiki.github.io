@@ -1,3 +1,4 @@
+import logging
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -6,6 +7,8 @@ from .. import icon
 from .cache import MerchantCache
 from .markdown import write_merchant_pages
 from .scanner import discover_merchants
+
+logger = logging.getLogger(__name__)
 
 
 def generate(
@@ -36,23 +39,27 @@ def generate(
             offer["icon"] = f"![{offer['item']}](../assets/icons/{destination.name})"
 
     if unresolved_professions:
-        print(
-            "WARNING: Unresolved merchant profession references: "
-            f"{len(unresolved_professions)}"
+        logger.warning(
+            "Unresolved merchant profession references: %s",
+            len(unresolved_professions),
         )
 
         for reference in unresolved_professions:
-            print(f"WARNING:   {reference}")
+            logger.warning("  %s", reference)
 
     pages = write_merchant_pages(docs, merchants)
     merchant_counts = Counter(merchant["profession"] for merchant in merchants)
 
-    print(f"INFO: Merchants indexed: {len(merchants)} across {len(pages)} professions")
+    logger.info(
+        "Merchants indexed: %s across %s professions",
+        len(merchants),
+        len(pages),
+    )
 
     for page in pages:
         profession = page["title"]
         count = merchant_counts.get(profession, 0)
-        print(f"INFO: Generated {page['slug']}.md ({count} merchants)")
+        logger.info("Generated %s.md (%s merchants)", page["slug"], count)
 
     return {
         "title": "Merchants",
