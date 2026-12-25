@@ -3,6 +3,7 @@ from ..schema_common import (
     asset_reference_name,
     context_field,
     field,
+    required_skill_value,
     tier,
 )
 
@@ -13,6 +14,10 @@ FIELDS: dict[str, FieldExtractor] = {
     "Damage Type": field("DamageType", transform=asset_reference_name),
     "Damage": field("Damage"),
     "Durability Damage": field("DurabilityDamage"),
+    "Skill Requirements": field(
+        "SkillRequirements",
+        transform=required_skill_value,
+    ),
     "Weapon Speed": field("WeaponSpeed"),
     "Weapon Length": field("WeaponLength"),
 }
