@@ -33,7 +33,9 @@ jobs:
           node-version: "22"
 
       - name: Install Ruff
-        run: pip install ruff
+        run: |
+          pip install ruff
+          ruff --version
 
       - name: Verify Python format
         run: ruff format --check generator
