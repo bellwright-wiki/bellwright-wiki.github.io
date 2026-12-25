@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..schema_common import (
+from .schema_common import (
     FieldExtractor,
     asset_reference_name,
     crafting_recipe_field,

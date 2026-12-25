@@ -8,7 +8,7 @@ from .. import icon
 from . import category, markdown, scanner
 from .cache import AssetCache
 from .category_schema.mapping import schema_module as category_schema_module
-from .item_page_schema.mapping import schema_module as item_page_schema_module
+from .item_page_schema import FIELDS as ITEM_PAGE_FIELDS
 from .schema_common import FieldExtractor
 
 TITLE = "Items"
@@ -210,12 +210,8 @@ def _write_item_pages(
     docs: Path,
     asset_cache: AssetCache,
 ) -> None:
-    nodes = index.nodes
-
-    for node_key, items in by_category.items():
-        node = nodes[node_key]
-        module = item_page_schema_module(index, node)
-
+    for items in by_category.values():
+        node = index.nodes[items[0].category_key]
         category_output = docs / _category_path(
             index,
             node,
@@ -255,7 +251,7 @@ def _write_item_pages(
                 )
 
             rows = []
-            for label, extractor in module.FIELDS.items():
+            for label, extractor in ITEM_PAGE_FIELDS.items():
                 value = extractor(item.properties, context)
                 if value not in (None, ""):
                     rows.append({"Property": label, "Value": value})
@@ -270,10 +266,7 @@ def _write_item_pages(
             )
 
             relative = output.relative_to(docs).as_posix()
-            print(
-                f"INFO: Generated {relative} "
-                f"(item schema: {module.__name__.rsplit('.', 1)[-1]})"
-            )
+            print(f"INFO: Generated {relative}")
 
 
 def _write_category_pages(
