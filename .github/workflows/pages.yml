@@ -52,18 +52,18 @@ jobs:
           destination: ./_site
           verbose: true
 
+      - name: Fix site ownership
+        run: sudo chown -R "$(id -u):$(id -g)" ./_site
+
       - name: Minify JavaScript and CSS
         run: |
-          npx --yes esbuild@0.28.2 docs/assets/custom.js \
+          npx --yes esbuild docs/assets/custom.js \
             --minify \
             --outfile=_site/assets/custom.js
 
-          npx --yes esbuild@0.28.2 docs/assets/custom.css \
+          npx --yes esbuild docs/assets/custom.css \
             --minify \
             --outfile=_site/assets/custom.css
-
-      - name: Fix site ownership
-        run: sudo chown -R "$(id -u):$(id -g)" ./_site
 
       - name: Index site with Pagefind
         run: npx -y pagefind@1.6.0 --site ./_site
