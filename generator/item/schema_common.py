@@ -332,3 +332,34 @@ def tier(properties, context):
             return int(part[4:])
 
     return ""
+
+
+def knowledge_status_effect_field(
+    key: str,
+    transform=None,
+) -> FieldExtractor:
+    """Extract a property from the status effect granted by a knowledge book."""
+
+    def extract(properties, context):
+        from .cache import game_path
+
+        reference = properties.get("KnowledgeItemStatusEffect")
+        asset_cache = context.get("asset_cache")
+        object_path = game_path(reference)
+
+        if not object_path or asset_cache is None:
+            return ""
+
+        effect_path = asset_cache.game_object(object_path)
+
+        if effect_path is None:
+            return ""
+
+        value = asset_cache.properties(effect_path).get(key)
+
+        if value in (None, ""):
+            return ""
+
+        return transform(value) if transform else value
+
+    return extract

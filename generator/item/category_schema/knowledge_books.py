@@ -1,9 +1,9 @@
-from ..item_page_schema import knowledge_status_effect_field
 from ..schema_common import (
     FieldExtractor,
     context_field,
     enum_value,
     field,
+    knowledge_status_effect_field,
 )
 
 FIELDS: dict[str, FieldExtractor] = {
