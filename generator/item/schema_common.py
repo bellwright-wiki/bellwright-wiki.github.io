@@ -92,7 +92,7 @@ def required_skill_value(value):
         ):
             out.append(f"{str(r['Key']).rsplit('::', 1)[-1]}: {r['Value']}")
 
-    return ", ".join(out)
+    return "\n".join(out)
 
 
 def nonzero_value(value):
