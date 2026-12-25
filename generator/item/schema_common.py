@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -157,6 +158,59 @@ def healing_status_effect_field(key: str) -> FieldExtractor:
         return ""
 
     return extract
+
+
+def food_effects(properties, context):
+    """Format effects referenced by an item's ActiveFoodStatusEffects."""
+    from .cache import game_path
+
+    references = properties.get("ActiveFoodStatusEffects")
+    asset_cache = context.get("asset_cache")
+
+    if not isinstance(references, list) or asset_cache is None:
+        return ""
+
+    results = []
+
+    for reference in references:
+        object_path = game_path(reference)
+        if not object_path:
+            continue
+
+        effect_path = asset_cache.game_object(object_path)
+        if effect_path is None:
+            continue
+
+        effect = asset_cache.properties(effect_path)
+        action = effect.get("ActionType", "")
+        modifier = effect.get("ModifierType", "")
+        value = effect.get("Value")
+
+        if not action or value is None:
+            continue
+
+        action = action.rsplit("::", 1)[-1]
+        action = re.sub(r"Modifier$", "", action)
+        action = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", action)
+
+        if (
+            isinstance(modifier, str)
+            and modifier.rsplit("::", 1)[-1] == "AccumulativeMultiplier"
+        ):
+            try:
+                display_value = f"{float(value) * 100:+g}%"
+            except (TypeError, ValueError):
+                display_value = str(value)
+        else:
+            display_value = str(value)
+
+        results.append(f"{action}: {display_value}")
+
+    return "\n".join(results)
+
+
+def _food_effects(properties, context):
+    return food_effects(properties, context)
 
 
 def _recipe_item_name(reference, context):

@@ -3,6 +3,7 @@ from __future__ import annotations
 from .cache import game_path, reference_name, string_value
 from .schema_common import (
     FieldExtractor,
+    _food_effects,
     asset_reference_name,
     crafting_recipe_field,
     enum_value,
@@ -95,7 +96,6 @@ def _kept_on_death(properties, context):
 
 def _butchering_loot(properties, context):
     """Format the possible item yields from a carcass."""
-
     loot = properties.get("Loot")
     outputs = loot.get("Outputs") if isinstance(loot, dict) else None
 
@@ -170,6 +170,16 @@ FIELDS: dict[str, FieldExtractor] = {
     ),
     "Crafting Recipe": crafting_recipe_field,
     "Food Ingredient": field("bCanBeFoodIgredient"),
+    "Food Type": field("FoodType", transform=enum_value),
+    "Nutrition Duration (hours)": field(
+        "NutritionDurationHours",
+        transform=nonzero_value,
+    ),
+    "Health": field("HealthBonus"),
+    "Health Regen": field("HealthRegen"),
+    "Stamina": field("StaminaBonus"),
+    "Stamina Regen": field("StaminaRegen"),
+    "Food Effects": _food_effects,
     "Slot": field("ArmorSlot", transform=enum_value),
     "Armor Type": field("ArmorType", transform=enum_value),
     "Armor": field("Armor"),
