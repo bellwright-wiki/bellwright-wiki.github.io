@@ -54,11 +54,11 @@ jobs:
 
       - name: Minify JavaScript and CSS
         run: |
-          npx --yes esbuild docs/assets/custom.js \
+          npx --yes esbuild@0.28.2 docs/assets/custom.js \
             --minify \
             --outfile=_site/assets/custom.js
 
-          npx --yes esbuild docs/assets/custom.css \
+          npx --yes esbuild@0.28.2 docs/assets/custom.css \
             --minify \
             --outfile=_site/assets/custom.css
 
@@ -66,7 +66,7 @@ jobs:
         run: sudo chown -R "$(id -u):$(id -g)" ./_site
 
       - name: Index site with Pagefind
-        run: npx -y pagefind@1.5.2 --site ./_site
+        run: npx -y pagefind@1.6.0 --site ./_site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
