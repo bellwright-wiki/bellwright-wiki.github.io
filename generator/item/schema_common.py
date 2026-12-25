@@ -438,28 +438,6 @@ def tool_types(key):
     return extract
 
 
-def kept_on_death(key):
-    from .cache import game_path
-
-    def extract(properties, context):
-        category_path = game_path(properties.get(key))
-        asset_cache = context.get("asset_cache")
-
-        if not category_path or asset_cache is None:
-            return ""
-
-        category_asset_path = asset_cache.game_object(category_path)
-        if category_asset_path is None:
-            return ""
-
-        return asset_cache.properties(category_asset_path).get(
-            "bPlayerKeepsOnDeath",
-            "",
-        )
-
-    return extract
-
-
 def loot_contents(key):
     """Format possible item yields from an item's loot property."""
 
