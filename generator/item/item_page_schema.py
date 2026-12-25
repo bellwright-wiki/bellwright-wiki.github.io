@@ -49,6 +49,32 @@ def tool_types(properties, _context):
     return ", ".join(values)
 
 
+def knowledge_status_effect_field(key: str, transform=None) -> FieldExtractor:
+    """Extract a property from the status effect granted by a knowledge book."""
+
+    def extract(properties, context):
+        reference = properties.get("KnowledgeItemStatusEffect")
+        asset_cache = context.get("asset_cache")
+        object_path = game_path(reference)
+
+        if not object_path or asset_cache is None:
+            return ""
+
+        effect_path = asset_cache.game_object(object_path)
+
+        if effect_path is None:
+            return ""
+
+        value = asset_cache.properties(effect_path).get(key)
+
+        if value in (None, ""):
+            return ""
+
+        return transform(value) if transform else value
+
+    return extract
+
+
 def _kept_on_death(properties, context):
     category_path = game_path(properties.get("Category"))
     asset_cache = context.get("asset_cache")
@@ -72,6 +98,9 @@ FIELDS: dict[str, FieldExtractor] = {
     "Description": field("Description"),
     "Rarity": field("Rarity", transform=asset_reference_name),
     "Tier": tier,
+    "Minimum Skill Level": field("MinSkillLevel"),
+    "Skill": knowledge_status_effect_field("Skill", transform=enum_value),
+    "Skill Experience": knowledge_status_effect_field("SkillExpToGain"),
     "Maximum Stack": field("MaxStackSize"),
     "Inventory Size": inventory_size,
     "Durability": field("MaxDurability"),
