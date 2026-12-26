@@ -58,9 +58,6 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "dependsOn": [
-        "Generate docs"
-      ],
       "dependsOrder": "sequence",
       "problemMatcher": [],
       "group": {
@@ -94,6 +91,7 @@
         "Generate docs",
         "Run unit tests"
       ],
+      "dependsOrder": "sequence",
       "group": {
         "kind": "build",
         "isDefault": true
