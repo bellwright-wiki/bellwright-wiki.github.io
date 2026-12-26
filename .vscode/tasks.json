@@ -11,7 +11,7 @@
       "problemMatcher": [],
       "group": {
         "kind": "build"
-      },
+      }
     },
     {
       "label": "Generate docs",
@@ -25,12 +25,25 @@
         "cwd": "${workspaceFolder}"
       },
       "dependsOn": [
-        "Clean generated docs"
+        "Clean generated docs",
+        "Format and lint Python"
       ],
       "problemMatcher": [],
       "group": {
         "kind": "build"
+      }
+    },
+    {
+      "label": "Format and lint Python",
+      "type": "shell",
+      "command": "ruff format generator tests && ruff check generator tests",
+      "options": {
+        "cwd": "${workspaceFolder}"
       },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build"
+      }
     },
     {
       "label": "Run unit tests",
@@ -84,7 +97,7 @@
       "group": {
         "kind": "build",
         "isDefault": true
-      },
+      }
     }
   ]
 }

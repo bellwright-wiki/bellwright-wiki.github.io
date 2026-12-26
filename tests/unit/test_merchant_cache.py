@@ -31,7 +31,8 @@ def test_merchant_cache_extracts_and_caches_offer_table_rows(monkeypatch, tmp_pa
                 "Type": "DataTable",
                 "Properties": {
                     "RowStruct": {
-                        "ObjectPath": "/Game/Structs/MistTraderRandomOfferRow.MistTraderRandomOfferRow"
+                        "ObjectPath": "/Game/Structs/MistTraderRandomOfferRow."
+                        "MistTraderRandomOfferRow"
                     }
                 },
                 "Rows": rows,
