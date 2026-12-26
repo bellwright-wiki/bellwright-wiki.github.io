@@ -33,7 +33,17 @@ def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_p
 
     registry = Registry()
     result = merchant.index(tmp_path, registry)
-    assert len(result["merchants"]) == 1
+    assert result == {
+        "merchants": [
+            {
+                "source": source,
+                "name": "Trader",
+                "offers": [{"asset_path": "Sword", "item": "Sword"}],
+            }
+        ],
+        "unresolved": [],
+    }
+    assert "cache" not in result
     assert registry.calls == [
         (source, "merchant", "Trader"),
         ("Sword", "item", "Sword"),

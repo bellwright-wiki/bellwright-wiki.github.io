@@ -2,9 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from generator.indexer.item_references import IndexedAssetReferences
+from generator.indexer.item_references import (
+    IndexedAssetReference,
+    IndexedAssetReferences,
+)
 from generator.renderer.item_markdown import markdown_value, render_table
 from generator.renderer.item_schema_common import (
+    _recipe_item_name,
     asset_reference_name,
     enum_value,
     extract_value,
@@ -42,55 +46,49 @@ def test_item_renderer_relative_links_are_relative_to_source_page(tmp_path):
 
 
 def test_item_schema_uses_only_preindexed_external_asset_data(tmp_path):
-    indexed = IndexedAssetReferences()
-
-    healing_path = tmp_path / "HealingEffect.json"
-    knowledge_path = tmp_path / "KnowledgeEffect.json"
-    food_path = tmp_path / "FoodEffect.json"
-    ingredient_path = tmp_path / "Ingredient.json"
-    loot_path = tmp_path / "LootItem.json"
-
-    indexed.register(
-        "/Game/Effects/Healing.Healing",
-        healing_path,
-        {
-            "HealingValue": 20,
-            "Duration": 10,
-            "Interval": 2,
-            "bIsCancelledByDamage": True,
-            "CancelDamageThreshold": 5,
-        },
-    )
-    indexed.register(
-        "/Game/Effects/Knowledge.Knowledge",
-        knowledge_path,
-        {
-            "Skill": "ESkill::Hunting",
-            "SkillExpToGain": 25,
-        },
-    )
-    indexed.register(
-        "/Game/Effects/Food.Food",
-        food_path,
-        {
-            "ActionType": "EActionType::HealthRegenerationModifier",
-            "ModifierType": "EModifierType::AccumulativeMultiplier",
-            "Value": 0.1,
-        },
-    )
-    indexed.register(
-        "/Game/Items/Ingredient.Ingredient",
-        ingredient_path,
-        {"Name": "Iron Ingot"},
-    )
-    indexed.register(
-        "/Game/Items/LootItem.LootItem",
-        loot_path,
-        {"Name": "Iron Ore"},
-    )
-
+    records = [
+        IndexedAssetReference(
+            "/Game/Effects/Healing.Healing",
+            tmp_path / "HealingEffect.json",
+            {
+                "HealingValue": 20,
+                "Duration": 10,
+                "Interval": 2,
+                "bIsCancelledByDamage": True,
+                "CancelDamageThreshold": 5,
+            },
+        ),
+        IndexedAssetReference(
+            "/Game/Effects/Knowledge.Knowledge",
+            tmp_path / "KnowledgeEffect.json",
+            {
+                "Skill": "ESkill::Hunting",
+                "SkillExpToGain": 25,
+            },
+        ),
+        IndexedAssetReference(
+            "/Game/Effects/Food.Food",
+            tmp_path / "FoodEffect.json",
+            {
+                "ActionType": "EActionType::HealthRegenerationModifier",
+                "ModifierType": "EModifierType::AccumulativeMultiplier",
+                "Value": 0.1,
+            },
+        ),
+        IndexedAssetReference(
+            "/Game/Items/Ingredient.Ingredient",
+            tmp_path / "Ingredient.json",
+            {"Name": "Iron Ingot"},
+        ),
+        IndexedAssetReference(
+            "/Game/Items/LootItem.LootItem",
+            tmp_path / "LootItem.json",
+            {"Name": "Iron Ore"},
+        ),
+    ]
+    indexed = IndexedAssetReferences(records)
     context = {
-        "asset_cache": indexed,
+        "asset_references": indexed,
         "item_outputs": {},
         "output": tmp_path / "docs" / "items" / "sword.md",
     }
@@ -163,15 +161,18 @@ def test_item_schema_uses_only_preindexed_external_asset_data(tmp_path):
     assert loot_contents("Loot")(loot_properties, context) == "Iron Ore: 1–3"
 
 
-def test_item_renderer_does_not_require_a_live_asset_cache():
-    indexed = IndexedAssetReferences()
-    indexed.register(
-        "/Game/Effects/Healing.Healing",
-        Path("HealingEffect.json"),
-        {"HealingValue": 15},
+def test_item_schema_uses_preindexed_data_without_a_live_asset_cache():
+    indexed = IndexedAssetReferences(
+        [
+            IndexedAssetReference(
+                "/Game/Effects/Healing.Healing",
+                Path("HealingEffect.json"),
+                {"HealingValue": 15},
+            )
+        ]
     )
 
-    context = {"asset_cache": indexed}
+    context = {"asset_references": indexed}
 
     result = healing_status_effect_field("StatusEffects", "HealingValue")(
         {"StatusEffects": [{"ObjectPath": "/Game/Effects/Healing.Healing"}]},
@@ -179,3 +180,65 @@ def test_item_renderer_does_not_require_a_live_asset_cache():
     )
 
     assert result == 15
+
+
+def test_item_renderer_has_no_live_asset_cache_dependency():
+    from generator.renderer import item
+
+    assert not hasattr(item, "AssetCache")
+
+
+def test_item_recipe_references_use_canonical_registry_names_and_links(tmp_path):
+    from generator.entity import EntityRegistry
+
+    asset_path = Path("/assets/Bellwright/Content/Items/IronIngot.json")
+    output = tmp_path / "docs" / "items" / "recipes" / "sword.md"
+    target = tmp_path / "docs" / "items" / "iron-ingot.md"
+    registry = EntityRegistry()
+    registry.register(asset_path, "item", "Iron Ingot", target, authoritative=True)
+    indexed = IndexedAssetReferences(
+        [
+            IndexedAssetReference(
+                "/Game/Items/IronIngot.IronIngot",
+                asset_path,
+                {"Name": "Old Ingot Name"},
+            )
+        ]
+    )
+
+    result = _recipe_item_name(
+        {"ObjectPath": "/Game/Items/IronIngot.IronIngot"},
+        {
+            "asset_references": indexed,
+            "registry": registry,
+            "output": output,
+            "item_outputs": {},
+        },
+    )
+
+    assert result == "[Iron Ingot](../iron-ingot.md)"
+
+
+def test_item_reference_display_names_support_immutable_nested_properties(tmp_path):
+    from generator.renderer.item_schema_common import _recipe_item_name
+
+    indexed = IndexedAssetReferences(
+        [
+            IndexedAssetReference(
+                "/Game/Items/LocalizedItem.LocalizedItem",
+                tmp_path / "LocalizedItem.json",
+                {"Name": {"LocalizedString": "Localized Item"}},
+            )
+        ]
+    )
+
+    result = _recipe_item_name(
+        {"ObjectPath": "/Game/Items/LocalizedItem.LocalizedItem"},
+        {
+            "asset_references": indexed,
+            "item_outputs": {},
+            "output": tmp_path / "docs" / "items" / "source.md",
+        },
+    )
+
+    assert result == "Localized Item"

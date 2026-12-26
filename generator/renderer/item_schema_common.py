@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +22,7 @@ VALUE_KEYS = (
 def extract_value(properties, key):
     value = properties.get(key)
 
-    if not isinstance(value, dict):
+    if not isinstance(value, Mapping):
         return value
 
     for name in VALUE_KEYS:
@@ -37,7 +37,7 @@ def nested_value(properties, keys, fallback=""):
     value = properties
 
     for key in keys:
-        if not isinstance(value, dict):
+        if not isinstance(value, Mapping):
             return fallback
         value = value.get(key)
 
@@ -45,7 +45,7 @@ def nested_value(properties, keys, fallback=""):
 
 
 def asset_reference_name(value):
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         value = next(
             (
                 value.get(key)
@@ -57,6 +57,11 @@ def asset_reference_name(value):
 
     if not isinstance(value, str) or not value:
         return ""
+
+    match = re.search(r"(/Game/[^']+)", value)
+
+    if match:
+        value = match.group(1)
 
     if value.startswith("/Game/"):
         value = value.rsplit("/", 1)[-1].split(".", 1)[0]
@@ -152,28 +157,33 @@ def inventory_size(key):
     return extract
 
 
+def _indexed_reference(reference, context):
+    references = context.get("asset_references")
+
+    if references is None:
+        return None
+
+    return references.resolve(reference)
+
+
+def _string_value(value) -> str:
+    value = extract_value({"value": value}, "value")
+    return value.strip() if isinstance(value, str) else ""
+
+
 def healing_status_effects(properties, reference_key, context):
-    from ..cache.item import game_path
-
     references = properties.get(reference_key)
-    asset_cache = context.get("asset_cache")
 
-    if not isinstance(references, list) or asset_cache is None:
+    if not isinstance(references, list):
         return
 
     for reference in references:
-        object_path = game_path(reference)
-        if not object_path:
+        indexed = _indexed_reference(reference, context)
+
+        if indexed is None or "HealingValue" not in indexed.properties:
             continue
 
-        effect_path = asset_cache.game_object(object_path)
-        if effect_path is None:
-            continue
-
-        effect_properties = asset_cache.properties(effect_path)
-
-        if "HealingValue" in effect_properties:
-            yield effect_properties
+        yield indexed.properties
 
 
 def healing_status_effect_field(reference_key, key):
@@ -194,23 +204,15 @@ def healing_status_effect_field(reference_key, key):
 
 
 def knowledge_status_effect_field(reference_key, key, transform=None):
-    """Extract a property from a referenced knowledge-book status effect."""
-
-    from ..cache.item import game_path
+    """Extract a property from a pre-indexed knowledge-book status effect."""
 
     def extract(properties, context):
-        reference = properties.get(reference_key)
-        asset_cache = context.get("asset_cache")
-        object_path = game_path(reference)
+        indexed = _indexed_reference(properties.get(reference_key), context)
 
-        if not object_path or asset_cache is None:
+        if indexed is None:
             return ""
 
-        effect_path = asset_cache.game_object(object_path)
-        if effect_path is None:
-            return ""
-
-        value = asset_cache.properties(effect_path).get(key)
+        value = indexed.properties.get(key)
 
         if value in (None, ""):
             return ""
@@ -223,27 +225,21 @@ def knowledge_status_effect_field(reference_key, key, transform=None):
 def food_effects(key):
     """Format effects referenced by an item's food-status-effect property."""
 
-    from ..cache.item import game_path
-
     def extract(properties, context):
         references = properties.get(key)
-        asset_cache = context.get("asset_cache")
 
-        if not isinstance(references, list) or asset_cache is None:
+        if not isinstance(references, list):
             return ""
 
         results = []
 
         for reference in references:
-            object_path = game_path(reference)
-            if not object_path:
+            indexed = _indexed_reference(reference, context)
+
+            if indexed is None:
                 continue
 
-            effect_path = asset_cache.game_object(object_path)
-            if effect_path is None:
-                continue
-
-            effect = asset_cache.properties(effect_path)
+            effect = indexed.properties
             action = effect.get("ActionType", "")
             modifier = effect.get("ModifierType", "")
             value = effect.get("Value")
@@ -274,37 +270,41 @@ def food_effects(key):
 
 
 def _recipe_item_name(reference, context):
-    from ..cache.item import game_path, reference_name, string_value
+    indexed = _indexed_reference(reference, context)
+    item_path = indexed.asset_path if indexed is not None else None
+    name = _string_value(indexed.properties.get("Name")) if indexed else ""
+    registry = context.get("registry")
+    entity = registry.get(item_path) if registry is not None and item_path else None
 
-    asset_cache = context.get("asset_cache")
-    object_path = game_path(reference)
-
-    item_path = (
-        asset_cache.game_object(object_path)
-        if object_path and asset_cache is not None
-        else None
-    )
-
-    name = ""
-    if item_path is not None:
-        name = string_value(asset_cache.properties(item_path).get("Name"))
+    if entity is not None:
+        name = entity.display_name
 
     if not name:
-        name = reference_name(reference) or string_value(reference) or "Unknown item"
+        name = (
+            asset_reference_name(reference)
+            or _string_value(reference)
+            or "Unknown item"
+        )
 
     item_outputs = context.get("item_outputs")
     source = context.get("output")
 
-    if item_path is None or not isinstance(item_outputs, dict) or source is None:
+    if item_path is None or source is None:
         return name
 
-    target = item_outputs.get(item_path)
-    if target is None:
-        return name
+    if entity is not None:
+        link = registry.resolve_link(item_path, Path(source))
+        if not link:
+            return name
+    else:
+        if not isinstance(item_outputs, dict):
+            return name
+        target = item_outputs.get(item_path)
+        if target is None:
+            return name
+        link = Path(os.path.relpath(target, Path(source).parent)).as_posix()
 
-    link = Path(os.path.relpath(target, Path(source).parent)).as_posix()
     label = name.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
-
     return f"[{label}]({link})"
 
 
@@ -357,9 +357,7 @@ def crafting_recipes(value, context):
 
         category = recipe.get("Category")
         if category:
-            from ..cache.item import reference_name
-
-            category = reference_name(category) or (
+            category = asset_reference_name(category) or (
                 category if isinstance(category, str) else ""
             )
         else:
@@ -441,8 +439,6 @@ def tool_types(key):
 def loot_contents(key):
     """Format possible item yields from an item's loot property."""
 
-    from ..cache.item import game_path
-
     def extract(properties, context):
         loot = properties.get(key)
         outputs = loot.get("Outputs") if isinstance(loot, dict) else None
@@ -457,7 +453,7 @@ def loot_contents(key):
                 continue
 
             reference = output.get("ItemClass")
-            if not game_path(reference):
+            if not asset_reference_name(reference):
                 continue
 
             name = _recipe_item_name(reference, context)

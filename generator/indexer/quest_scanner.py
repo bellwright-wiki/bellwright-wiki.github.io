@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..cache.quest import QUEST_ROOT, QuestCache
 from .quest_model import Quest
-from .quest_parser import ObjectIndex, parse_quest
+from .quest_parser import ObjectIndex, parse_quest, quest_name_and_title
 
 CATEGORY_BLACKLIST = {"BaseBringItemQuest"}
 
@@ -77,6 +77,44 @@ def _resolve_path_collisions(
             )
 
 
+def _directory_indexes(
+    cache: QuestCache,
+) -> tuple[dict[Path, ObjectIndex], dict[str, str]]:
+    """Build quest-step object indexes and canonical root quest titles."""
+    indexes: dict[Path, ObjectIndex] = {}
+    quest_titles: dict[str, str] = {}
+
+    for path in cache.paths():
+        objects = cache.objects(path)
+        quest_identity = quest_name_and_title(objects, path.stem)
+
+        if quest_identity is not None:
+            name, title = quest_identity
+            quest_titles[name.casefold()] = title
+
+        for obj in objects:
+            value = obj.get("Name")
+
+            if not isinstance(value, str):
+                continue
+
+            name = value.strip()
+
+            if not name or name.startswith("Default__"):
+                continue
+
+            if name.endswith("_C"):
+                name = name[:-2]
+
+            name = name.strip()
+
+            if name:
+                indexes.setdefault(path.parent, {})[name] = (path, objects)
+                break
+
+    return indexes, quest_titles
+
+
 def discover_quests(
     assets: Path,
     cache: QuestCache | None = None,
@@ -86,8 +124,7 @@ def discover_quests(
     quests_by_category = {category: [] for category in categories.values()}
 
     cache = cache or QuestCache(assets)
-    directory_indexes: dict[Path, ObjectIndex] = cache.directory_indexes()
-    quest_titles = cache.quest_titles()
+    directory_indexes, quest_titles = _directory_indexes(cache)
 
     for path in cache.paths():
         try:

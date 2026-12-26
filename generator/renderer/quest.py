@@ -7,8 +7,38 @@ from ..indexer.quest_model import Quest, QuestItem, QuestNode, QuestReward, Ques
 from .common import page_front_matter
 
 
-def _format_reward(reward: QuestReward) -> str:
+def _entity_name(name: str, asset_path: str, registry, source: Path) -> str:
+    if registry is None or not asset_path:
+        return name
+
+    entity = registry.get(asset_path)
+
+    if entity is None:
+        return name
+
+    link = registry.resolve_link(asset_path, source)
+
+    if not link:
+        return entity.display_name
+
+    label = (
+        entity.display_name.replace("\\", r"\\")
+        .replace("[", r"\[")
+        .replace("]", r"\]")
+        .replace("|", r"\|")
+    )
+    return f"[{label}]({link})"
+
+
+def _format_reward(
+    reward: QuestReward,
+    registry=None,
+    source: Path | None = None,
+) -> str:
     value = reward.name
+
+    if source is not None:
+        value = _entity_name(value, reward.asset_path, registry, source)
 
     if reward.min_amount is not None and reward.max_amount is not None:
         if reward.min_amount == reward.max_amount:
@@ -23,12 +53,14 @@ def _format_reward(reward: QuestReward) -> str:
 
 def _format_rewards(
     rewards: tuple[QuestReward, ...],
+    registry=None,
+    source: Path | None = None,
 ) -> tuple[list[str], list[str]]:
     guaranteed = []
     random = []
 
     for reward in rewards:
-        value = _format_reward(reward)
+        value = _format_reward(reward, registry, source)
 
         if reward.chance is None:
             guaranteed.append(value)
@@ -53,7 +85,11 @@ def _format_requirements(quest: Quest) -> list[str]:
     return requirements
 
 
-def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
+def _quest_rewards(
+    quest: Quest,
+    registry=None,
+    source: Path | None = None,
+) -> tuple[list[str], list[str]]:
     guaranteed = []
 
     if quest.village_trust_reward > 0:
@@ -68,7 +104,7 @@ def _quest_rewards(quest: Quest) -> tuple[list[str], list[str]]:
     if quest.renown_reward > 0:
         guaranteed.append(f"Renown x {quest.renown_reward}")
 
-    reward_guaranteed, random = _format_rewards(quest.rewards)
+    reward_guaranteed, random = _format_rewards(quest.rewards, registry, source)
     guaranteed.extend(reward_guaranteed)
 
     return guaranteed, random
@@ -130,8 +166,10 @@ def _write_quest_overview(
 def _write_rewards(
     lines: list[str],
     quest: Quest,
+    registry=None,
+    source: Path | None = None,
 ) -> None:
-    guaranteed, random = _quest_rewards(quest)
+    guaranteed, random = _quest_rewards(quest, registry, source)
 
     if not guaranteed and not random:
         return
@@ -160,7 +198,11 @@ def _escape_table_cell(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", "<br>")
 
 
-def _format_item_list(items: tuple[QuestItem, ...]) -> str:
+def _format_item_list(
+    items: tuple[QuestItem, ...],
+    registry=None,
+    source: Path | None = None,
+) -> str:
     values = []
 
     for item in items:
@@ -169,7 +211,10 @@ def _format_item_list(items: tuple[QuestItem, ...]) -> str:
         else:
             amount = f"{item.min_amount}-{item.max_amount}"
 
-        values.append(f"{item.name} x {amount}")
+        name = item.name
+        if source is not None:
+            name = _entity_name(name, item.asset_path, registry, source)
+        values.append(f"{name} x {amount}")
 
     return "<br>".join(values)
 
@@ -186,6 +231,8 @@ def _format_step_name(step: QuestStep) -> str:
 def _write_steps(
     lines: list[str],
     steps: tuple[QuestStep, ...],
+    registry=None,
+    source: Path | None = None,
 ) -> None:
     lines.extend(
         [
@@ -219,7 +266,9 @@ def _write_steps(
 
             summary = _escape_table_cell(grouped_step.summary)
             npc = _escape_table_cell(grouped_step.npc)
-            items = _escape_table_cell(_format_item_list(grouped_step.items))
+            items = _escape_table_cell(
+                _format_item_list(grouped_step.items, registry, source)
+            )
             completion = _escape_table_cell(grouped_step.completion_text)
 
             lines.append(
@@ -240,6 +289,7 @@ def _write_steps(
 def _write_quest_page(
     path: Path,
     quest: Quest,
+    registry=None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -262,10 +312,10 @@ def _write_quest_page(
         )
 
     _write_quest_overview(lines, quest)
-    _write_rewards(lines, quest)
+    _write_rewards(lines, quest, registry, path)
 
     if quest.steps:
-        _write_steps(lines, quest.steps)
+        _write_steps(lines, quest.steps, registry, path)
 
     path.write_text(
         "\n".join(lines),
@@ -299,10 +349,11 @@ def _write_page(
 def _write_directory(
     node: QuestNode,
     directory: Path,
+    registry=None,
 ) -> None:
     """Write quest pages while using tree nodes as directories."""
     if node.quest is not None:
-        _write_quest_page(directory.with_suffix(".md"), node.quest)
+        _write_quest_page(directory.with_suffix(".md"), node.quest, registry)
 
     if not node.children:
         return
@@ -313,7 +364,7 @@ def _write_directory(
         node.children.items(),
         key=lambda item: item[1].name.casefold(),
     ):
-        _write_directory(child, directory / key)
+        _write_directory(child, directory / key, registry)
 
 
 def _write_tree(
@@ -346,11 +397,12 @@ def write_category(
     docs: Path,
     category_slug: str,
     tree: QuestNode,
+    registry=None,
 ) -> None:
     """Write a quest category."""
     directory = docs / category_slug
 
-    _write_directory(tree, directory)
+    _write_directory(tree, directory, registry)
 
     index_lines: list[str] = []
 
@@ -384,13 +436,13 @@ def _build_tree(category: str, quests: list[Quest]) -> QuestNode:
     return root
 
 
-def render(indexed, docs: Path, icon_out: Path, icon_index, _registry) -> dict:
+def render(indexed, docs: Path, icon_out: Path, icon_index, registry) -> dict:
     quests_by_category = indexed["quests"]
     output = docs / "quests"
     output.mkdir(parents=True, exist_ok=True)
     pages = []
     for category, quests in quests_by_category.items():
         slug = category.lower()
-        write_category(output, slug, _build_tree(category, quests))
+        write_category(output, slug, _build_tree(category, quests), registry)
         pages.append({"title": category, "slug": f"quests/{slug}"})
     return {"title": "Quests", "pages": pages}

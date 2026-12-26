@@ -61,3 +61,22 @@ def test_quest_page_writes_optional_steps_and_rewards(tmp_path):
     assert "Collect supplies (Optional)" in rendered
     assert "Iron Ingot x 2" in rendered
     assert "Coin x 5" in rendered
+
+
+@pytest.mark.unit
+def test_quest_item_references_use_canonical_registry_names_and_links(tmp_path):
+    from generator.entity import EntityRegistry
+
+    asset_path = "/Game/Items/IronIngot.IronIngot"
+    source = tmp_path / "docs" / "quests" / "main" / "quest.md"
+    target = tmp_path / "docs" / "items" / "iron-ingot.md"
+    registry = EntityRegistry()
+    registry.register(asset_path, "item", "Iron Ingot", target, authoritative=True)
+
+    result = _format_item_list(
+        (QuestItem("Old Name", 2, 2, asset_path),),
+        registry,
+        source,
+    )
+
+    assert result == "[Iron Ingot](../../items/iron-ingot.md) x 2"

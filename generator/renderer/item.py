@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 
 from ..cache import icon
-from ..cache.item import AssetCache
 from ..indexer import item_category as category
+from ..indexer.item_references import IndexedAssetReferences
 from . import item_markdown as markdown
 from .item_category_schema.mapping import schema_module as category_schema_module
 from .item_page_schema import FIELDS as ITEM_PAGE_FIELDS
@@ -22,7 +22,8 @@ def _rows(
     icon_index: icon.IconCache,
     icon_out,
     icon_prefix,
-    asset_cache,
+    asset_references: IndexedAssetReferences,
+    registry,
     item_links=None,
 ):
     if not items:
@@ -40,7 +41,8 @@ def _rows(
             "icon": "",
             "damaged_item": item.damaged_item,
             "unbroken_parent": item.unbroken_parent,
-            "asset_cache": asset_cache,
+            "asset_references": asset_references,
+            "registry": registry,
         }
 
         icon_path = icon.find_icon(item.properties, icon_index)
@@ -152,53 +154,6 @@ def _group_page_needed(
     return not _is_single_category_group(node, populated_categories)
 
 
-def _item_slug(item, used: set[str]) -> str:
-    base = category.CategoryIndex.slug(item.name or item.stem)
-    slug = base
-
-    if slug in used:
-        slug = f"{base}-{category.CategoryIndex.slug(item.stem)}"
-
-    suffix = 2
-    while slug in used:
-        slug = f"{base}-{suffix}"
-        suffix += 1
-
-    used.add(slug)
-    return slug
-
-
-def _item_output_paths(
-    index: category.CategoryIndex,
-    by_category,
-    populated_categories,
-    docs: Path,
-) -> dict[Path, Path]:
-    outputs: dict[Path, Path] = {}
-
-    for node in index.nodes.values():
-        items = by_category.get(node.key, [])
-        if not items:
-            continue
-
-        category_output = docs / _category_path(
-            index,
-            node,
-            populated_categories,
-        )
-        item_directory = category_output.with_suffix("")
-        used: set[str] = set()
-
-        for item in sorted(
-            items,
-            key=lambda value: (value.name.casefold(), value.stem.casefold()),
-        ):
-            slug = _item_slug(item, used)
-            outputs[item.path] = item_directory / f"{slug}.md"
-
-    return outputs
-
-
 def _write_item_pages(
     index: category.CategoryIndex,
     by_category,
@@ -207,7 +162,8 @@ def _write_item_pages(
     icon_index: icon.IconCache,
     icon_out: Path,
     docs: Path,
-    asset_cache: AssetCache,
+    asset_references: IndexedAssetReferences,
+    registry,
 ) -> None:
     for items in by_category.values():
         node = index.nodes[items[0].category_key]
@@ -237,7 +193,8 @@ def _write_item_pages(
                 "icon": "",
                 "damaged_item": item.damaged_item,
                 "unbroken_parent": item.unbroken_parent,
-                "asset_cache": asset_cache,
+                "asset_references": asset_references,
+                "registry": registry,
                 "item_outputs": item_outputs,
                 "output": output,
             }
@@ -277,8 +234,9 @@ def _write_category_pages(
     docs: Path,
     icon_index: icon.IconCache,
     icon_out: Path,
-    asset_cache: AssetCache,
+    asset_references: IndexedAssetReferences,
     item_outputs: dict[Path, Path],
+    registry,
 ) -> list[dict]:
     pages: list[dict] = []
 
@@ -315,7 +273,8 @@ def _write_category_pages(
             icon_index,
             icon_out,
             "../" * relative_depth,
-            asset_cache,
+            asset_references,
+            registry,
             item_links=item_links,
         )
 
@@ -479,7 +438,7 @@ def render(
     by_category = indexed["by_category"]
     populated_categories = indexed["populated_categories"]
     item_outputs = indexed["item_outputs"]
-    asset_cache = indexed["cache"]
+    asset_references = indexed["asset_references"]
     _write_item_pages(
         index,
         by_category,
@@ -488,7 +447,8 @@ def render(
         icon_index,
         icon_out,
         docs,
-        asset_cache,
+        asset_references,
+        registry,
     )
     category_pages = _write_category_pages(
         index,
@@ -497,8 +457,9 @@ def render(
         docs,
         icon_index,
         icon_out,
-        asset_cache,
+        asset_references,
         item_outputs,
+        registry,
     )
     group_pages = _write_group_pages(index, by_category, populated_categories, docs)
     category_by_node = {page["node"].key: page for page in category_pages}

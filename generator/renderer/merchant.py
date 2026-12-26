@@ -33,6 +33,8 @@ def _profession_slug(value: str) -> str:
 def render_merchant_profession_page(
     profession: str,
     merchants: list[dict[str, Any]],
+    registry=None,
+    source: Path | None = None,
 ) -> str:
     """Render one profession page with one table per merchant."""
     title = merchants[0]["profession_title"] if merchants else f"{profession} Merchants"
@@ -100,11 +102,30 @@ def render_merchant_profession_page(
         )
 
         for offer in merchant["offers"]:
-            lines.append(
-                "| "
-                + " | ".join(_cell(offer.get(key, "")) for _, key in columns)
-                + " |"
-            )
+            values = []
+
+            for _, key in columns:
+                value = offer.get(key, "")
+
+                if key == "item" and registry is not None and source is not None:
+                    asset_path = offer.get("asset_path")
+                    entity = registry.get(asset_path) if asset_path else None
+
+                    if entity is not None:
+                        value = entity.display_name
+                        link = registry.resolve_link(asset_path, source)
+
+                        if link:
+                            label = (
+                                entity.display_name.replace("\\", r"\\")
+                                .replace("[", r"\[")
+                                .replace("]", r"\]")
+                            )
+                            value = f"[{label}]({link})"
+
+                values.append(_cell(value))
+
+            lines.append("| " + " | ".join(values) + " |")
 
         lines.append("")
 
@@ -117,6 +138,7 @@ def render_merchant_profession_page(
 def write_merchant_pages(
     docs: Path,
     merchants: list[dict[str, Any]],
+    registry=None,
 ) -> list[dict[str, str]]:
     """Write profession pages and return their index entries."""
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -134,7 +156,7 @@ def write_merchant_pages(
 
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(
-            render_merchant_profession_page(profession, entries),
+            render_merchant_profession_page(profession, entries, registry, page),
             encoding="utf-8",
         )
 
@@ -148,7 +170,7 @@ def write_merchant_pages(
     return pages
 
 
-def render(indexed, docs: Path, icon_out: Path, icon_index, _registry) -> dict:
+def render(indexed, docs: Path, icon_out: Path, icon_index, registry) -> dict:
     merchants = indexed["merchants"]
     for merchant in merchants:
         for offer in merchant["offers"]:
@@ -168,7 +190,7 @@ def render(indexed, docs: Path, icon_out: Path, icon_index, _registry) -> dict:
         )
         for reference in indexed["unresolved"]:
             logger.warning("  %s", reference)
-    pages = write_merchant_pages(docs, merchants)
+    pages = write_merchant_pages(docs, merchants, registry)
     counts = Counter(merchant["profession"] for merchant in merchants)
     logger = logging.getLogger(__name__)
     logger.info(

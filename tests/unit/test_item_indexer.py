@@ -1,7 +1,10 @@
 import pytest
 
 from generator.indexer import item
-from generator.indexer.item_references import IndexedAssetReferences
+from generator.indexer.item_references import (
+    IndexedAssetReference,
+    IndexedAssetReferences,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -52,8 +55,11 @@ def test_item_indexer_registers_items_as_authoritative(monkeypatch, tmp_path):
     result = item.index(tmp_path, registry)
 
     assert result["items"] == [item_obj]
-    assert isinstance(result["cache"], IndexedAssetReferences)
-    assert result["cache"].game_object("/Game/Unknown.Unknown") is None
+    assert isinstance(result["asset_references"], IndexedAssetReferences)
+    assert (
+        result["asset_references"].resolve({"ObjectPath": "/Game/Unknown.Unknown"})
+        is None
+    )
     assert registry.calls[0][1]["authoritative"] is True
 
 
@@ -165,12 +171,35 @@ def test_item_indexer_resolves_all_rendered_external_references(
             pass
 
     result = item.index(tmp_path, Registry())
-    indexed = result["cache"]
+    indexed = result["asset_references"]
 
     assert isinstance(indexed, IndexedAssetReferences)
 
     for object_path, asset_path in references.items():
-        assert indexed.game_object(object_path) == asset_path
-        assert indexed.properties(asset_path) == properties_by_path[asset_path]
+        reference = indexed.resolve({"ObjectPath": object_path})
+        assert reference.asset_path == asset_path
+        assert dict(reference.properties) == properties_by_path[asset_path]
 
-    assert indexed.game_object("/Game/NotFound.NotFound") is None
+    assert indexed.resolve({"ObjectPath": "/Game/NotFound.NotFound"}) is None
+
+
+def test_indexed_asset_reference_records_are_immutable(tmp_path):
+    indexed = IndexedAssetReferences(
+        [
+            IndexedAssetReference(
+                "/Game/Effects/Effect.Effect",
+                tmp_path / "Effect.json",
+                {"Value": 1, "Nested": {"Values": [1, 2]}},
+            )
+        ]
+    )
+
+    reference = indexed.resolve({"ObjectPath": "/Game/Effects/Effect.Effect"})
+
+    with pytest.raises(TypeError):
+        reference.properties["Value"] = 2
+
+    with pytest.raises(TypeError):
+        reference.properties["Nested"]["Value"] = 2
+
+    assert reference.properties["Nested"]["Values"] == (1, 2)

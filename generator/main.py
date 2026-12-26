@@ -89,6 +89,8 @@ def main() -> None:
     for name, indexer in indexers:
         indexed[name] = _timed(f"indexer.{name}", indexer, ASSETS, entity.registry)
 
+    game_version = (ASSETS / "version").read_text(encoding="utf-8").strip()
+
     # Phase 2: renderers receive only the completed index results and shared services.
     renderers = (
         ("animals", animal_renderer.render),
@@ -116,7 +118,7 @@ def main() -> None:
         common.write_index_page,
         DOCS / "index.md",
         page_groups,
-        ASSETS / "T_Logo.webp",
+        game_version,
     )
     _timed("page-navigation", common.add_page_navigation, DOCS)
 

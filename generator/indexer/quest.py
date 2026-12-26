@@ -16,7 +16,7 @@ def index(assets_root, registry):
     for category, values in quests.items():
         for quest in values:
             registry.register(quest.source, "quest", quest.title)
-    return {"cache": cache, "quests": quests}
+    return {"quests": quests}
 
 
 def _resolve_required_quests(quests_by_category):

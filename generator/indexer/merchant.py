@@ -19,4 +19,4 @@ def index(assets_root, registry):
             asset_path = offer.get("asset_path")
             if asset_path:
                 registry.register(asset_path, "item", offer.get("item", "Item"))
-    return {"cache": cache, "merchants": merchants, "unresolved": unresolved}
+    return {"merchants": merchants, "unresolved": unresolved}

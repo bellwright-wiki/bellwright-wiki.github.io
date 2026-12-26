@@ -1,36 +1,50 @@
+"""Pre-resolved item references shared with the rendering phase."""
+
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from ..cache.item import game_path
 
 
+def _freeze(value: Any) -> Any:
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, set):
+        return frozenset(_freeze(item) for item in value)
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class IndexedAssetReference:
+    """An asset reference resolved and loaded during indexing."""
+
+    object_path: str
+    asset_path: Path | None
+    properties: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "properties", _freeze(dict(self.properties)))
+
+
 class IndexedAssetReferences:
-    """Read-only lookup of referenced assets resolved during indexing."""
+    """Immutable reference records; resolving a reference never performs I/O."""
 
-    def __init__(self) -> None:
-        self._paths: dict[str, Path | None] = {}
-        self._properties: dict[Path, dict[str, Any]] = {}
+    def __init__(self, references: Iterable[IndexedAssetReference] = ()) -> None:
+        self._references = MappingProxyType(
+            {reference.object_path: reference for reference in references}
+        )
 
-    def register(
-        self,
-        object_path: str,
-        asset_path: Path | None,
-        properties: dict[str, Any] | None = None,
-    ) -> None:
-        self._paths[object_path] = asset_path
-
-        if asset_path is not None:
-            self._properties[asset_path] = properties or {}
-
-    def game_object(self, object_path: str) -> Path | None:
-        """Return a path resolved during indexing, without searching assets."""
-        return self._paths.get(object_path)
-
-    def properties(self, asset_path: Path) -> dict[str, Any]:
-        """Return properties loaded during indexing, without reading files."""
-        return self._properties.get(asset_path, {})
+    def resolve(self, reference: Any) -> IndexedAssetReference | None:
+        """Return a pre-indexed record for a serialized asset reference."""
+        object_path = game_path(reference)
+        return self._references.get(object_path) if object_path else None
 
 
 def _references(properties: dict[str, Any]):
@@ -78,25 +92,25 @@ def _references(properties: dict[str, Any]):
 
 def index_item_references(cache, items) -> IndexedAssetReferences:
     """Resolve every external asset reference used by item render schemas."""
-    indexed = IndexedAssetReferences()
+    indexed: dict[str, IndexedAssetReference] = {}
 
     for item in items:
         for reference in _references(item.properties):
             object_path = game_path(reference)
 
-            if not object_path or object_path in indexed._paths:
+            if not object_path or object_path in indexed:
                 continue
 
             asset_path = cache.game_object(object_path)
 
             if asset_path is None:
-                indexed.register(object_path, None)
+                indexed[object_path] = IndexedAssetReference(object_path, None, {})
                 continue
 
-            indexed.register(
+            indexed[object_path] = IndexedAssetReference(
                 object_path,
                 asset_path,
                 cache.properties(asset_path),
             )
 
-    return indexed
+    return IndexedAssetReferences(indexed.values())

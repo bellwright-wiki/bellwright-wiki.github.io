@@ -76,6 +76,8 @@ flowchart TD
 
 Each domain indexer is responsible for discovering and parsing its domain's assets and preparing the data required by its renderer.
 
+Domain cache instances remain private to their indexer. Returned index results contain renderer-ready models and data, not live domain caches. References that require data from another asset are resolved during indexing and exposed as immutable indexed records.
+
 Indexers also register entities in the shared registry. Asset paths serve as canonical identifiers, allowing entities to be referenced consistently across domains.
 
 The item indexer provides authoritative item names and output destinations. Other indexers may register fallback information when encountering item references, but cannot override authoritative records.
@@ -84,9 +86,9 @@ The item indexer provides authoritative item names and output destinations. Othe
 
 Renderers consume the completed results produced by their corresponding indexers.
 
-The shared entity registry provides canonical names and destinations for cross-domain references. Relative links are calculated from the generated page location, supporting documentation pages at different directory depths.
+The shared entity registry provides canonical names and destinations for cross-domain references. Renderers use it to generate consistent names and links from indexed asset identifiers. Relative links are calculated from the generated page location, supporting documentation pages at different directory depths.
 
-Renderers are responsible for generating Markdown, not discovering domain assets.
+Renderers are responsible for generating Markdown, not discovering domain assets. They do not receive live domain cache instances or load domain JSON files.
 
 ### Shared services
 

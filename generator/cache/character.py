@@ -41,6 +41,10 @@ class CharacterCache:
 
         return self._properties[path]
 
+    def loaded_paths(self) -> tuple[Path, ...]:
+        """Return the paths whose objects have been loaded into this cache."""
+        return tuple(sorted(self._objects, key=lambda path: path.as_posix().casefold()))
+
     def _json_files(self, root: Path, recursive: bool = True) -> tuple[Path, ...]:
         key = (root, recursive)
         if key not in self._file_lists:

@@ -217,16 +217,10 @@ def _render_data(page_groups: list[dict]) -> list[str]:
 def write_index_page(
     output: Path,
     page_groups: list[dict],
-    logo: Path,
+    version: str,
 ) -> None:
-    """Write the root documentation index."""
+    """Write the root documentation index from prepared site metadata."""
     output.parent.mkdir(parents=True, exist_ok=True)
-
-    version = (
-        (output.parent.parent / "assets" / "version")
-        .read_text(encoding="utf-8")
-        .strip()
-    )
 
     description = (
         "Bellwright Wiki covering quests, items, characters, animals, "

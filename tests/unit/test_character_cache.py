@@ -34,3 +34,14 @@ def test_character_cache_memoizes_properties(monkeypatch, tmp_path):
     assert cache.properties(source) == {"Name": "Brave"}
     assert cache.properties(source) == {"Name": "Brave"}
     assert calls == [source]
+
+
+def test_character_cache_exposes_loaded_paths_without_private_state(tmp_path):
+    cache = CharacterCache(tmp_path)
+    second = tmp_path / "z.json"
+    first = tmp_path / "a.json"
+
+    cache.objects(second)
+    cache.objects(first)
+
+    assert cache.loaded_paths() == (first, second)

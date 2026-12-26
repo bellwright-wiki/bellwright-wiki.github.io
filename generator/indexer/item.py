@@ -90,6 +90,6 @@ def index(assets_root: Path, registry):
         "populated_categories": populated_categories,
         "item_outputs": item_outputs,
         "unresolved": unresolved,
-        # The renderer receives only this pre-resolved, read-only lookup.
-        "cache": asset_references,
+        # The renderer receives only pre-resolved, read-only reference records.
+        "asset_references": asset_references,
     }

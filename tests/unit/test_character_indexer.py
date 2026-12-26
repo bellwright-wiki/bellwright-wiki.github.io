@@ -12,6 +12,9 @@ def test_character_indexer_registers_loaded_character_sources(monkeypatch, tmp_p
         def __init__(self, root):
             self._objects = {source: []}
 
+        def loaded_paths(self):
+            return tuple(self._objects)
+
     monkeypatch.setattr(character, "CharacterCache", Cache)
     monkeypatch.setattr(
         character, "discover_character_data", lambda cache: {"traits": []}
@@ -25,5 +28,6 @@ def test_character_indexer_registers_loaded_character_sources(monkeypatch, tmp_p
 
     registry = Registry()
     result = character.index(tmp_path, registry)
-    assert result["data"] == {"traits": []}
+    assert result == {"data": {"traits": []}}
+    assert "cache" not in result
     assert registry.calls == [(source, "character-data", "Trait")]
