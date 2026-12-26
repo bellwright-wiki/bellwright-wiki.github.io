@@ -1,12 +1,12 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.renderer.common import (
     _front_matter_value,
     _markdown_text,
     page_front_matter,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_common_renderer_front_matter_and_markdown_escaping():

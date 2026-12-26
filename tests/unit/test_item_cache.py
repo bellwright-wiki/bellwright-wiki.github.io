@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.cache.item import game_path, reference_name, string_value
+
+pytestmark = pytest.mark.unit
 
 
 def test_item_cache_reference_helpers_accept_unreal_shapes():

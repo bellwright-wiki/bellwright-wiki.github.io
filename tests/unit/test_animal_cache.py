@@ -1,13 +1,13 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.cache.animal import (
     AnimalCache,
     display_reference,
     reference_name,
     text_value,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_animal_cache_discovers_nested_assets_in_stable_order(tmp_path):

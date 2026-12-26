@@ -1,14 +1,14 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.animal_scanner import (
     _trait_effects,
     discover_horse_breeds,
     discover_livestock,
 )
+
+pytestmark = pytest.mark.unit
 
 
 class Cache:

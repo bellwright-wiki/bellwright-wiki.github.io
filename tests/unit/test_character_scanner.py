@@ -1,7 +1,5 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer.character_scanner import (
     asset_name,
     discover_character_data,
@@ -10,6 +8,8 @@ from generator.indexer.character_scanner import (
     reference_path,
     text_value,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_character_scanner_normalizes_text_references_and_enums():

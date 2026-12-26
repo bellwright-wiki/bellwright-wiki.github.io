@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer.item_scanner import _object_class_name, template_name
+
+pytestmark = pytest.mark.unit
 
 
 def test_item_scanner_normalizes_template_and_blueprint_class_names():

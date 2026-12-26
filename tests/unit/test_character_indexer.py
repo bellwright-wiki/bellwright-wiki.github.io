@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer import character
+
+pytestmark = pytest.mark.unit
 
 
 def test_character_indexer_registers_loaded_character_sources(monkeypatch, tmp_path):

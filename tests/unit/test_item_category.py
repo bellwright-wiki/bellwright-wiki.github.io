@@ -1,8 +1,6 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.item_category import (
     CategoryIndex,
@@ -11,6 +9,8 @@ from generator.indexer.item_category import (
     normalize_key,
     reference,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_category_index_builds_hierarchy_and_resolves_references():

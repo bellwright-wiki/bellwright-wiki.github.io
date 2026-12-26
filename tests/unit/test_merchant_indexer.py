@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer import merchant
+
+pytestmark = pytest.mark.unit
 
 
 def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_path):

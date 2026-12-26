@@ -1,7 +1,5 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.renderer.item_markdown import markdown_value, render_table
 from generator.renderer.item_schema_common import (
     asset_reference_name,
@@ -10,6 +8,8 @@ from generator.renderer.item_schema_common import (
     nested_value,
     nonzero_value,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_item_renderer_escapes_markdown_and_table_content():

@@ -1,12 +1,12 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.renderer.merchant import (
     _cell,
     _profession_slug,
     render_merchant_profession_page,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_merchant_renderer_escapes_cells_and_generates_profession_page():

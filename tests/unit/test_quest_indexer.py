@@ -1,11 +1,11 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.quest import _resolve_required_quests
 from generator.indexer.quest_model import Quest
+
+pytestmark = pytest.mark.unit
 
 
 def test_quest_indexer_resolves_required_quest_names_to_titles():

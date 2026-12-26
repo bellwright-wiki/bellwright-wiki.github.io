@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.cache.merchant import MerchantCache
+
+pytestmark = pytest.mark.unit
 
 
 def test_merchant_cache_handles_empty_asset_tree_and_unresolvable_refs(tmp_path):

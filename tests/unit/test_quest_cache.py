@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.cache.quest import QuestCache
+
+pytestmark = pytest.mark.unit
 
 
 def test_quest_cache_discovers_files_and_caches_path_list(tmp_path):

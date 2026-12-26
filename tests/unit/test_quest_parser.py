@@ -1,8 +1,6 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.quest_parser import (
     _float,
@@ -11,6 +9,8 @@ from generator.indexer.quest_parser import (
     parse_quest,
     quest_name_and_title,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_quest_parser_extracts_identity_and_localized_text():

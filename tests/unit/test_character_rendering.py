@@ -1,12 +1,12 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.renderer.character import (
     _cell,
     _format_category_heading,
     _format_duration,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_character_renderer_formats_values_and_headings():

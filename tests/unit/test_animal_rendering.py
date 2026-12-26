@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.renderer.animal import _cell, _table
+
+pytestmark = pytest.mark.unit
 
 
 def test_animal_renderer_escapes_table_cells_and_omits_empty_rows():

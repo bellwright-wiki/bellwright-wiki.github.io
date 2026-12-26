@@ -1,8 +1,6 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.quest_model import Quest
 from generator.indexer.quest_scanner import (
@@ -10,6 +8,8 @@ from generator.indexer.quest_scanner import (
     _category,
     _resolve_path_collisions,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_quest_scanner_filters_blacklisted_categories_and_matches_case_insensitively(

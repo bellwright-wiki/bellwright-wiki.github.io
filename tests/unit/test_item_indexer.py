@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer import item
+
+pytestmark = pytest.mark.unit
 
 
 def test_item_indexer_registers_items_as_authoritative(monkeypatch, tmp_path):

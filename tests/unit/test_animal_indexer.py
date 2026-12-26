@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.indexer import animal
+
+pytestmark = pytest.mark.unit
 
 
 def test_animal_indexer_registers_all_discovered_source_paths(monkeypatch, tmp_path):

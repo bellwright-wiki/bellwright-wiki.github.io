@@ -1,12 +1,12 @@
-import pytest
-
-pytestmark = pytest.mark.unit
-
 from pathlib import Path
+
+import pytest
 
 from generator.indexer.item_category import CategoryIndex, CategoryNode
 from generator.indexer.item_model import Item
 from generator.indexer.item_paths import index_slug, item_output_paths
+
+pytestmark = pytest.mark.unit
 
 
 def test_item_paths_generate_stable_unique_slugged_outputs(tmp_path):

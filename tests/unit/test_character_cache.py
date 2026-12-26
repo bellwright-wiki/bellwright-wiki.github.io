@@ -1,8 +1,8 @@
 import pytest
 
-pytestmark = pytest.mark.unit
-
 from generator.cache.character import CharacterCache
+
+pytestmark = pytest.mark.unit
 
 
 def test_character_cache_recursive_discovery_is_sorted_and_cached(tmp_path):
