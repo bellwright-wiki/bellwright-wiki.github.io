@@ -29,8 +29,7 @@
       ],
       "problemMatcher": [],
       "group": {
-        "kind": "build",
-        "isDefault": true
+        "kind": "build"
       },
     },
     {
@@ -75,6 +74,17 @@
         "kind": "test",
         "isDefault": true
       }
+    },
+    {
+      "label": "Build",
+      "dependsOn": [
+        "Generate docs",
+        "Run unit tests"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
     }
   ]
 }
