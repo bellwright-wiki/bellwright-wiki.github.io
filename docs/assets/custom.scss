@@ -23,12 +23,12 @@
 
   &::before {
     top: calc(50% - 0.45em);
-    border-bottom: 0.25em solid $border-gray-light;
+    border-bottom: 0.25em solid $border-gray;
   }
 
   &::after {
     top: calc(50% + 0.05em);
-    border-top: 0.25em solid $border-gray-light;
+    border-top: 0.25em solid $border-gray;
   }
 
   &[data-order="asc"] {
