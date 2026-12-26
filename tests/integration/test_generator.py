@@ -90,3 +90,13 @@ def test_generated_markdown_links_resolve_to_generated_files(generated_docs: Pat
 
 def test_generation_is_deterministic(generated_docs: Path):
     assert _snapshot(generated_docs)
+
+
+def test_generated_pages_contain_real_item_and_quest_content(generated_docs: Path):
+    pages = tuple(generated_docs.rglob("*.md"))
+    contents = [page.read_text(encoding="utf-8") for page in pages]
+    combined = "\n".join(contents)
+
+    assert "Simple Backpack Basket" in combined
+    assert "A Banquet of Gold" in combined
+    assert "Character Traits" in combined

@@ -39,6 +39,36 @@ def test_real_game_assets_are_discovered_across_domains(indexed_domains):
     assert len(registry.values()) > 2_000
 
 
+def test_merchant_index_discovers_real_npc_profiles_and_offers(indexed_domains):
+    results, _ = indexed_domains
+    merchants = results["merchants"]["merchants"]
+    by_title = {entry["title"]: entry for entry in merchants}
+
+    assert len(merchants) >= 50
+    assert results["merchants"]["unresolved"] == []
+
+    animal_merchant = by_title["Crasmere Animal Mechant"]
+    assert animal_merchant["npc"] == "Charles Reinold"
+    assert animal_merchant["profession"] == "Animal Merchant"
+    assert animal_merchant["location"] == "Crasmere"
+    assert {offer["item"] for offer in animal_merchant["offers"]} >= {
+        "Chicken",
+        "Goose",
+    }
+    assert all(offer["action"] == "Sells" for offer in animal_merchant["offers"])
+
+    herbalist = by_title["Aleks Amanita Herbalist Hermit"]
+    assert herbalist["npc"] == "Aleks Amanita"
+    assert herbalist["profession"] == "Herbalist"
+    assert herbalist["location"] == "Hermit"
+    garlic_offer = next(
+        offer for offer in herbalist["offers"] if offer["item"] == "Garlic"
+    )
+    assert garlic_offer["action"] == "Buys"
+    assert garlic_offer["quantity"] == "3–10"
+    assert garlic_offer["price"] == 10
+
+
 def test_item_index_registers_every_discovered_item_as_authoritative(
     indexed_domains,
 ):
@@ -91,3 +121,60 @@ def test_indexer_registration_is_independent_of_execution_order(assets_root):
         )
 
     assert registries[0] == registries[1]
+
+
+def test_cross_domain_item_references_resolve_to_authoritative_item_entities(
+    indexed_domains,
+):
+    results, registry = indexed_domains
+    quests_by_category = results["quests"]["quests"]
+    references = {
+        reference
+        for quests in quests_by_category.values()
+        for quest in quests
+        for step in quest.steps
+        for item in step.items
+        if (reference := item.asset_path)
+    }
+    references.update(
+        reward.asset_path
+        for quests in quests_by_category.values()
+        for quest in quests
+        for reward in quest.rewards
+        if reward.asset_path
+    )
+
+    assert len(references) >= 100
+    assert all(registry.get(reference) is not None for reference in references)
+    assert all(registry.get(reference).authoritative for reference in references)
+
+
+def test_cross_domain_character_effects_resolve_to_indexed_status_effects(
+    indexed_domains,
+):
+    results, _ = indexed_domains
+    character_data = results["characters"]["data"]
+    status_effects = character_data["status_effects"]
+    linked_effects = [
+        effect
+        for trait in character_data["traits"]
+        for effect in trait["status_effects"]
+    ]
+
+    assert linked_effects
+    assert all(effect["source"] in status_effects for effect in linked_effects)
+
+
+def test_item_output_destinations_are_unique_and_categories_are_indexed(
+    indexed_domains,
+):
+    results, _ = indexed_domains
+    item_data = results["items"]
+    category_index = item_data["category_index"]
+    items = item_data["items"]
+    destinations = tuple(item_data["item_outputs"].values())
+
+    assert len(destinations) == len(items)
+    assert len(set(destinations)) == len(destinations)
+    assert all(item.category_key in category_index.nodes for item in items)
+    assert all(item.path in item_data["item_outputs"] for item in items)

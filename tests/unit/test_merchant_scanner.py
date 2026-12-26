@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import pytest
 
 from generator.indexer.merchant_scanner import (
     _animal_offers,
     _display_name,
     _quantity,
+    _table_offers,
 )
 
 
@@ -58,3 +61,52 @@ def test_animal_merchant_offers_are_normalized_and_sorted():
     assert offers[1]["action"] == "Sells"
     assert offers[1]["quantity"] == "1–2"
     assert offers[1]["breed"] == "Black"
+
+
+@pytest.mark.unit
+def test_table_offers_resolve_item_names_and_sort_buy_orders_first():
+    item_path = Path("assets/IronIngot.json")
+
+    class FakeCache:
+        @staticmethod
+        def table_rows(_path):
+            return {
+                "sell": {
+                    "ItemClass": {"ObjectPath": "/Game/Items/Wood.Wood"},
+                    "bSellOrder": True,
+                    "MinQuantity": 2,
+                    "MaxQuantity": 5,
+                    "Price": 20,
+                },
+                "buy": {
+                    "ItemClass": {"ObjectPath": "/Game/Items/Iron.Iron"},
+                    "bSellOrder": False,
+                    "MinQuantity": 1,
+                    "MaxQuantity": 1,
+                    "Price": 10,
+                },
+                "invalid": {"bSellOrder": True},
+            }
+
+        @staticmethod
+        def referenced_asset(reference):
+            if not isinstance(reference, dict):
+                return None
+            path = reference.get("ObjectPath", "")
+            if path.endswith("Iron.Iron"):
+                return item_path
+            return None
+
+        @staticmethod
+        def properties(_path):
+            return {"Name": "Iron Ingot", "Icon": {"ObjectPath": "/Game/UI/Iron"}}
+
+    offers = _table_offers(FakeCache(), Path("orders.json"), {})
+
+    assert [offer["item"] for offer in offers] == ["Iron Ingot", "Wood"]
+    assert offers[0]["action"] == "Buys"
+    assert offers[0]["asset_path"] == item_path
+    assert offers[0]["quantity"] == "1"
+    assert offers[1]["action"] == "Sells"
+    assert offers[1]["quantity"] == "2–5"
+    assert offers[1]["price"] == 20
