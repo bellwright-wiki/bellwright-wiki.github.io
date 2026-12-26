@@ -5,11 +5,9 @@ from pathlib import Path
 from typing import Any
 
 from ..cache import icon
-from ..cache.animal import AnimalCache, display_reference, text_value
 from ..indexer.animal_model import (
     HorseBreed,
     HorseTier,
-    HorseTrait,
     Livestock,
     QuestAnimal,
 )
@@ -83,7 +81,8 @@ def _icon_cell(
 def write_livestock_page(
     output: Path,
     animals: list[Livestock],
-    cache: AnimalCache,
+    icons: dict[str, dict[str, Any]],
+    facilities: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
 ) -> None:
@@ -91,7 +90,7 @@ def write_livestock_page(
 
     for animal in animals:
         icon_html = _icon_cell(
-            animal.properties,
+            icons.get(animal.name, {}),
             icon_index,
             icon_out,
             "../",
@@ -138,39 +137,6 @@ def write_livestock_page(
         )
     )
 
-    facilities = []
-
-    for path in cache.husbandry_facilities():
-        if path.stem == "HorseBreedingHusbandryFacility":
-            continue
-
-        props = cache.properties(path)
-        name = text_value(props.get("FacilityName")) or path.stem
-        consumed = display_reference(props.get("ConsumedItem"))
-        outputs = props.get("PossibleOutputs")
-        output_text = []
-
-        if isinstance(outputs, list):
-            for entry in outputs:
-                if isinstance(entry, dict):
-                    item = display_reference(entry.get("Key"))
-                    amount = entry.get("Value")
-
-                    if item:
-                        output_text.append(
-                            f"{item} × {amount}" if amount is not None else item
-                        )
-
-        facilities.append(
-            {
-                "Facility": name,
-                "Consumed item": consumed,
-                "Configured possible outputs": ", ".join(output_text),
-                "Investment cost": props.get("InvestmentCost", ""),
-                "Construction points": props.get("ConstructionPointsCost", ""),
-            }
-        )
-
     sections.extend(
         [
             "## Husbandry Facilities",
@@ -204,8 +170,8 @@ def write_horses_page(
     output: Path,
     breeds: list[HorseBreed],
     tiers: list[HorseTier],
-    traits: list[HorseTrait],
-    cache: AnimalCache,
+    trait_rows: list[dict[str, Any]],
+    facilities: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
 ) -> None:
@@ -268,38 +234,7 @@ def write_horses_page(
         )
     )
 
-    horse_facilities = []
-
-    for path in cache.husbandry_facilities():
-        if path.stem != "HorseBreedingHusbandryFacility":
-            continue
-
-        props = cache.properties(path)
-        outputs = props.get("PossibleOutputs")
-        output_text = []
-
-        if isinstance(outputs, list):
-            for entry in outputs:
-                if isinstance(entry, dict):
-                    item = display_reference(entry.get("Key"))
-                    amount = entry.get("Value")
-
-                    if item:
-                        output_text.append(
-                            f"{item} × {amount}" if amount is not None else item
-                        )
-
-        horse_facilities.append(
-            {
-                "Facility": text_value(props.get("FacilityName")) or path.stem,
-                "Consumed item": display_reference(props.get("ConsumedItem")),
-                "Configured possible outputs": ", ".join(output_text),
-                "Investment cost": props.get("InvestmentCost", ""),
-                "Construction points": props.get("ConstructionPointsCost", ""),
-            }
-        )
-
-    if horse_facilities:
+    if facilities:
         sections.extend(
             [
                 "## Horse Husbandry",
@@ -316,44 +251,29 @@ def write_horses_page(
                     "Investment cost",
                     "Construction points",
                 ],
-                horse_facilities,
+                facilities,
             )
         )
 
-    trait_rows = []
+    rows = []
 
-    for trait in traits:
+    for trait in trait_rows:
         icon_html = _icon_cell(
-            trait.properties,
+            trait.get("Icon properties", {}),
             icon_index,
             icon_out,
             "../",
-            trait.name,
+            trait.get("Trait", ""),
         )
 
-        incompatible = trait.properties.get("IncompatibleTraits")
-        incompatible_names = []
-
-        if isinstance(incompatible, list):
-            for reference in incompatible:
-                name = display_reference(reference)
-
-                if name and name not in incompatible_names:
-                    incompatible_names.append(name)
-
-        polarity = str(trait.properties.get("Polarity", "")).rsplit("::", 1)[-1]
-
-        if polarity not in ("Positive", "Negative"):
-            polarity = "Not specified"
-
-        trait_rows.append(
+        rows.append(
             {
                 "Icon": icon_html,
-                "Trait": trait.name,
-                "Polarity": polarity,
-                "Description": trait.description,
-                "Effects": "\n".join(trait.effects),
-                "Incompatible traits": "\n".join(incompatible_names),
+                "Trait": trait.get("Trait", ""),
+                "Polarity": trait.get("Polarity", ""),
+                "Description": trait.get("Description", ""),
+                "Effects": trait.get("Effects", ""),
+                "Incompatible traits": trait.get("Incompatible traits", ""),
             }
         )
 
@@ -374,7 +294,7 @@ def write_horses_page(
                 "Effects",
                 "Incompatible traits",
             ],
-            trait_rows,
+            rows,
         )
     )
 
@@ -387,100 +307,35 @@ def write_horses_page(
     )
 
 
-def _skill_template_name(path: Path) -> str:
-    return path.stem
-
-
-def _skill_range(value: Any) -> str:
-    if not isinstance(value, dict):
-        return ""
-
-    minimum = value.get("Min")
-    maximum = value.get("Max")
-
-    if minimum is None or maximum is None:
-        return ""
-
-    return f"{minimum}–{maximum}"
-
-
 def write_animal_skills_page(
     output: Path,
-    cache: AnimalCache,
+    skill_rows: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
-) -> int:
+) -> None:
     rows = []
-    template_count = 0
 
-    for path in cache.animal_skill_templates():
-        props = cache.properties(path)
-        skill_levels = props.get("SkillLevels")
-        potential_levels = props.get("PotentialMaxSkillLevels")
-
-        if not isinstance(skill_levels, list):
-            continue
-
-        potential_by_skill = {}
-
-        if isinstance(potential_levels, list):
-            for entry in potential_levels:
-                if not isinstance(entry, dict):
-                    continue
-
-                key = entry.get("Key")
-
-                if isinstance(key, str):
-                    potential_by_skill[key] = entry.get("Value", "")
-
-        template_count += 1
-        animal = path.parent.name
-        template = _skill_template_name(path)
-
-        animal_path = cache.animals_root / f"{animal}Template.json"
-        animal_properties = cache.properties(animal_path)
-        icon_html = _icon_cell(
-            animal_properties,
-            icon_index,
-            icon_out,
-            "../",
-            animal,
-        )
-
-        skills = []
-
-        for entry in skill_levels:
-            if not isinstance(entry, dict):
-                continue
-
-            key = entry.get("Key")
-
-            if not isinstance(key, str):
-                continue
-
-            skill = key.rsplit("::", 1)[-1]
-            starting_range = _skill_range(entry.get("Value"))
-            potential = potential_by_skill.get(key, "")
-
-            details = [f"{skill}: {starting_range}"]
-
-            if potential != "":
-                details.append(f"max {potential}")
-
-            skills.append(" ".join(details))
-
+    for skill in skill_rows:
         rows.append(
             {
-                "Icon": icon_html,
-                "Animal": animal,
-                "Skill template": template,
-                "Skills": "\n".join(skills),
+                "Icon": _icon_cell(
+                    skill.get("Icon properties", {}),
+                    icon_index,
+                    icon_out,
+                    "../",
+                    skill.get("Animal", ""),
+                ),
+                "Animal": skill.get("Animal", ""),
+                "Skill template": skill.get("Skill template", ""),
+                "Skills": skill.get("Skills", ""),
             }
         )
 
-    sections = []
-
-    sections.extend(
+    _write_page(
+        output,
+        "Animal Skills",
+        "Animal skill templates with starting skill ranges "
+        "and potential maximum levels.",
         _table(
             [
                 "Icon",
@@ -489,116 +344,15 @@ def write_animal_skills_page(
                 "Skills",
             ],
             rows,
-        )
+        ),
     )
-
-    _write_page(
-        output,
-        "Animal Skills",
-        "Animal skill templates with starting skill ranges "
-        "and potential maximum levels.",
-        sections,
-    )
-
-    return template_count
-
-
-def _equipment_template_name(path: Path) -> str:
-    return path.stem
-
-
-def _equipment_probability(value: Any) -> str:
-    if not isinstance(value, (int, float)):
-        return ""
-
-    return f"{value:.0%}"
-
-
-def _equipment_amount(value: Any) -> str:
-    if not isinstance(value, dict):
-        return ""
-
-    minimum = value.get("Min")
-    maximum = value.get("Max")
-
-    if minimum is None or maximum is None:
-        return ""
-
-    if minimum == maximum:
-        return str(minimum)
-
-    return f"{minimum}–{maximum}"
 
 
 def write_animal_equipment_page(
     output: Path,
-    cache: AnimalCache,
-) -> int:
-    horse_rows = []
-    inventory_rows = []
-    template_count = 0
-
-    for path in cache.animal_equipment_templates():
-        props = cache.properties(path)
-
-        if not props:
-            continue
-
-        template = _equipment_template_name(path)
-        horse_items = []
-
-        for entries in props.values():
-            if not isinstance(entries, list):
-                continue
-
-            for entry in entries:
-                if not isinstance(entry, dict):
-                    continue
-
-                if "ItemTemplate" not in entry or "Probability" not in entry:
-                    continue
-
-                item = display_reference(entry.get("ItemTemplate"))
-
-                if not item:
-                    continue
-
-                probability = _equipment_probability(entry.get("Probability"))
-                horse_items.append(f"{item}: {probability}")
-
-        if horse_items:
-            template_count += 1
-            horse_rows.append(
-                {
-                    "Equipment template": template,
-                    "Item (Probability)": "<br>".join(horse_items),
-                }
-            )
-            continue
-
-        inventory_items = props.get("InventoryItems")
-
-        if isinstance(inventory_items, list):
-            template_count += 1
-
-            for entry in inventory_items:
-                if not isinstance(entry, dict):
-                    continue
-
-                item = display_reference(entry.get("ItemTemplate"))
-
-                if not item:
-                    continue
-
-                inventory_rows.append(
-                    {
-                        "Equipment template": template,
-                        "Item": item,
-                        "Chance": _equipment_probability(entry.get("Chance")),
-                        "Amount": _equipment_amount(entry.get("AmountRange")),
-                    }
-                )
-
+    horse_rows: list[dict[str, Any]],
+    inventory_rows: list[dict[str, Any]],
+) -> None:
     sections = []
 
     if horse_rows:
@@ -646,8 +400,6 @@ def write_animal_equipment_page(
         "including items, probabilities, and quantities.",
         sections,
     )
-
-    return template_count
 
 
 def write_quest_animals_page(
@@ -698,31 +450,47 @@ def write_quest_animals_page(
 def render(
     indexed, docs: Path, icon_out: Path, icon_index: icon.IconCache, registry
 ) -> dict:
-    """Render all animal pages from the indexed animal cache and models."""
-    cache = indexed["cache"]
+    """Render animal pages using only indexed data and shared render services."""
     output = docs / "animals"
     output.mkdir(parents=True, exist_ok=True)
+
     write_livestock_page(
         output / "livestock.md",
         indexed["livestock"],
-        cache,
+        indexed["livestock_icons"],
+        indexed["livestock_facilities"],
         icon_index,
         icon_out,
     )
+
     write_horses_page(
         output / "horses.md",
         indexed["breeds"],
         indexed["tiers"],
-        indexed["traits"],
-        cache,
+        indexed["trait_rows"],
+        indexed["horse_facilities"],
         icon_index,
         icon_out,
     )
-    skills_count = write_animal_skills_page(
-        output / "skills.md", cache, icon_index, icon_out
+
+    write_animal_skills_page(
+        output / "skills.md",
+        indexed["skill_rows"],
+        icon_index,
+        icon_out,
     )
-    equipment_count = write_animal_equipment_page(output / "equipment.md", cache)
-    write_quest_animals_page(output / "quest-animals.md", indexed["quest_animals"])
+
+    write_animal_equipment_page(
+        output / "equipment.md",
+        indexed["horse_equipment_rows"],
+        indexed["inventory_equipment_rows"],
+    )
+
+    write_quest_animals_page(
+        output / "quest-animals.md",
+        indexed["quest_animals"],
+    )
+
     logging.getLogger(__name__).info(
         "Animals: livestock=%s, breeds=%s, tiers=%s, traits=%s, "
         "skill templates=%s, equipment templates=%s, quest=%s",
@@ -730,10 +498,11 @@ def render(
         len(indexed["breeds"]),
         len(indexed["tiers"]),
         len(indexed["traits"]),
-        skills_count,
-        equipment_count,
+        indexed["skills_count"],
+        indexed["equipment_count"],
         len(indexed["quest_animals"]),
     )
+
     return {
         "title": "Animals",
         "pages": [
