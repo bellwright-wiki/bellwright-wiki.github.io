@@ -111,13 +111,41 @@ The GitHub Pages workflow runs the generator before building the Jekyll site and
 
 ## Testing
 
-The devcontainer installs pytest and Ruff automatically.
+The test suite is organized into two main categories:
 
-The test suite runs on every push to every branch. Tests are marked by scope (`unit`, `integration`, `assets`, and `slow`) so execution can be adjusted later, but CI currently runs all tests without marker filtering.
+- **Unit tests** (`unit`) verify isolated functions and components independently of the real game assets. They use synthetic data and temporary filesystem fixtures to cover behavior, edge cases, and data transformations.
+- **Integration tests** (`integration`) exercise multiple components together using the extracted game assets. They cover cross-domain indexing, asset integrity, and complete documentation generation.
 
-Integration tests use the checked-out `assets/` submodule as their primary dataset
+Additional markers identify tests with specific execution requirements:
 
-Synthetic data is limited to isolated edge cases that are not reliably represented in the game exports.
+- `assets` identifies tests that require the extracted game asset submodule.
+- `slow` identifies comparatively expensive tests, such as complete documentation generation.
+
+These markers can be combined with the main test categories.
+
+Run all tests from the repository root:
+
+```bash
+pytest
+```
+
+Run only unit tests:
+
+```bash
+pytest -m unit
+```
+
+Run all tests except unit tests:
+
+```bash
+pytest -m "not unit"
+```
+
+The test suite runs on every push to every branch. CI executes unit tests first, followed by all remaining tests, including integration tests.
+
+Integration tests validate actual game data rather than relying on synthetic datasets. Synthetic data is reserved for isolated unit-test scenarios and edge cases that do not require real game exports.
+
+The full-generation integration tests also verify generated documentation structure, internal Markdown links, and deterministic output across consecutive runs.
 
 ## Deployment
 
