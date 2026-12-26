@@ -76,18 +76,17 @@
     });
   }
 
-  // Homepage logo animation and tooltip
+  // Logo animation
 
   function initializeLogo() {
-    const logo = document.querySelector(SELECTORS.logo);
-    logo?.setAttribute("title", "Freedom is just one ring away");
-
-    logo?.addEventListener("click", (event) => {
-      const logo = event.currentTarget;
-      logo.classList.remove("ringing");
-      void logo.offsetWidth;
-      logo.classList.add("ringing");
-    });
+    document
+      .querySelector(SELECTORS.logo)
+      ?.addEventListener("click", (event) => {
+        const logo = event.currentTarget;
+        logo.classList.remove("ringing");
+        void logo.offsetWidth;
+        logo.classList.add("ringing");
+      });
   }
 
   // Pagefind search and navigation analytics
