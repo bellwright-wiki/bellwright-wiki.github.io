@@ -104,6 +104,8 @@ FIELDS: dict[str, FieldExtractor] = {
     # Horse equipment
     "Horse Slot": field("HorseSlot", transform=enum_value),
     "Agility Bonus": nested_field("HorseStats", "AgilityBonus"),
+    "Maneuverability Bonus": nested_field("HorseStats", "ManeuverabilityBonus"),
+    "Extra Inventory Slots": nested_field("HorseStats", "ExtraInventorySlots"),
     "Horse Armor": nested_field("HorseStats", "Armor"),
     # Condition and special properties
     "Durability": field("MaxDurability"),
