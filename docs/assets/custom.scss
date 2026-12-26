@@ -1,0 +1,212 @@
+---
+---
+
+@import "primer-support/lib/variables/colors";
+
+// Table sorting
+
+.sortable {
+  position: relative;
+  padding-right: 1.5em !important;
+  cursor: pointer;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0.5em;
+    width: 0;
+    height: 0;
+    border-left: 0.25em solid transparent;
+    border-right: 0.25em solid transparent;
+  }
+
+  &::before {
+    top: calc(50% - 0.45em);
+    border-bottom: 0.25em solid $border-gray-dark;
+  }
+
+  &::after {
+    top: calc(50% + 0.05em);
+    border-top: 0.25em solid $border-gray-dark;
+  }
+
+  &[data-order="asc"] {
+    &::before {
+      border-bottom-color: currentColor;
+    }
+
+    &::after {
+      display: none;
+    }
+  }
+
+  &[data-order="desc"] {
+    &::before {
+      display: none;
+    }
+
+    &::after {
+      border-top-color: currentColor;
+    }
+  }
+}
+
+// Logo
+
+.logo {
+  width: 96px;
+  aspect-ratio: 660 / 795;
+  margin: 0 auto;
+  cursor: pointer;
+  transform-origin: top center;
+  background: url("T_Logo.webp") center / contain no-repeat;
+
+  &.ringing {
+    animation: bell-ring 1s ease-in-out;
+  }
+}
+
+@keyframes bell-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  10% {
+    transform: rotate(8deg);
+  }
+  20% {
+    transform: rotate(-8deg);
+  }
+  30% {
+    transform: rotate(7deg);
+  }
+  40% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+  90% {
+    transform: rotate(1deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+// Homepage
+
+.markdown-body {
+  position: relative;
+
+  > h1:has(> a) {
+    border-bottom: none !important;
+
+    a {
+      display: block;
+      width: 48px;
+      aspect-ratio: 660 / 795;
+      font-size: 0;
+      background: url("T_Logo.webp") center / contain no-repeat;
+    }
+  }
+}
+
+// Data groups
+
+.data-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 2rem;
+  align-items: start;
+
+  h2 {
+    margin-top: 0;
+  }
+
+  ul {
+    margin-top: 0.5rem;
+  }
+}
+
+// Search
+
+.site-search {
+  position: absolute;
+  top: 0;
+  right: 1rem;
+  z-index: 10;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+
+  &::before {
+    top: 50%;
+    left: 0.75rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 0.14rem solid currentColor;
+    border-radius: 50%;
+    transform: translateY(-60%);
+  }
+
+  &::after {
+    top: 50%;
+    left: 1.38rem;
+    width: 0.4rem;
+    height: 0.14rem;
+    border-radius: 0.1rem;
+    background: currentColor;
+    transform: translateY(0.18rem) rotate(45deg);
+    transform-origin: left center;
+  }
+
+  #search-input {
+    width: min(16rem, 32vw);
+    padding: 0.5rem 1rem 0.5rem 2.25rem;
+  }
+}
+
+#search-results {
+  margin-bottom: 1.5rem;
+
+  &:empty {
+    display: none;
+  }
+
+  mark {
+    padding: 0 0.1em;
+    border-radius: 2px;
+    color: inherit;
+    background-color: $highlight-yellow;
+  }
+}
+
+// Game icons
+
+.markdown-body {
+  table img[src*="assets/icons/"] {
+    width: 40px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  img.item-icon {
+    width: 128px;
+    height: 128px;
+    object-fit: contain;
+  }
+}

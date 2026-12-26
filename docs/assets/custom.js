@@ -1,139 +1,226 @@
-// table sorting
+(() => {
+  "use strict";
 
-document.querySelectorAll("table").forEach((table) => {
-    const headers = table.querySelectorAll("thead th");
+  const SELECTORS = {
+    markdownBody: ".markdown-body",
+    table: "table",
+    logo: ".logo",
+  };
+
+  function trackAnalyticsEvent(name, parameters) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, parameters);
+    }
+  }
+
+  // Table sorting
+
+  function compareCells(left, right, ascending) {
+    const x = left.trim();
+    const y = right.trim();
+    const nx = Number(x);
+    const ny = Number(y);
+
+    if (x !== "" && y !== "" && !Number.isNaN(nx) && !Number.isNaN(ny)) {
+      return ascending ? nx - ny : ny - nx;
+    }
+
+    return ascending ? x.localeCompare(y) : y.localeCompare(x);
+  }
+
+  function sortTable(table, header, column) {
     const tbody = table.querySelector("tbody");
+    if (!tbody) return;
 
-    if (!headers.length || !tbody) return;
+    const headers = table.querySelectorAll("thead th");
+    const ascending = header.dataset.order !== "asc";
+    const rows = [...tbody.rows];
 
-    headers.forEach((header, column) => {
+    rows.sort((left, right) => {
+      const x = left.cells[column]?.textContent ?? "";
+      const y = right.cells[column]?.textContent ?? "";
+      return compareCells(x, y, ascending);
+    });
+
+    rows.forEach((row) => tbody.appendChild(row));
+
+    headers.forEach((cell) => {
+      delete cell.dataset.order;
+      cell.removeAttribute("aria-sort");
+    });
+
+    header.dataset.order = ascending ? "asc" : "desc";
+    header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+  }
+
+  function initializeTableSorting() {
+    document.querySelectorAll(SELECTORS.table).forEach((table) => {
+      const headers = table.querySelectorAll("thead th");
+      if (!headers.length || !table.querySelector("tbody")) return;
+
+      headers.forEach((header, column) => {
         header.classList.add("sortable");
+        header.tabIndex = header.tabIndex < 0 ? 0 : header.tabIndex;
 
         header.addEventListener("click", () => {
-            const ascending = header.dataset.order !== "asc";
-            const rows = [...tbody.rows];
-
-            rows.sort((a, b) => {
-                const x = a.cells[column]?.textContent.trim() ?? "";
-                const y = b.cells[column]?.textContent.trim() ?? "";
-
-                const nx = Number(x);
-                const ny = Number(y);
-
-                if (
-                    x !== "" &&
-                    y !== "" &&
-                    !Number.isNaN(nx) &&
-                    !Number.isNaN(ny)
-                ) {
-                    return ascending ? nx - ny : ny - nx;
-                }
-
-                return ascending
-                    ? x.localeCompare(y)
-                    : y.localeCompare(x);
-            });
-
-            rows.forEach((row) => tbody.appendChild(row));
-
-            headers.forEach((other) => {
-                delete other.dataset.order;
-            });
-
-            header.dataset.order = ascending ? "asc" : "desc";
+          sortTable(table, header, column);
         });
+
+        header.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+
+          event.preventDefault();
+          sortTable(table, header, column);
+        });
+      });
     });
-});
+  }
 
-// logo
+  // Logo animation
 
-document.querySelector(".logo")?.addEventListener("click", (event) => {
-    const logo = event.currentTarget;
-    logo.classList.remove("ringing");
-    void logo.offsetWidth;
-    logo.classList.add("ringing");
-});
+  function initializeLogo() {
+    document
+      .querySelector(SELECTORS.logo)
+      ?.addEventListener("click", (event) => {
+        const logo = event.currentTarget;
+        logo.classList.remove("ringing");
+        void logo.offsetWidth;
+        logo.classList.add("ringing");
+      });
+  }
 
-// Pagefind search
+  // Pagefind search and navigation analytics
 
-const markdownBody = document.querySelector(".markdown-body");
+  function createSearchElement() {
+    const container = document.createElement("div");
+    const icon = document.createElement("span");
+    const input = document.createElement("input");
+    const results = document.createElement("div");
 
-if (markdownBody) {
+    container.className = "site-search";
+    container.dataset.pagefindIgnore = "";
+
+    icon.className = "site-search-icon";
+    icon.setAttribute("aria-hidden", "true");
+
+    input.id = "search-input";
+    input.className = "form-control input-block";
+    input.type = "search";
+    input.placeholder = "Search Wiki";
+    input.autocomplete = "off";
+    input.setAttribute("aria-label", "Search Wiki");
+
+    results.id = "search-results";
+    results.setAttribute("aria-live", "polite");
+    results.dataset.pagefindIgnore = "";
+
+    container.append(icon, input);
+
+    return { container, input, results };
+  }
+
+  function initializeSearch(markdownBody) {
     const firstHeading = markdownBody.querySelector("h1");
-    const siteSearch = document.createElement("div");
-    const searchIcon = document.createElement("span");
-    const searchInput = document.createElement("input");
-    const searchResults = document.createElement("div");
+    const scriptUrl = document.currentScript?.src;
 
-    siteSearch.className = "site-search";
-    siteSearch.dataset.pagefindIgnore = "";
+    if (!firstHeading || !scriptUrl) return;
 
-    searchIcon.className = "site-search-icon";
-    searchIcon.setAttribute("aria-hidden", "true");
+    const { container, input, results } = createSearchElement();
+    firstHeading.after(container, results);
 
-    searchInput.id = "search-input";
-    searchInput.className = "form-control input-block";
-    searchInput.type = "search";
-    searchInput.placeholder = "Search Wiki";
-    searchInput.autocomplete = "off";
-    searchInput.setAttribute("aria-label", "Search Wiki");
-
-    searchResults.id = "search-results";
-    searchResults.setAttribute("aria-live", "polite");
-    searchResults.dataset.pagefindIgnore = "";
-
-    siteSearch.append(searchIcon, searchInput);
-    firstHeading.after(siteSearch, searchResults);
-
-    const scriptUrl = document.currentScript.src;
-    let pagefind;
+    let pagefindPromise;
     let searchRequest = 0;
 
-    searchInput.addEventListener("input", async () => {
-        const query = searchInput.value.trim();
-        const request = ++searchRequest;
-
-        if (!query) {
-            searchResults.replaceChildren();
-            return;
-        }
-
-        pagefind ??= await import(
-            new URL("../pagefind/pagefind.js", scriptUrl)
-        ).then(async (module) => {
-            const siteRoot = new URL("../", scriptUrl);
-            await module.options({ baseUrl: siteRoot.pathname });
-            return module;
+    function loadPagefind() {
+      pagefindPromise ??= import(new URL("../pagefind/pagefind.js", scriptUrl))
+        .then(async (module) => {
+          const siteRoot = new URL("../", scriptUrl);
+          await module.options({ baseUrl: siteRoot.pathname });
+          return module;
+        })
+        .catch((error) => {
+          pagefindPromise = undefined;
+          throw error;
         });
 
-        const search = await pagefind.debouncedSearch(query);
+      return pagefindPromise;
+    }
 
-        if (request !== searchRequest || search === null) return;
+    function renderResults(items) {
+      results.replaceChildren();
 
-        const results = await Promise.all(
-            search.results.slice(0, 20).map((result) => result.data())
-        );
+      if (!items.length) {
+        results.textContent = "No results found.";
+        return;
+      }
 
-        searchResults.replaceChildren();
+      items.forEach((item) => {
+        const article = document.createElement("article");
+        const heading = document.createElement("h2");
+        const link = document.createElement("a");
+        const excerpt = document.createElement("p");
 
-        if (!results.length) {
-            searchResults.textContent = "No results found.";
-            return;
-        }
+        article.className = "search-result";
+        link.href = item.url;
+        link.textContent = item.meta.title;
+        excerpt.innerHTML = item.excerpt;
 
-        results.forEach((result) => {
-            const article = document.createElement("article");
-            const heading = document.createElement("h2");
-            const link = document.createElement("a");
-            const excerpt = document.createElement("p");
+        heading.append(link);
+        article.append(heading, excerpt);
+        results.append(article);
+      });
+    }
 
-            article.className = "search-result";
-            link.href = result.url;
-            link.textContent = result.meta.title;
-            excerpt.innerHTML = result.excerpt;
-            heading.append(link);
-            article.append(heading, excerpt);
-            searchResults.append(article);
-        });
+    input.addEventListener("input", async () => {
+      const query = input.value.trim();
+      const request = ++searchRequest;
+
+      if (!query) {
+        results.replaceChildren();
+        return;
+      }
+
+      const pagefind = await loadPagefind();
+      if (request !== searchRequest) return;
+
+      const search = await pagefind.debouncedSearch(query);
+      if (request !== searchRequest || search === null) return;
+
+      const items = await Promise.all(
+        search.results.slice(0, 20).map((result) => result.data()),
+      );
+
+      if (request !== searchRequest) return;
+
+      trackAnalyticsEvent("search", { search_term: query });
+      renderResults(items);
     });
-}
+
+    markdownBody.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+
+      const link = event.target.closest("a[href]");
+      if (!link || link.hasAttribute("download")) return;
+
+      const destination = new URL(link.href, window.location.href);
+
+      if (destination.origin !== window.location.origin) return;
+      if (destination.pathname === window.location.pathname) return;
+
+      trackAnalyticsEvent("select_content", {
+        content_type: "wiki_entity",
+        content_id: destination.pathname,
+        link_text: link.textContent.trim(),
+        link_url: destination.href,
+      });
+    });
+  }
+
+  initializeTableSorting();
+  initializeLogo();
+
+  const markdownBody = document.querySelector(SELECTORS.markdownBody);
+  if (markdownBody) {
+    initializeSearch(markdownBody);
+  }
+})();
