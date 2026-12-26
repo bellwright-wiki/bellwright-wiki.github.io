@@ -5,6 +5,7 @@
     markdownBody: ".markdown-body",
     table: "table",
     logo: ".logo",
+    homepageLogo: ".markdown-body > h1:has(> a) > a",
   };
 
   function trackAnalyticsEvent(name, parameters) {
@@ -76,17 +77,20 @@
     });
   }
 
-  // Logo animation
+  // Logo animation and tooltip
 
   function initializeLogo() {
-    document
-      .querySelector(SELECTORS.logo)
-      ?.addEventListener("click", (event) => {
-        const logo = event.currentTarget;
-        logo.classList.remove("ringing");
-        void logo.offsetWidth;
-        logo.classList.add("ringing");
-      });
+    const logo = document.querySelector(SELECTORS.logo);
+    const homepageLogo = document.querySelector(SELECTORS.homepageLogo);
+
+    homepageLogo?.setAttribute("title", "Give the bell a ring");
+
+    logo?.addEventListener("click", (event) => {
+      const clickedLogo = event.currentTarget;
+      clickedLogo.classList.remove("ringing");
+      void clickedLogo.offsetWidth;
+      clickedLogo.classList.add("ringing");
+    });
   }
 
   // Pagefind search and navigation analytics
