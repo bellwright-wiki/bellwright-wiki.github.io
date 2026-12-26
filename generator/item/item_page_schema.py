@@ -22,6 +22,7 @@ FIELDS: dict[str, FieldExtractor] = {
     # Identity and progression
     "Name": field("Name"),
     "Description": field("Description"),
+    "Category": field("Category", transform=asset_reference_name),
     "Rarity": field("Rarity", transform=asset_reference_name),
     "Tier": tier("Tier"),
     "Minimum Skill Level": field("MinSkillLevel"),
@@ -100,6 +101,12 @@ FIELDS: dict[str, FieldExtractor] = {
     "Speed Reduction": field("SpeedReduction", transform=nonzero_value),
     "Movement Speed Reduction": field("MovementSpeedReduction"),
     "Movement Acceleration Reduction": field("MovementAccelerationReduction"),
+    # Horse equipment
+    "Horse Slot": field("HorseSlot", transform=enum_value),
+    "Agility Bonus": nested_field("HorseStats", "AgilityBonus"),
+    "Maneuverability Bonus": nested_field("HorseStats", "ManeuverabilityBonus"),
+    "Extra Inventory Slots": nested_field("HorseStats", "ExtraInventorySlots"),
+    "Horse Armor": nested_field("HorseStats", "Armor"),
     # Condition and special properties
     "Durability": field("MaxDurability"),
     "Repair Value": field("RepairValue"),
