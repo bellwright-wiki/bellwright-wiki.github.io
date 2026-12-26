@@ -71,7 +71,13 @@ def test_quest_item_references_use_canonical_registry_names_and_links(tmp_path):
     source = tmp_path / "docs" / "quests" / "main" / "quest.md"
     target = tmp_path / "docs" / "items" / "iron-ingot.md"
     registry = EntityRegistry()
-    registry.register(asset_path, "item", "Iron Ingot", target, authoritative=True)
+    registry.register(
+        "Bellwright/Content/Items/IronIngot.json",
+        "item",
+        "Iron Ingot",
+        target,
+        authoritative=True,
+    )
 
     result = _format_item_list(
         (QuestItem("Old Name", 2, 2, asset_path),),
@@ -80,3 +86,43 @@ def test_quest_item_references_use_canonical_registry_names_and_links(tmp_path):
     )
 
     assert result == "[Iron Ingot](../../items/iron-ingot.md) x 2"
+
+
+@pytest.mark.unit
+def test_quest_page_links_step_items_and_direct_item_rewards(tmp_path):
+    from generator.entity import EntityRegistry
+
+    assets_item_path = "Bellwright/Content/Mist/Data/Items/IronIngot.json"
+    unreal_item_path = "/Game/Mist/Data/Items/IronIngot.IronIngot"
+    source = tmp_path / "docs" / "quests" / "main" / "quest.md"
+    target = tmp_path / "docs" / "items" / "iron-ingot.md"
+    registry = EntityRegistry()
+    registry.register(
+        assets_item_path,
+        "item",
+        "Iron Ingot",
+        target,
+        authoritative=True,
+    )
+    quest = Quest(
+        name="CollectIron",
+        category="Main",
+        source=Path("quest.json"),
+        relative_path=("CollectIron",),
+        title="Collect Iron",
+        steps=(
+            QuestStep(
+                name="Gather materials",
+                source=Path("step.json"),
+                items=(QuestItem("IronIngot", 2, 2, unreal_item_path),),
+            ),
+        ),
+        rewards=(QuestReward("IronIngot", 1, 1, asset_path=unreal_item_path),),
+    )
+
+    _write_quest_page(source, quest, registry)
+    rendered = source.read_text(encoding="utf-8")
+
+    expected_link = "[Iron Ingot](../../items/iron-ingot.md)"
+    assert f"{expected_link} x 2" in rendered
+    assert f"- {expected_link} x 1" in rendered

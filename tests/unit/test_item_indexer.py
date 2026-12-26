@@ -9,8 +9,20 @@ from generator.indexer.item_references import (
 pytestmark = pytest.mark.unit
 
 
-def test_item_indexer_registers_items_as_authoritative(monkeypatch, tmp_path):
-    source = tmp_path / "Sword.json"
+def test_item_indexer_registers_asset_relative_paths_as_authoritative(
+    monkeypatch,
+    tmp_path,
+):
+    assets_root = tmp_path / "assets"
+    source = (
+        assets_root
+        / "Bellwright"
+        / "Content"
+        / "Mist"
+        / "Data"
+        / "Items"
+        / "Sword.json"
+    )
 
     class Cache:
         def __init__(self, root):
@@ -52,13 +64,16 @@ def test_item_indexer_registers_items_as_authoritative(monkeypatch, tmp_path):
             self.calls.append((args, kwargs))
 
     registry = Registry()
-    result = item.index(tmp_path, registry)
+    result = item.index(assets_root, registry)
 
     assert result["items"] == [item_obj]
     assert isinstance(result["asset_references"], IndexedAssetReferences)
     assert (
         result["asset_references"].resolve({"ObjectPath": "/Game/Unknown.Unknown"})
         is None
+    )
+    assert registry.calls[0][0][0].as_posix() == (
+        "Bellwright/Content/Mist/Data/Items/Sword.json"
     )
     assert registry.calls[0][1]["authoritative"] is True
 

@@ -61,8 +61,11 @@ def index(assets_root: Path, registry):
     )
 
     for item in items:
+        # Register the asset-relative path, not the host filesystem path.
+        # Quest and other cross-domain references use Unreal /Game paths,
+        # which normalize to the same Bellwright/Content/... identifier.
         registry.register(
-            item.path,
+            item.path.relative_to(assets_root),
             "item",
             item.name or item.stem,
             item_outputs.get(item.path),
