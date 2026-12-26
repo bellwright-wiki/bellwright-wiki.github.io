@@ -27,5 +27,8 @@
   "ruff.configurationPreference": "filesystemFirst",
   "stylelint.validate": [
     "scss"
+  ],
+  "markdown.styles": [
+    ".vscode/markdown-preview.css"
   ]
 }
