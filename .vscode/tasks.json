@@ -8,7 +8,10 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": {
+        "kind": "build"
+      },
     },
     {
       "label": "Generate docs",
@@ -25,6 +28,32 @@
         "Clean generated docs"
       ],
       "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+    },
+    {
+      "label": "Run unit tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "pytest",
+        "-m",
+        "unit"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": [
+        "Generate docs"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "group": {
+        "kind": "test"
+      }
     },
     {
       "label": "Run tests",
@@ -43,7 +72,7 @@
       "dependsOrder": "sequence",
       "problemMatcher": [],
       "group": {
-        "kind": "build",
+        "kind": "test",
         "isDefault": true
       }
     }
