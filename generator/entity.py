@@ -4,29 +4,54 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def normalize_asset_path(value: str | Path) -> str:
     """Normalize an asset identifier independently of host path semantics."""
     raw = str(value).strip().replace("\\", "/")
+    is_unreal_reference = False
+
     if "'" in raw:
         parts = raw.split("'")
         if len(parts) >= 3 and parts[1]:
             raw = parts[1]
-    raw = raw.split(".", 1)[0]
-    if "/Bellwright/Content/" in raw:
-        raw = "Bellwright/Content/" + raw.split("/Bellwright/Content/", 1)[1]
+            is_unreal_reference = True
+
+    # Filesystem paths may contain arbitrary dots in their parent directories
+    # (for example, a GitHub Actions checkout under ``*.github.io``). Discard
+    # the host-specific prefix before normalizing the asset-relative path.
+    content_marker = "/bellwright/content/"
+    marker_index = raw.casefold().find(content_marker)
+    if marker_index >= 0:
+        raw = "Bellwright/Content/" + raw[marker_index + len(content_marker) :]
+    elif raw.casefold().startswith("/game/"):
+        raw = "Bellwright/Content/" + raw[6:]
+        is_unreal_reference = True
+    elif raw.casefold().startswith("game/"):
+        raw = "Bellwright/Content/" + raw[5:]
+        is_unreal_reference = True
     else:
         raw = raw.lstrip("/")
-    if raw.startswith("Game/"):
-        raw = "Bellwright/Content/" + raw[5:]
-    elif raw.startswith("/Game/"):
-        raw = "Bellwright/Content/" + raw[6:]
-    path = Path(raw)
+
+    path = PurePosixPath(raw)
     if not raw or path.is_absolute() or ".." in path.parts:
         return ""
-    return path.as_posix().casefold()
+
+    # Unreal object paths use ``/Package/Asset.Asset_C``; filesystem paths
+    # use ordinary file extensions such as ``.json``. In both cases only the
+    # final path component is modified.
+    filename = path.name
+    if is_unreal_reference:
+        filename = filename.split(".", 1)[0]
+    else:
+        filename = PurePosixPath(filename).stem
+
+    if not filename:
+        return ""
+
+    normalized = path.with_name(filename)
+    return normalized.as_posix().casefold()
 
 
 @dataclass(frozen=True, slots=True)

@@ -26,6 +26,45 @@ def test_normalize_asset_path_handles_unreal_and_windows_references():
 
 
 @pytest.mark.unit
+def test_normalize_asset_path_preserves_dots_in_absolute_checkout_directories():
+    path = (
+        "/home/runner/work/bellwright-wiki.github.io/"
+        "bellwright-wiki.github.io/assets/Bellwright/Content/"
+        "Mist/Data/Items/SimpleBackpackBasket.json"
+    )
+
+    expected = "bellwright/content/mist/data/items/simplebackpackbasket"
+    assert normalize_asset_path(path) == expected
+
+    registry = EntityRegistry()
+    registry.register(
+        "Bellwright/Content/Mist/Data/Items/SimpleBackpackBasket.json",
+        "item",
+        "Simple Backpack Basket",
+        authoritative=True,
+    )
+    entity = registry.get(path)
+
+    assert entity is not None
+    assert entity.display_name == "Simple Backpack Basket"
+    assert entity.authoritative is True
+
+
+@pytest.mark.unit
+def test_normalize_asset_path_preserves_dots_in_asset_directories():
+    path = "Bellwright/Content/Mist.v2/Data/Items/Sword.json"
+
+    assert normalize_asset_path(path) == ("bellwright/content/mist.v2/data/items/sword")
+
+
+@pytest.mark.unit
+def test_normalize_asset_path_strips_only_the_final_filesystem_extension():
+    path = "Bellwright/Content/Mist/Data/Items/Sword.v2.json"
+
+    assert normalize_asset_path(path) == ("bellwright/content/mist/data/items/sword.v2")
+
+
+@pytest.mark.unit
 def test_normalize_asset_path_rejects_empty_and_parent_traversal():
     assert normalize_asset_path("") == ""
     assert normalize_asset_path("/../../outside.json") == ""
