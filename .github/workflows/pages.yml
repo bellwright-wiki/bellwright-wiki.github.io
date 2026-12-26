@@ -1,3 +1,4 @@
+
 name: Build and Deploy Pages
 
 on:
@@ -41,8 +42,11 @@ jobs:
       - name: Verify Python lint
         run: ruff check generator tests
 
-      - name: Run test suite
-        run: pytest
+      - name: Run unit tests
+        run: pytest -m unit
+
+      - name: Run remaining tests
+        run: pytest -m "not unit"
 
       - name: Generate data
         run: python -m generator
