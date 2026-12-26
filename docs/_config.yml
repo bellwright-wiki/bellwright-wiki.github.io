@@ -4,12 +4,16 @@ description: >
   Bellwright Wiki is a searchable database of game information, including
   quests, items, weapons, armor, characters, NPCs, animals, merchants,
   crafting, and resources. Explore detailed Bellwright game data.
-theme: jekyll-theme-primer
+
 markdown: kramdown
 permalink: pretty
+theme: jekyll-theme-primer
 sass:
   style: compressed
+
 plugins:
   - jekyll-relative-links
   - jekyll-sitemap
   - jekyll-seo-tag
+
+google_analytics: G-DBT63MWQ7E

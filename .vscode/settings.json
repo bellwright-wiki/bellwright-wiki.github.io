@@ -8,7 +8,4 @@
         }
     },
     "ruff.configurationPreference": "filesystemFirst",
-    "markdown.styles": [
-        "docs/assets/custom.css"
-    ]
 }
