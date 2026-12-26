@@ -80,7 +80,7 @@
 
   function initializeLogo() {
     const logo = document.querySelector(SELECTORS.logo);
-    logo?.setAttribute("title", "Give the bell a ring");
+    logo?.setAttribute("title", "Freedom is just one ring away");
 
     logo?.addEventListener("click", (event) => {
       const logo = event.currentTarget;
