@@ -109,6 +109,16 @@ The generator reads extracted game data from `assets/` and writes generated Mark
 
 The GitHub Pages workflow runs the generator before building the Jekyll site and checks Python formatting with Ruff.
 
+## Testing
+
+The devcontainer installs pytest and Ruff automatically.
+
+The test suite runs on every push to every branch. Tests are marked by scope (`unit`, `integration`, `assets`, and `slow`) so execution can be adjusted later, but CI currently runs all tests without marker filtering.
+
+Integration tests use the checked-out `assets/` submodule as their primary dataset
+
+Synthetic data is limited to isolated edge cases that are not reliably represented in the game exports.
+
 ## Deployment
 
 | Environment | Branch |

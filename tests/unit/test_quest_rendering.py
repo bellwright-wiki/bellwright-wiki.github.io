@@ -1,0 +1,63 @@
+from pathlib import Path
+
+import pytest
+
+from generator.indexer.quest_model import Quest, QuestItem, QuestReward, QuestStep
+from generator.renderer.quest import (
+    _format_item_list,
+    _format_rewards,
+    _write_quest_page,
+)
+
+
+@pytest.mark.unit
+def test_quest_item_list_formats_fixed_and_variable_quantities():
+    items = (
+        QuestItem("Iron Ingot", 2, 2),
+        QuestItem("Wood", 3, 5),
+    )
+
+    assert _format_item_list(items) == "Iron Ingot x 2<br>Wood x 3-5"
+
+
+@pytest.mark.unit
+def test_reward_formatter_separates_guaranteed_and_random_rewards():
+    guaranteed, random = _format_rewards(
+        (
+            QuestReward("Coin", 10, 10),
+            QuestReward("Rare Sword", 1, 1, chance=0.1),
+        )
+    )
+
+    assert guaranteed == ["Coin x 10"]
+    assert random == ["Rare Sword x 1"]
+
+
+@pytest.mark.unit
+def test_quest_page_writes_optional_steps_and_rewards(tmp_path):
+    quest = Quest(
+        name="TestQuest",
+        category="Main",
+        source=Path("quest.json"),
+        relative_path=("TestQuest",),
+        title="Test Quest",
+        steps=(
+            QuestStep(
+                name="Collect supplies",
+                source=Path("step.json"),
+                summary="Collect materials",
+                optional=True,
+                items=(QuestItem("Iron Ingot", 2, 2),),
+            ),
+        ),
+        rewards=(QuestReward("Coin", 5, 5),),
+    )
+    output = tmp_path / "quest.md"
+
+    _write_quest_page(output, quest)
+    rendered = output.read_text(encoding="utf-8")
+
+    assert "# Test Quest" in rendered
+    assert "Collect supplies (Optional)" in rendered
+    assert "Iron Ingot x 2" in rendered
+    assert "Coin x 5" in rendered

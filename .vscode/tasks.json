@@ -25,6 +25,23 @@
         "Clean generated docs"
       ],
       "problemMatcher": [],
+    },
+    {
+      "label": "Run tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "pytest"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": [
+        "Generate docs"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
       "group": {
         "kind": "build",
         "isDefault": true
