@@ -23,8 +23,12 @@
     "editor.defaultFormatter": "vscode.json-language-features",
     "editor.formatOnSave": true
   },
+  "python.defaultInterpreterPath": "/opt/venv/bin/python",
   "ruff.configurationPreference": "filesystemFirst",
   "stylelint.validate": [
     "scss"
+  ],
+  "markdown.styles": [
+    ".vscode/markdown-preview.css"
   ]
 }
