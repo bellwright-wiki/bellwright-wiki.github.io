@@ -174,7 +174,11 @@ def test_animal_indexer_registers_sources_and_prepares_render_data(
         {
             "Facility": "Cow Barn",
             "Consumed item": "Straw",
+            "Consumed item asset_path": "/Game/Items/Straw",
             "Configured possible outputs": "Manure × 2",
+            "Configured possible outputs references": [
+                {"name": "Manure", "asset_path": "/Game/Items/Manure", "amount": 2}
+            ],
             "Investment cost": 10,
             "Construction points": 4,
         }
@@ -194,6 +198,7 @@ def test_animal_indexer_registers_sources_and_prepares_render_data(
         {
             "Equipment template": "CowEquipment",
             "Item": "Meat",
+            "Item asset_path": "/Game/Items/Meat",
             "Chance": "50%",
             "Amount": "1–3",
         }
@@ -295,7 +300,9 @@ def test_animal_indexer_separates_horse_husbandry_facilities(
         {
             "Facility": "Horse Breeding",
             "Consumed item": "Feed",
+            "Consumed item asset_path": "/Game/Items/Feed",
             "Configured possible outputs": "",
+            "Configured possible outputs references": [],
             "Investment cost": "",
             "Construction points": "",
         }

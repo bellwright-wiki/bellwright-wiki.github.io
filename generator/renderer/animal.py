@@ -21,6 +21,42 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
+def _linked_item(name: str, asset_path: str, registry, source: Path) -> str:
+    if not name or not asset_path or registry is None:
+        return name
+
+    target = registry.resolve_link(asset_path, source)
+    if not target:
+        return name
+
+    canonical = registry.resolve_name(asset_path, name)
+    label = canonical.replace("[", r"\[").replace("]", r"\]")
+    return f"[{label}]({target})"
+
+
+def _link_facility_rows(rows, registry, source: Path):
+    linked = []
+    for row in rows:
+        value = dict(row)
+        value["Consumed item"] = _linked_item(
+            row.get("Consumed item", ""),
+            row.get("Consumed item asset_path", ""),
+            registry,
+            source,
+        )
+        outputs = row.get("Configured possible outputs references", [])
+        if outputs:
+            value["Configured possible outputs"] = ", ".join(
+                _linked_item(
+                    entry["name"], entry.get("asset_path", ""), registry, source
+                )
+                + (f" × {entry['amount']}" if entry.get("amount") is not None else "")
+                for entry in outputs
+            )
+        linked.append(value)
+    return linked
+
+
 def _table(headers: list[str], rows: list[dict[str, Any]]) -> list[str]:
     if not rows:
         return []
@@ -85,6 +121,7 @@ def write_livestock_page(
     facilities: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
+    registry=None,
 ) -> None:
     rows = []
 
@@ -153,7 +190,7 @@ def write_livestock_page(
                 "Investment cost",
                 "Construction points",
             ],
-            facilities,
+            _link_facility_rows(facilities, registry, output),
         )
     )
 
@@ -174,6 +211,7 @@ def write_horses_page(
     facilities: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
+    registry=None,
 ) -> None:
     stat_names = list(dict.fromkeys(name for breed in breeds for name in breed.stats))
 
@@ -251,7 +289,7 @@ def write_horses_page(
                     "Investment cost",
                     "Construction points",
                 ],
-                facilities,
+                _link_facility_rows(facilities, registry, output),
             )
         )
 
@@ -352,8 +390,35 @@ def write_animal_equipment_page(
     output: Path,
     horse_rows: list[dict[str, Any]],
     inventory_rows: list[dict[str, Any]],
+    registry=None,
 ) -> None:
     sections = []
+
+    horse_rows = [
+        {
+            **row,
+            "Item (Probability)": "<br>".join(
+                f"{
+                    _linked_item(
+                        entry['name'], entry.get('asset_path', ''), registry, output
+                    )
+                }: "
+                f"{entry['probability']}"
+                for entry in row.get("Item references", [])
+            )
+            or row.get("Item (Probability)", ""),
+        }
+        for row in horse_rows
+    ]
+    inventory_rows = [
+        {
+            **row,
+            "Item": _linked_item(
+                row.get("Item", ""), row.get("Item asset_path", ""), registry, output
+            ),
+        }
+        for row in inventory_rows
+    ]
 
     if horse_rows:
         sections.extend(
@@ -461,6 +526,7 @@ def render(
         indexed["livestock_facilities"],
         icon_index,
         icon_out,
+        registry,
     )
 
     write_horses_page(
@@ -471,6 +537,7 @@ def render(
         indexed["horse_facilities"],
         icon_index,
         icon_out,
+        registry,
     )
 
     write_animal_skills_page(
@@ -484,6 +551,7 @@ def render(
         output / "equipment.md",
         indexed["horse_equipment_rows"],
         indexed["inventory_equipment_rows"],
+        registry,
     )
 
     write_quest_animals_page(

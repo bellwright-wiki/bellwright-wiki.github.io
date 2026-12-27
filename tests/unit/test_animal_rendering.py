@@ -222,3 +222,70 @@ def test_animal_renderer_handles_empty_indexed_data(tmp_path):
         "quest-animals.md",
         "skills.md",
     ]
+
+
+def test_animal_item_references_link_to_individual_pages(tmp_path):
+    from generator.entity import EntityRegistry
+    from generator.renderer.animal import _link_facility_rows
+
+    registry = EntityRegistry()
+    straw = tmp_path / "docs" / "items" / "straw.md"
+    manure = tmp_path / "docs" / "items" / "manure.md"
+    registry.register(
+        "/Game/Items/Straw.Straw", "item", "Straw", straw, authoritative=True
+    )
+    registry.register(
+        "/Game/Items/Manure.Manure", "item", "Manure", manure, authoritative=True
+    )
+    source = tmp_path / "docs" / "animals" / "livestock.md"
+    rows = _link_facility_rows(
+        [
+            {
+                "Facility": "Cow Barn",
+                "Consumed item": "Old Straw",
+                "Consumed item asset_path": "/Game/Items/Straw.Straw",
+                "Configured possible outputs": "Old Manure × 2",
+                "Configured possible outputs references": [
+                    {
+                        "name": "Old Manure",
+                        "asset_path": "/Game/Items/Manure.Manure",
+                        "amount": 2,
+                    }
+                ],
+            }
+        ],
+        registry,
+        source,
+    )
+
+    assert rows[0]["Consumed item"] == "[Straw](../items/straw.md)"
+    assert rows[0]["Configured possible outputs"] == "[Manure](../items/manure.md) × 2"
+
+
+def test_animal_equipment_items_link_to_individual_pages(tmp_path):
+    from generator.entity import EntityRegistry
+    from generator.renderer.animal import write_animal_equipment_page
+
+    registry = EntityRegistry()
+    target = tmp_path / "docs" / "items" / "meat.md"
+    registry.register(
+        "/Game/Items/Meat.Meat", "item", "Raw Meat", target, authoritative=True
+    )
+    output = tmp_path / "docs" / "animals" / "equipment.md"
+
+    write_animal_equipment_page(
+        output,
+        [],
+        [
+            {
+                "Equipment template": "CowEquipment",
+                "Item": "Meat",
+                "Item asset_path": "/Game/Items/Meat.Meat",
+                "Chance": "50%",
+                "Amount": "1–3",
+            }
+        ],
+        registry,
+    )
+
+    assert "[Raw Meat](../items/meat.md)" in output.read_text(encoding="utf-8")

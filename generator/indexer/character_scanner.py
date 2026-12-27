@@ -346,8 +346,10 @@ def discover_injuries(
     return sorted(result, key=lambda item: item["name"].casefold())
 
 
-def discover_food_effect_usage(cache: CharacterCache) -> dict[str, list[str]]:
-    result: dict[str, list[str]] = {}
+def discover_food_effect_usage(
+    cache: CharacterCache,
+) -> dict[str, list[dict[str, str]]]:
+    result: dict[str, list[dict[str, str]]] = {}
 
     for path in cache.food_items():
         props = cache.properties(path)
@@ -357,10 +359,12 @@ def discover_food_effect_usage(cache: CharacterCache) -> dict[str, list[str]]:
             name = reference_name(reference)
 
             if name:
-                result.setdefault(name, []).append(item_name)
+                result.setdefault(name, []).append(
+                    {"name": item_name, "asset_path": str(path)}
+                )
 
     for items in result.values():
-        items.sort(key=str.casefold)
+        items.sort(key=lambda item: item["name"].casefold())
 
     return result
 
