@@ -11,5 +11,6 @@ FIELDS: dict[str, FieldExtractor] = {
     "Name": field("Name"),
     "Tier": tier("Tier"),
     "Armor Slot": field("ArmorSlot", transform=enum_value),
+    "Horse Slot": field("HorseSlot", transform=enum_value),
     "Capacity": field("Capacity"),
 }
