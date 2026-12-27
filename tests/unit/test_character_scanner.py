@@ -54,3 +54,28 @@ def test_character_data_scanner_handles_empty_cache():
         "traits": [],
         "food_usage": {},
     }
+
+
+def test_food_effect_usage_preserves_item_asset_paths(tmp_path):
+    from generator.indexer.character_scanner import discover_food_effect_usage
+
+    item_path = (
+        tmp_path / "Bellwright" / "Content" / "Mist" / "Data" / "Items" / "Bread.json"
+    )
+
+    class Cache:
+        def food_items(self):
+            return (item_path,)
+
+        def properties(self, path):
+            assert path == item_path
+            return {
+                "Name": "Bread",
+                "ActiveFoodStatusEffects": [
+                    {"ObjectPath": "/Game/NPC/StatusEffects/Food/FoodEffect.FoodEffect"}
+                ],
+            }
+
+    assert discover_food_effect_usage(Cache()) == {
+        "FoodEffect": [{"name": "Bread", "asset_path": str(item_path)}]
+    }

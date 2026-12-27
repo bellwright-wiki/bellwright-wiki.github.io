@@ -19,6 +19,21 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
+def _linked_item(item: dict[str, str], registry, source: Path) -> str:
+    name = item.get("name", "")
+    asset_path = item.get("asset_path", "")
+    if not name or not asset_path or registry is None:
+        return name
+
+    target = registry.resolve_link(asset_path, source)
+    if not target:
+        return name
+
+    canonical = registry.resolve_name(asset_path, name)
+    label = canonical.replace("[", r"\[").replace("]", r"\]")
+    return f"[{label}]({target})"
+
+
 def _format_duration(value: Any) -> Any:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return format(value, "g")
@@ -277,7 +292,9 @@ def _status_effect_headers(category: str) -> list[str]:
 def _status_effect_row(
     effect: dict[str, Any],
     category: str,
-    food_usage: dict[str, list[str]],
+    food_usage: dict[str, list[dict[str, str]]],
+    registry=None,
+    source: Path | None = None,
 ) -> dict[str, Any]:
     value = effect["Value"]
     modifier = effect["ModifierType"]
@@ -304,7 +321,11 @@ def _status_effect_row(
     }
 
     if category == "Food":
-        row["Food items"] = "\n".join(food_usage.get(effect["source"], []))
+        items = food_usage.get(effect["source"], [])
+        row["Food items"] = "\n".join(
+            _linked_item(item, registry, source) if source else item.get("name", "")
+            for item in items
+        )
 
     return row
 
@@ -312,7 +333,8 @@ def _status_effect_row(
 def write_status_effects_page(
     output: Path,
     effects: dict[str, dict[str, Any]],
-    food_usage: dict[str, list[str]],
+    food_usage: dict[str, list[dict[str, str]]],
+    registry=None,
 ) -> None:
     grouped: dict[str, list[dict[str, Any]]] = {}
 
@@ -332,7 +354,10 @@ def write_status_effects_page(
         sections.extend(
             _table(
                 _status_effect_headers(category),
-                [_status_effect_row(effect, category, food_usage) for effect in rows],
+                [
+                    _status_effect_row(effect, category, food_usage, registry, output)
+                    for effect in rows
+                ],
             )
         )
 
@@ -357,6 +382,7 @@ def render(
         output / "status-effects.md",
         data["status_effects"],
         data["food_usage"],
+        registry,
     )
     write_traits_page(output / "traits.md", data["traits"], icon_index, icon_out)
     logging.getLogger(__name__).info(

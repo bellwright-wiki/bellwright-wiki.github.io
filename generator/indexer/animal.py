@@ -17,6 +17,27 @@ def _properties(cache: AnimalCache, path: Path) -> dict[str, Any]:
     return cache.properties(path)
 
 
+def _reference_path(value: Any) -> str:
+    if isinstance(value, str):
+        raw = value
+    elif isinstance(value, dict):
+        raw = next(
+            (
+                value[key]
+                for key in ("ObjectPath", "AssetPathName", "ObjectName")
+                if isinstance(value.get(key), str) and value[key]
+            ),
+            "",
+        )
+    else:
+        return ""
+
+    if raw.count("'") >= 2:
+        raw = raw.split("'", 2)[1]
+
+    return raw.split(".", 1)[0] if raw.startswith("/Game/") else ""
+
+
 def _icon_properties(properties: dict[str, Any]) -> dict[str, Any]:
     """Retain only the icon metadata needed by the renderer."""
     icon = properties.get("Icon")
@@ -39,18 +60,30 @@ def _facility_rows(
                 if not isinstance(entry, dict):
                     continue
 
-                item = display_reference(entry.get("Key"))
+                reference = entry.get("Key")
+                item = display_reference(reference)
                 amount = entry.get("Value")
 
                 if item:
                     output_text.append(
-                        f"{item} × {amount}" if amount is not None else item
+                        {
+                            "name": item,
+                            "asset_path": _reference_path(reference),
+                            "amount": amount,
+                        }
                     )
 
         row = {
             "Facility": text_value(props.get("FacilityName")) or path.stem,
             "Consumed item": display_reference(props.get("ConsumedItem")),
-            "Configured possible outputs": ", ".join(output_text),
+            "Consumed item asset_path": _reference_path(props.get("ConsumedItem")),
+            "Configured possible outputs": ", ".join(
+                f"{entry['name']} × {entry['amount']}"
+                if entry["amount"] is not None
+                else entry["name"]
+                for entry in output_text
+            ),
+            "Configured possible outputs references": output_text,
             "Investment cost": props.get("InvestmentCost", ""),
             "Construction points": props.get("ConstructionPointsCost", ""),
         }
@@ -195,20 +228,31 @@ def _equipment_rows(
                 if "ItemTemplate" not in entry or "Probability" not in entry:
                     continue
 
-                item = display_reference(entry.get("ItemTemplate"))
+                reference = entry.get("ItemTemplate")
+                item = display_reference(reference)
 
                 if not item:
                     continue
 
                 probability = _equipment_probability(entry.get("Probability"))
-                horse_items.append(f"{item}: {probability}")
+                horse_items.append(
+                    {
+                        "name": item,
+                        "asset_path": _reference_path(reference),
+                        "probability": probability,
+                    }
+                )
 
         if horse_items:
             template_count += 1
             horse_rows.append(
                 {
                     "Equipment template": path.stem,
-                    "Item (Probability)": "<br>".join(horse_items),
+                    "Item (Probability)": "<br>".join(
+                        f"{entry['name']}: {entry['probability']}"
+                        for entry in horse_items
+                    ),
+                    "Item references": horse_items,
                 }
             )
             continue
@@ -222,7 +266,8 @@ def _equipment_rows(
                 if not isinstance(entry, dict):
                     continue
 
-                item = display_reference(entry.get("ItemTemplate"))
+                reference = entry.get("ItemTemplate")
+                item = display_reference(reference)
 
                 if not item:
                     continue
@@ -231,6 +276,7 @@ def _equipment_rows(
                     {
                         "Equipment template": path.stem,
                         "Item": item,
+                        "Item asset_path": _reference_path(reference),
                         "Chance": _equipment_probability(entry.get("Chance")),
                         "Amount": _equipment_amount(entry.get("AmountRange")),
                     }

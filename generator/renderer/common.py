@@ -240,6 +240,8 @@ def write_index_page(
         "",
         "A searchable **Bellwright** wiki, built directly from the game's own data.",
         "",
+        "*Freedom is just one ring away.*",
+        "",
         f"![Game Version](https://img.shields.io/badge/Game%20Version-{version}-black?logo=unrealengine)",
         "[![GitHub](https://img.shields.io/badge/Source%20Code-GitHub-black?logo=github)](https://github.com/r0ute/bw-wiki)",
         *_render_data(page_groups),

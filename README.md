@@ -19,7 +19,7 @@ Generated documentation covers items, item categories, quests, merchants, animal
 The generator follows a two-phase architecture:
 
 1. **Indexing** discovers and parses game data, prepares domain-specific caches, and registers entities.
-2. **Rendering** uses the indexed data and shared registry to generate Markdown documentation.
+2. **Rendering** consumes indexed results and shared services to generate Markdown documentation.
 
 All indexers complete before rendering begins. This ensures that renderers have access to a complete entity registry, allowing cross-domain references to resolve consistently without depending on indexer execution order.
 
@@ -47,19 +47,25 @@ flowchart TD
 
     Output["docs/ — Generated documentation and assets"]
 
-    Assets --> Indexers
-    Indexers --> Caches
-    Caches --> Results
-    Indexers --> Registry
+    Assets -->|"Discover and parse source data"| Indexers
+    Indexers -->|"Load and cache domain data"| Caches
+    Caches -->|"Build renderer-ready models"| Results
+    Indexers -->|"Register entity identifiers and metadata"| Registry
 
-    Results --> Renderers
-    Registry --> Renderers
-    Icons --> Renderers
+    Results -->|"Provide domain-specific indexed data"| Renderers
+    Registry -->|"Provide canonical names and destinations for reference resolution"| Renderers
+    Icons -->|"Resolve and stage icon assets"| Renderers
 
-    Renderers --> Markdown
-    Markdown --> Output
-    Icons --> Output
+    Renderers -->|"Generate documentation content"| Markdown
+    Markdown -->|"Write generated pages"| Output
+    Icons -->|"Copy referenced icon files"| Output
 ```
+
+The diagram distinguishes the primary domain data from shared rendering services:
+
+- **Indexed results** provide the domain-specific models and data required to generate documentation.
+- **Entity registry** provides canonical entity names and output destinations for resolving references across domains. It is available to renderers, although individual renderers may use it differently.
+- **Icon cache** provides shared icon lookup and file-copying functionality.
 
 ### Responsibilities
 
@@ -69,7 +75,7 @@ flowchart TD
 | `generator/entity.py` | Defines the shared entity model and registry used for canonical names and destinations. |
 | `generator/cache/` | Provides shared JSON, icon, and domain-specific caching services. |
 | `generator/indexer/` | Discovers and parses domain assets, prepares indexed results, and registers entities. |
-| `generator/renderer/` | Generates Markdown documentation from indexed results. |
+| `generator/renderer/` | Generates Markdown documentation from indexed results and shared services. |
 | `generator/renderer/common.py` | Provides shared documentation helpers, including page front matter, the documentation index, and navigation. |
 
 ### Indexing
@@ -86,7 +92,9 @@ The item indexer provides authoritative item names and output destinations. Othe
 
 Renderers consume the completed results produced by their corresponding indexers.
 
-The shared entity registry provides canonical names and destinations for cross-domain references. Renderers use it to generate consistent names and links from indexed asset identifiers. Relative links are calculated from the generated page location, supporting documentation pages at different directory depths.
+The shared entity registry is made available to renderers and provides canonical names and destinations for cross-domain references. Renderers can use it to generate consistent names and links from indexed asset identifiers. Registry usage may vary between domain renderers as their documentation requirements differ.
+
+Relative links are calculated from the generated page location, supporting documentation pages at different directory depths.
 
 Renderers are responsible for generating Markdown, not discovering domain assets. They do not receive live domain cache instances or load domain JSON files.
 
