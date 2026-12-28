@@ -4,6 +4,7 @@ from generator.renderer.common import (
     _front_matter_value,
     _markdown_text,
     page_front_matter,
+    render_parent_link,
     write_index_page,
 )
 
@@ -15,6 +16,26 @@ def test_common_renderer_front_matter_and_markdown_escaping():
     assert _front_matter_value(lines, "title") == "A Page"
     assert _front_matter_value(lines, "description") == "A description"
     assert r"\*" in _markdown_text("a*b")
+
+
+def test_render_parent_link_with_destination():
+    assert render_parent_link("Weapons", "../weapons.md") == (
+        "[← Weapons](../weapons.md)"
+    )
+
+
+def test_render_parent_link_without_destination():
+    assert render_parent_link("Weapons") == "← Weapons"
+
+
+def test_render_parent_link_escapes_markdown():
+    assert (
+        render_parent_link(
+            "Weapons [One-Handed]",
+            "../weapons.md",
+        )
+        == r"[← Weapons \[One-Handed\]](../weapons.md)"
+    )
 
 
 def test_index_page_uses_version_supplied_by_orchestrator(tmp_path):

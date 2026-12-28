@@ -62,6 +62,19 @@ def _markdown_text(value: str) -> str:
     )
 
 
+def render_parent_link(
+    parent: str,
+    parent_link: str | None = None,
+) -> str:
+    """Render a parent navigation link or plain parent label."""
+    escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
+
+    if parent_link:
+        return f"[← {escaped_parent}]({parent_link})"
+
+    return f"← {escaped_parent}"
+
+
 def _render_breadcrumbs(
     output: Path,
     docs: Path,
