@@ -1,5 +1,4 @@
 ---
----
 
 @import "primer-support/lib/variables/colors";
 
@@ -192,6 +191,27 @@
     border-radius: 2px;
     color: inherit;
     background-color: $highlight-yellow;
+  }
+}
+
+// Navigation
+
+.markdown-body {
+  a.parent-navigation,
+  a.back-to-top {
+    &::before {
+      display: inline-block;
+      width: 1.25em;
+      text-align: left;
+    }
+  }
+
+  a.parent-navigation::before {
+    content: "←";
+  }
+
+  a.back-to-top::before {
+    content: "↑";
   }
 }
 

@@ -70,9 +70,9 @@ def render_parent_link(
     escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
 
     if parent_link:
-        return f"[← Back to {escaped_parent}]({parent_link})"
+        return f"[Back to {escaped_parent}]({parent_link}){{: .parent-navigation}}"
 
-    return f"← Back to {escaped_parent}"
+    return f"Back to {escaped_parent}"
 
 
 def _render_breadcrumbs(
@@ -156,7 +156,7 @@ def _render_parent_navigation(
 
 def add_page_navigation(docs: Path) -> None:
     """Generate breadcrumbs, parent links, a top anchor, and Back to Top links."""
-    back_to_top = "[↑ Back to Top](#top)"
+    back_to_top = "[Back to Top](#top){: .back-to-top}"
     pages = sorted(
         docs.rglob("*.md"),
         key=lambda output: (
@@ -181,7 +181,10 @@ def add_page_navigation(docs: Path) -> None:
                 page_titles,
             )
 
-        has_parent_navigation = any(line.startswith(("← ", "[← ")) for line in lines)
+        has_parent_navigation = any(
+            "{: .parent-navigation}" in line or line.startswith(("← ", "[← "))
+            for line in lines
+        )
 
         if output != docs / "index.md" and not has_parent_navigation:
             parent_navigation = _render_parent_navigation(
@@ -228,7 +231,12 @@ def add_page_navigation(docs: Path) -> None:
             else:
                 lines.insert(attribute_index, "{: #top}")
 
-            if back_to_top not in lines:
+            has_back_to_top = any(
+                "{: .back-to-top}" in line or line == "[↑ Back to Top](#top)"
+                for line in lines
+            )
+
+            if not has_back_to_top:
                 while lines and not lines[-1].strip():
                     lines.pop()
 

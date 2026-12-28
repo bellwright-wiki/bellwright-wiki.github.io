@@ -44,7 +44,10 @@ def test_render_item_page_includes_properties_recipe_and_parent_link():
     assert "# Iron Sword" in rendered
     assert "| Damage | 12 |" in rendered
     assert "Iron Ingot" in rendered
-    assert r"[← Back to Weapons \[One-Handed\]](../weapons.md)" in rendered
+    assert (
+        r"[Back to Weapons \[One-Handed\]]"
+        "(../weapons.md){: .parent-navigation}"
+    ) in rendered
 
 
 @pytest.mark.unit
