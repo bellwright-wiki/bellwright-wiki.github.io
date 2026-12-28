@@ -66,13 +66,13 @@ def render_parent_link(
     parent: str,
     parent_link: str | None = None,
 ) -> str:
-    """Render a parent navigation link or plain parent label."""
+    """Render a parent navigation link when a destination is available."""
     escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
 
     if parent_link:
         return f"[Back to {escaped_parent}]({parent_link}){{: .parent-navigation}}"
 
-    return f"Back to {escaped_parent}"
+    return escaped_parent
 
 
 def _render_breadcrumbs(

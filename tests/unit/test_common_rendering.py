@@ -40,7 +40,7 @@ def test_render_parent_link_with_destination():
 
 
 def test_render_parent_link_without_destination():
-    assert render_parent_link("Weapons") == "Back to Weapons"
+    assert render_parent_link("Weapons") == "Weapons"
 
 
 def test_render_parent_link_escapes_markdown():
