@@ -1,14 +1,29 @@
+from pathlib import Path
+
 import pytest
 
 from generator.renderer.common import (
     _front_matter_value,
     _markdown_text,
+    add_page_navigation,
     page_front_matter,
     render_parent_link,
     write_index_page,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def _write_page(output: Path, title: str) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        *page_front_matter(title),
+        f"# {title}",
+        "",
+        "Page content.",
+        "",
+    ]
+    output.write_text("\n".join(lines), encoding="utf-8")
 
 
 def test_common_renderer_front_matter_and_markdown_escaping():
@@ -36,6 +51,83 @@ def test_render_parent_link_escapes_markdown():
         )
         == r"[← Weapons \[One-Handed\]](../weapons.md)"
     )
+
+
+def test_page_navigation_uses_nearest_existing_parent_page(tmp_path):
+    docs = tmp_path / "docs"
+    _write_page(docs / "index.md", "Bellwright Wiki")
+    _write_page(docs / "items.md", "Items")
+    _write_page(docs / "quests" / "main.md", "Main Quests")
+
+    _write_page(docs / "items" / "food-rations.md", "Food Rations")
+    _write_page(docs / "quests" / "main" / "collect-wood.md", "Collect Wood")
+
+    add_page_navigation(docs)
+
+    food_rations = (docs / "items" / "food-rations.md").read_text(encoding="utf-8")
+    collect_wood = (docs / "quests" / "main" / "collect-wood.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert "[← Items](../items.md)" in food_rations
+    assert "[← Main Quests](../main.md)" in collect_wood
+
+
+def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
+    tmp_path,
+):
+    docs = tmp_path / "docs"
+    _write_page(docs / "index.md", "Bellwright Wiki")
+
+    pages = [
+        "animals/livestock.md",
+        "characters/traits.md",
+        "merchants/smith.md",
+        "quests/main.md",
+        "items/food-rations.md",
+    ]
+
+    for relative_path in pages:
+        output = docs / relative_path
+        _write_page(output, output.stem.replace("-", " ").title())
+
+    add_page_navigation(docs)
+
+    for relative_path in pages:
+        output = docs / relative_path
+        content = output.read_text(encoding="utf-8")
+        assert "[← Home](../index.md)" in content
+
+
+def test_page_navigation_preserves_existing_item_parent_link(tmp_path):
+    docs = tmp_path / "docs"
+    _write_page(docs / "index.md", "Bellwright Wiki")
+
+    output = docs / "items" / "iron-sword.md"
+    _write_page(output, "Iron Sword")
+    with output.open("a", encoding="utf-8") as page:
+        page.write("\n---\n\n[← Weapons](weapons.md)\n")
+
+    add_page_navigation(docs)
+
+    content = output.read_text(encoding="utf-8")
+
+    assert content.count("[← Weapons](weapons.md)") == 1
+    assert "[← Home]" not in content
+
+
+def test_page_navigation_is_idempotent(tmp_path):
+    docs = tmp_path / "docs"
+    _write_page(docs / "index.md", "Bellwright Wiki")
+    _write_page(docs / "animals" / "livestock.md", "Livestock")
+
+    add_page_navigation(docs)
+    first = (docs / "animals" / "livestock.md").read_text(encoding="utf-8")
+
+    add_page_navigation(docs)
+    second = (docs / "animals" / "livestock.md").read_text(encoding="utf-8")
+
+    assert second == first
 
 
 def test_index_page_uses_version_supplied_by_orchestrator(tmp_path):

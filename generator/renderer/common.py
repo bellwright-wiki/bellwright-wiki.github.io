@@ -110,8 +110,52 @@ def _render_breadcrumbs(
     return " › ".join(breadcrumbs)
 
 
+def _find_parent_page(output: Path, docs: Path) -> Path | None:
+    """Find the nearest generated ancestor page, falling back to the index."""
+    parent = output.parent
+
+    while parent != docs:
+        candidate = parent.with_name(f"{parent.name}.md")
+
+        if candidate.is_file():
+            return candidate
+
+        parent = parent.parent
+
+    index = docs / "index.md"
+
+    if index.is_file() and index != output:
+        return index
+
+    return None
+
+
+def _render_parent_navigation(
+    output: Path,
+    docs: Path,
+    page_titles: dict[Path, str | None],
+) -> str | None:
+    """Render a link to the nearest generated parent page."""
+    parent_page = _find_parent_page(output, docs)
+
+    if parent_page is None:
+        return None
+
+    if parent_page == docs / "index.md":
+        parent_title = "Home"
+    else:
+        parent_title = page_titles.get(parent_page) or parent_page.stem
+
+    parent_link = os.path.relpath(parent_page, output.parent).replace(
+        os.sep,
+        "/",
+    )
+
+    return render_parent_link(parent_title, parent_link)
+
+
 def add_page_navigation(docs: Path) -> None:
-    """Generate Markdown breadcrumbs, a stable top anchor, and Back to Top links."""
+    """Generate breadcrumbs, parent links, a top anchor, and Back to Top links."""
     back_to_top = "[↑ Back to Top](#top)"
     pages = sorted(
         docs.rglob("*.md"),
@@ -136,6 +180,29 @@ def add_page_navigation(docs: Path) -> None:
                 title,
                 page_titles,
             )
+
+        has_parent_navigation = any(line.startswith(("← ", "[← ")) for line in lines)
+
+        if output != docs / "index.md" and not has_parent_navigation:
+            parent_navigation = _render_parent_navigation(
+                output,
+                docs,
+                page_titles,
+            )
+
+            if parent_navigation:
+                while lines and not lines[-1].strip():
+                    lines.pop()
+
+                lines.extend(
+                    [
+                        "",
+                        "---",
+                        "",
+                        parent_navigation,
+                        "",
+                    ]
+                )
 
         heading_index = next(
             (
