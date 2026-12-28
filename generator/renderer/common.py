@@ -70,9 +70,9 @@ def render_parent_link(
     escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
 
     if parent_link:
-        return f"[← {escaped_parent}]({parent_link})"
+        return f"[← Back to {escaped_parent}]({parent_link})"
 
-    return f"← {escaped_parent}"
+    return f"← Back to {escaped_parent}"
 
 
 def _render_breadcrumbs(

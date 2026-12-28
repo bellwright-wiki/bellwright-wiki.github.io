@@ -35,12 +35,12 @@ def test_common_renderer_front_matter_and_markdown_escaping():
 
 def test_render_parent_link_with_destination():
     assert render_parent_link("Weapons", "../weapons.md") == (
-        "[← Weapons](../weapons.md)"
+        "[← Back to Weapons](../weapons.md)"
     )
 
 
 def test_render_parent_link_without_destination():
-    assert render_parent_link("Weapons") == "← Weapons"
+    assert render_parent_link("Weapons") == "← Back to Weapons"
 
 
 def test_render_parent_link_escapes_markdown():
@@ -49,7 +49,7 @@ def test_render_parent_link_escapes_markdown():
             "Weapons [One-Handed]",
             "../weapons.md",
         )
-        == r"[← Weapons \[One-Handed\]](../weapons.md)"
+        == r"[← Back to Weapons \[One-Handed\]](../weapons.md)"
     )
 
 
@@ -69,8 +69,8 @@ def test_page_navigation_uses_nearest_existing_parent_page(tmp_path):
         encoding="utf-8"
     )
 
-    assert "[← Items](../items.md)" in food_rations
-    assert "[← Main Quests](../main.md)" in collect_wood
+    assert "[← Back to Items](../items.md)" in food_rations
+    assert "[← Back to Main Quests](../main.md)" in collect_wood
 
 
 def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
@@ -96,7 +96,7 @@ def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
     for relative_path in pages:
         output = docs / relative_path
         content = output.read_text(encoding="utf-8")
-        assert "[← Home](../index.md)" in content
+        assert "[← Back to Home](../index.md)" in content
 
 
 def test_page_navigation_preserves_existing_item_parent_link(tmp_path):
@@ -106,14 +106,14 @@ def test_page_navigation_preserves_existing_item_parent_link(tmp_path):
     output = docs / "items" / "iron-sword.md"
     _write_page(output, "Iron Sword")
     with output.open("a", encoding="utf-8") as page:
-        page.write("\n---\n\n[← Weapons](weapons.md)\n")
+        page.write("\n---\n\n[← Back to Weapons](weapons.md)\n")
 
     add_page_navigation(docs)
 
     content = output.read_text(encoding="utf-8")
 
-    assert content.count("[← Weapons](weapons.md)") == 1
-    assert "[← Home]" not in content
+    assert content.count("[← Back to Weapons](weapons.md)") == 1
+    assert "[← Back to Home]" not in content
 
 
 def test_page_navigation_is_idempotent(tmp_path):
