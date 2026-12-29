@@ -192,8 +192,8 @@
 
       if (request !== searchRequest) return;
 
-      trackAnalyticsEvent("search", { search_term: query });
       renderResults(items);
+      trackAnalyticsEvent("search", { search_term: query });
     });
 
     markdownBody.addEventListener("click", (event) => {
