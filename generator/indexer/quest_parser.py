@@ -42,6 +42,27 @@ def _quest_object(objects: list[dict]) -> dict | None:
     return None
 
 
+def _step_object(objects: list[dict]) -> dict | None:
+    """Find a subquest object, including objectives inherited from base classes."""
+    quest_object = _quest_object(objects)
+
+    if quest_object is not None:
+        return quest_object
+
+    objective_properties = {"Items", "NpcRef", "CompletionText"}
+
+    for obj in objects:
+        properties = obj.get("Properties")
+
+        if not isinstance(properties, dict):
+            continue
+
+        if objective_properties.intersection(properties):
+            return obj
+
+    return None
+
+
 def _text(value) -> str:
     if isinstance(value, str):
         return value.strip()
@@ -458,14 +479,17 @@ def _fallback_step_title(
     quest_name: str,
     step_name: str,
 ) -> str:
-    name = step_name
+    prefixes = {quest_name}
 
-    if name.startswith(f"{quest_name}_"):
-        name = name[len(quest_name) + 1 :]
-    elif name.startswith(quest_name):
-        name = name[len(quest_name) :]
+    if quest_name.endswith("Quest"):
+        prefixes.add(quest_name[:-5])
 
-    return " ".join(_split_words(name.lstrip("_"))).strip()
+    for prefix in sorted(prefixes, key=len, reverse=True):
+        if step_name.startswith(f"{prefix}_"):
+            step_name = step_name[len(prefix) + 1 :]
+            break
+
+    return " ".join(_split_words(step_name.lstrip("_"))).strip()
 
 
 def _step_title(
@@ -598,7 +622,7 @@ def _resolve_steps(
             continue
 
         source, step_objects = entry
-        step_object = _quest_object(step_objects)
+        step_object = _step_object(step_objects)
 
         if step_object is None:
             continue
