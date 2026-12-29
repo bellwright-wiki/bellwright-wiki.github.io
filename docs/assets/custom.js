@@ -174,6 +174,16 @@
       });
     }
 
+    function trackSearchAfterPaint(request, query) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (request !== searchRequest) return;
+
+          trackAnalyticsEvent("search", { search_term: query });
+        });
+      });
+    }
+
     input.addEventListener("input", async () => {
       const query = input.value.trim();
       const request = ++searchRequest;
@@ -196,7 +206,7 @@
       if (request !== searchRequest) return;
 
       renderResults(items);
-      trackAnalyticsEvent("search", { search_term: query });
+      trackSearchAfterPaint(request, query);
     });
 
     markdownBody.addEventListener("click", (event) => {
