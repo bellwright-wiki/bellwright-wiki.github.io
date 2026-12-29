@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .common import page_front_matter, render_parent_link
+from .common import page_front_matter
 
 
 def markdown_value(value):
@@ -189,7 +189,12 @@ def render_item_page(
     property_rows = [row for row in rows if row.get("Property") != "Crafting Recipe"]
 
     lines = [
-        *page_front_matter(title, description),
+        *page_front_matter(
+            title,
+            description,
+            parent=parent,
+            parent_link=parent_link,
+        ),
         f"# {title}",
         '{: #top data-pagefind-meta="title"}',
         "",
@@ -209,10 +214,6 @@ def render_item_page(
 
     if isinstance(recipe_data, list) and recipe_data:
         lines.extend(_render_crafting_recipes(recipe_data))
-
-    lines.extend(["---", ""])
-    lines.append(render_parent_link(parent, parent_link))
-    lines.append("")
 
     return "\n".join(lines)
 

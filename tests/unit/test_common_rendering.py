@@ -14,10 +14,20 @@ from generator.renderer.common import (
 pytestmark = pytest.mark.unit
 
 
-def _write_page(output: Path, title: str) -> None:
+def _write_page(
+    output: Path,
+    title: str,
+    *,
+    parent: str | None = None,
+    parent_link: str | None = None,
+) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        *page_front_matter(title),
+        *page_front_matter(
+            title,
+            parent=parent,
+            parent_link=parent_link,
+        ),
         f"# {title}",
         "",
         "Page content.",
@@ -99,20 +109,29 @@ def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
         assert "[Back to Home](../index.md){: .parent-navigation}" in content
 
 
-def test_page_navigation_preserves_existing_item_parent_link(tmp_path):
+def test_page_navigation_uses_declared_parent_destination(tmp_path):
     docs = tmp_path / "docs"
     _write_page(docs / "index.md", "Bellwright Wiki")
+    _write_page(docs / "items.md", "Items")
 
     output = docs / "items" / "iron-sword.md"
-    _write_page(output, "Iron Sword")
-    with output.open("a", encoding="utf-8") as page:
-        page.write("\n---\n\n[Back to Weapons](weapons.md){: .parent-navigation}\n")
+    _write_page(
+        output,
+        "Iron Sword",
+        parent="Weapons [One-Handed]",
+        parent_link="../weapons.md",
+    )
 
     add_page_navigation(docs)
 
     content = output.read_text(encoding="utf-8")
 
-    assert content.count("[Back to Weapons](weapons.md){: .parent-navigation}") == 1
+    expected = (
+        r"[Back to Weapons \[One-Handed\]]"
+        "(../weapons.md){: .parent-navigation}"
+    )
+    assert content.count(expected) == 1
+    assert "[Back to Items]" not in content
     assert "[Back to Home]" not in content
 
 

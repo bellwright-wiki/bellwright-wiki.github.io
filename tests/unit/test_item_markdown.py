@@ -22,7 +22,7 @@ def test_render_table_escapes_pipe_and_line_breaks():
 
 
 @pytest.mark.unit
-def test_render_item_page_includes_properties_recipe_and_parent_link():
+def test_render_item_page_includes_properties_recipe_and_parent_destination():
     rendered = render_item_page(
         "Iron Sword",
         parent="Weapons [One-Handed]",
@@ -44,10 +44,10 @@ def test_render_item_page_includes_properties_recipe_and_parent_link():
     assert "# Iron Sword" in rendered
     assert "| Damage | 12 |" in rendered
     assert "Iron Ingot" in rendered
-    assert (
-        r"[Back to Weapons \[One-Handed\]]"
-        "(../weapons.md){: .parent-navigation}"
-    ) in rendered
+    assert "PARENT_NAVIGATION" in rendered
+    assert '"parent": "Weapons [One-Handed]"' in rendered
+    assert '"link": "../weapons.md"' in rendered
+    assert "{: .parent-navigation}" not in rendered
 
 
 @pytest.mark.unit
