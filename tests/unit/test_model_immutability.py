@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from generator.indexer.item_category import CategoryNode
+from generator.indexer.item_category import CategoryIndex, CategoryNode
 from generator.model.animal import (
     HorseBreed,
     HorseTier,
@@ -134,3 +134,14 @@ def test_category_node_rejects_attribute_reassignment():
 
     with pytest.raises(FrozenInstanceError):
         node.title = "Tools"
+
+
+@pytest.mark.unit
+def test_category_index_rejects_attribute_reassignment():
+    index = CategoryIndex({})
+
+    with pytest.raises(FrozenInstanceError):
+        index.nodes = {}
+
+    with pytest.raises(FrozenInstanceError):
+        index.by_class = {}

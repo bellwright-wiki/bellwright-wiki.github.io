@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,18 +39,22 @@ class CategoryNode:
     group_ancestors: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
 class CategoryIndex:
-    def __init__(self, nodes: dict[str, CategoryNode]):
-        self.nodes = nodes
-        self.by_class: dict[str, list[str]] = {}
-        self._roots: tuple[str, ...] = ()
+    nodes: dict[str, CategoryNode]
+    by_class: dict[str, list[str]] = field(init=False)
+    _roots: tuple[str, ...] = field(init=False, default=())
 
-        for key, node in nodes.items():
-            self.by_class.setdefault(
+    def __post_init__(self) -> None:
+        by_class: dict[str, list[str]] = {}
+
+        for key, node in self.nodes.items():
+            by_class.setdefault(
                 normalize_key(node.class_name),
                 [],
             ).append(key)
 
+        object.__setattr__(self, "by_class", by_class)
         self._prepare_hierarchy()
 
     @classmethod
@@ -254,11 +258,19 @@ class CategoryIndex:
         return cls(nodes)
 
     def _prepare_hierarchy(self) -> None:
-        self._roots = tuple(
-            sorted(
-                (node.key for node in self.nodes.values() if node.parent_key is None),
-                key=lambda key: self.nodes[key].title.casefold(),
-            )
+        object.__setattr__(
+            self,
+            "_roots",
+            tuple(
+                sorted(
+                    (
+                        node.key
+                        for node in self.nodes.values()
+                        if node.parent_key is None
+                    ),
+                    key=lambda key: self.nodes[key].title.casefold(),
+                )
+            ),
         )
 
         depth: dict[str, int] = {}
