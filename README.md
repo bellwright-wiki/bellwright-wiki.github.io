@@ -73,20 +73,20 @@ The diagram distinguishes the primary domain data from shared rendering services
 |---|---|
 | `generator/main.py` | Coordinates the indexing and rendering lifecycle. |
 | `generator/entity.py` | Defines the shared entity model and registry used for canonical names and destinations. |
-| `generator/model/` | Defines renderer-facing immutable data contracts shared across indexing and rendering. |
+| `generator/model/` | Defines renderer-facing data contracts shared across indexing and rendering. |
 | `generator/cache/` | Provides shared JSON, icon, and domain-specific caching services. |
 | `generator/indexer/` | Discovers and parses domain assets, prepares indexed results, and registers entities. |
 | `generator/renderer/` | Generates Markdown documentation from indexed results and shared services. |
 | `generator/renderer/common.py` | Provides shared documentation helpers, including page front matter, the documentation index, and navigation. |
 | `generator/asset_reference.py` and `generator/slug.py` | Provide pure shared helpers for asset-reference normalization and output-path slug generation. |
 
-Every concrete model implementation in `generator/model/` must be a frozen dataclass, declared with `@dataclass(frozen=True)`. This prevents model fields from being reassigned after construction and keeps renderer-facing data contracts stable across the indexing and rendering phases. Protocols and abstract interfaces define contracts but are not concrete model implementations.
+Concrete models in `generator/model/` must use `@dataclass(frozen=True)`. This prevents attribute reassignment, but nested mutable values remain mutable. Protocols and abstract interfaces are exempt.
 
 ### Indexing
 
 Each domain indexer is responsible for discovering and parsing its domain's assets and preparing the data required by its renderer.
 
-Domain cache instances remain private to their indexer. Returned index results contain renderer-ready models and data, not live domain caches. References that require data from another asset are resolved during indexing and exposed as immutable indexed records.
+Domain cache instances remain private to their indexer. Returned index results contain renderer-ready models and data, not live domain caches. References that require data from another asset are resolved during indexing and exposed as indexed records.
 
 Indexers also register entities in the shared registry. Asset paths serve as canonical identifiers, allowing entities to be referenced consistently across domains.
 
