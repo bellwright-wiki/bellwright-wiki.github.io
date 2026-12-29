@@ -150,7 +150,10 @@
       results.replaceChildren();
 
       if (!items.length) {
-        results.textContent = "No results found.";
+        const message = document.createElement("span");
+        message.className = "no-results";
+        message.textContent = "No results found.";
+        results.append(message);
         return;
       }
 

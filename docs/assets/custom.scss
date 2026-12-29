@@ -187,11 +187,19 @@
     display: none;
   }
 
-  mark {
+  mark,
+  .no-results {
     padding: 0 0.1em;
     border-radius: 2px;
     color: inherit;
+  }
+
+  mark {
     background-color: $highlight-yellow;
+  }
+
+  .no-results {
+    background-color: $bg-red-light;
   }
 }
 
