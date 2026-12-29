@@ -4,9 +4,11 @@ import pytest
 
 from generator.indexer.quest_model import Quest, QuestItem, QuestReward, QuestStep
 from generator.renderer.quest import (
+    _build_tree,
     _format_item_list,
     _format_rewards,
     _write_quest_page,
+    _write_tree,
 )
 
 
@@ -126,3 +128,42 @@ def test_quest_page_links_step_items_and_direct_item_rewards(tmp_path):
     expected_link = "[Iron Ingot](../../items/iron-ingot.md)"
     assert f"{expected_link} x 2" in rendered
     assert f"- {expected_link} x 1" in rendered
+
+
+@pytest.mark.unit
+def test_quest_tree_links_use_canonical_titles(tmp_path):
+    quest = Quest(
+        name="BanditQuest01",
+        category="Main",
+        source=Path("quest.json"),
+        relative_path=("BanditQuestFolder",),
+        title="The Bandit's Camp",
+    )
+
+    tree = _build_tree("Main", [quest])
+    lines = []
+
+    _write_tree(lines, tree, prefix="main/")
+
+    assert lines == ["- [The Bandit's Camp](main/banditquestfolder.md)"]
+
+
+@pytest.mark.unit
+def test_nested_quest_tree_links_use_canonical_titles_and_preserve_paths():
+    quest = Quest(
+        name="BanditQuest01",
+        category="Main",
+        source=Path("quest.json"),
+        relative_path=("BanditCamp", "BanditQuestFolder"),
+        title="The Bandit's Camp",
+    )
+
+    tree = _build_tree("Main", [quest])
+    lines = []
+
+    _write_tree(lines, tree, prefix="main/")
+
+    assert lines == [
+        "- BanditCamp",
+        "  - [The Bandit's Camp](main/banditcamp/banditquestfolder.md)",
+    ]

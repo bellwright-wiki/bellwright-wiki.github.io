@@ -380,7 +380,7 @@ def _write_tree(
         padding = "  " * indent
 
         if child.quest is not None:
-            lines.append(f"{padding}- [{child.name}]({prefix}{key}.md)")
+            lines.append(f"{padding}- [{child.quest.title}]({prefix}{key}.md)")
             continue
 
         lines.append(f"{padding}- {child.name}")
