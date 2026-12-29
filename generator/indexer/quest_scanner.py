@@ -158,7 +158,10 @@ def _resolve_table_rewards(
 
     outputs = item_reward.get("Outputs")
     output_count = (
-        sum(isinstance(output, dict) for output in outputs)
+        sum(
+            isinstance(output, dict) and bool(_reward_name(output.get("ItemClass")))
+            for output in outputs
+        )
         if isinstance(outputs, list)
         else 0
     )
@@ -170,21 +173,23 @@ def _resolve_table_rewards(
 
     rewards = list(quest.rewards)
     resolved_rewards = rewards[:output_count]
+    reward_index = output_count
 
-    for table_index, table in enumerate(tables):
-        reward_index = output_count + table_index
+    for table in tables:
+        if not isinstance(table, dict):
+            continue
+
+        table_path = game_path(table.get("Table"))
+
+        if not table_path:
+            continue
 
         if reward_index >= len(rewards):
             break
 
         fallback = rewards[reward_index]
-
-        if not isinstance(table, dict):
-            resolved_rewards.append(fallback)
-            continue
-
-        table_path = game_path(table.get("Table"))
-        table_file = asset_cache.game_object(table_path) if table_path else None
+        reward_index += 1
+        table_file = asset_cache.game_object(table_path)
 
         if table_file is None:
             resolved_rewards.append(fallback)
@@ -249,7 +254,7 @@ def _resolve_table_rewards(
 
         resolved_rewards.extend(row_rewards or [fallback])
 
-    resolved_rewards.extend(rewards[output_count + len(tables) :])
+    resolved_rewards.extend(rewards[reward_index:])
 
     return replace(quest, rewards=tuple(resolved_rewards))
 
