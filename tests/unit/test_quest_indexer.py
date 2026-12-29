@@ -43,6 +43,10 @@ def test_quest_indexer_registers_rendered_quest_destinations(monkeypatch, tmp_pa
         def __init__(self, assets_root):
             pass
 
+    class AssetCache:
+        def __init__(self, assets_root):
+            pass
+
     class Registry:
         calls = []
 
@@ -50,8 +54,11 @@ def test_quest_indexer_registers_rendered_quest_destinations(monkeypatch, tmp_pa
             self.calls.append((args, kwargs))
 
     monkeypatch.setattr(quest_indexer, "QuestCache", Cache)
+    monkeypatch.setattr(quest_indexer, "AssetCache", AssetCache)
     monkeypatch.setattr(
-        quest_indexer, "discover_quests", lambda assets_root, cache: {"Story": [value]}
+        quest_indexer,
+        "discover_quests",
+        lambda assets_root, cache, asset_cache: {"Story": [value]},
     )
     registry = Registry()
 

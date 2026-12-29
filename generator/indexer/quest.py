@@ -3,6 +3,7 @@
 import logging
 from pathlib import Path
 
+from ..cache.item import AssetCache
 from ..cache.quest import QuestCache
 from ..slug import slugify
 from .quest_scanner import discover_quests
@@ -10,7 +11,12 @@ from .quest_scanner import discover_quests
 
 def index(assets_root, registry):
     cache = QuestCache(assets_root)
-    quests = discover_quests(assets_root, cache=cache)
+    asset_cache = AssetCache(assets_root)
+    quests = discover_quests(
+        assets_root,
+        cache=cache,
+        asset_cache=asset_cache,
+    )
     _resolve_required_quests(quests)
     logging.getLogger(__name__).info(
         "Quests indexed: %s", sum(len(values) for values in quests.values())
