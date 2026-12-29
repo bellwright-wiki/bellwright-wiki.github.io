@@ -1,4 +1,3 @@
-
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
