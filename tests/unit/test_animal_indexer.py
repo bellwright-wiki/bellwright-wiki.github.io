@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from generator.indexer import animal
@@ -307,3 +309,97 @@ def test_animal_indexer_separates_horse_husbandry_facilities(
             "Construction points": "",
         }
     ]
+
+
+def test_horse_trait_references_resolve_to_canonical_names():
+    class Cache:
+        def horse_traits(self):
+            return (
+                Path("HotBloodedHorseTrait.json"),
+                Path("ColdBloodedHorseTrait.json"),
+            )
+
+    traits = [
+        HorseTrait(
+            name="Hot-blooded",
+            properties={
+                "IncompatibleTraits": [
+                    {
+                        "AssetPathName": (
+                            "/Game/Mist/Data/Traits/Horse/"
+                            "ColdBloodedHorseTrait.ColdBloodedHorseTrait"
+                        )
+                    }
+                ]
+            },
+        ),
+        HorseTrait(
+            name="Cold-blooded",
+            properties={
+                "IncompatibleTraits": [
+                    {
+                        "AssetPathName": (
+                            "/Game/Mist/Data/Traits/Horse/"
+                            "HotBloodedHorseTrait.HotBloodedHorseTrait"
+                        )
+                    }
+                ]
+            },
+        ),
+    ]
+
+    trait_names = animal._trait_name_lookup(Cache(), traits)
+
+    breeds = animal._resolve_default_traits(
+        [
+            HorseBreed(
+                name="Courser",
+                default_traits=("HotBlooded", "ColdBlooded"),
+            )
+        ],
+        trait_names,
+    )
+
+    rows = animal._trait_rows(traits, trait_names)
+
+    assert breeds[0].default_traits == (
+        "Hot-blooded",
+        "Cold-blooded",
+    )
+
+    assert rows[0]["Incompatible traits"] == "Cold-blooded"
+    assert rows[1]["Incompatible traits"] == "Hot-blooded"
+
+
+def test_horse_trait_resolution_preserves_unknown_references():
+    class Cache:
+        def horse_traits(self):
+            return (Path("HotBloodedHorseTrait.json"),)
+
+    traits = [
+        HorseTrait(
+            name="Hot-blooded",
+            properties={
+                "IncompatibleTraits": [
+                    "/Game/Traits/Horse/UnknownHorseTrait.UnknownHorseTrait"
+                ]
+            },
+        )
+    ]
+
+    trait_names = animal._trait_name_lookup(Cache(), traits)
+
+    breeds = animal._resolve_default_traits(
+        [
+            HorseBreed(
+                name="Courser",
+                default_traits=("UnknownTrait",),
+            )
+        ],
+        trait_names,
+    )
+
+    rows = animal._trait_rows(traits, trait_names)
+
+    assert breeds[0].default_traits == ("UnknownTrait",)
+    assert rows[0]["Incompatible traits"] == "Unknown"
