@@ -80,6 +80,8 @@ The diagram distinguishes the primary domain data from shared rendering services
 | `generator/renderer/common.py` | Provides shared documentation helpers, including page front matter, the documentation index, and navigation. |
 | `generator/asset_reference.py` and `generator/slug.py` | Provide pure shared helpers for asset-reference normalization and output-path slug generation. |
 
+Every concrete model implementation in `generator/model/` must be a frozen dataclass, declared with `@dataclass(frozen=True)`. This prevents model fields from being reassigned after construction and keeps renderer-facing data contracts stable across the indexing and rendering phases. Protocols and abstract interfaces define contracts but are not concrete model implementations.
+
 ### Indexing
 
 Each domain indexer is responsible for discovering and parsing its domain's assets and preparing the data required by its renderer.
