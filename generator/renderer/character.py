@@ -19,21 +19,11 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
-def _linked_entity(name: str, asset_path: str, registry, source: Path) -> str:
+def _entity_name(name: str, asset_path: str, registry) -> str:
     if not name or not asset_path or registry is None:
         return name
 
-    entity = registry.get(asset_path)
-    if entity is None:
-        return name
-
-    link = registry.resolve_link(asset_path, source)
-    canonical = entity.display_name
-    if not link:
-        return canonical
-
-    label = canonical.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
-    return f"[{label}]({link})"
+    return registry.resolve_name(asset_path, name)
 
 
 def _linked_item(item: dict[str, str], registry, source: Path) -> str:
@@ -120,10 +110,8 @@ def _icon_cell(
     return f"![{alt}](../assets/icons/{copied.name})"
 
 
-def _format_linked_effect(effect: dict[str, Any], registry, source: Path) -> str:
-    name = _linked_entity(
-        effect["name"], effect.get("asset_path", ""), registry, source
-    )
+def _format_linked_effect(effect: dict[str, Any], registry) -> str:
+    name = _entity_name(effect["name"], effect.get("asset_path", ""), registry)
     return f"{name}: {effect['description']}"
 
 
@@ -150,11 +138,11 @@ def write_traits_page(
             modifier["display"] for modifier in trait["skill_modifiers"]
         )
         effects = "\n".join(
-            _format_linked_effect(effect, registry, output)
+            _format_linked_effect(effect, registry)
             for effect in trait["status_effects"]
         )
         incompatible = "\n".join(
-            _linked_entity(entry["name"], entry.get("asset_path", ""), registry, output)
+            _entity_name(entry["name"], entry.get("asset_path", ""), registry)
             for entry in trait["incompatible_traits"]
         )
 
@@ -229,8 +217,7 @@ def write_injuries_page(
             "Injury": injury["name"],
             "Description": injury["description"],
             "Status effects": "\n".join(
-                _format_linked_effect(effect, registry, output)
-                for effect in injury["effects"]
+                _format_linked_effect(effect, registry) for effect in injury["effects"]
             ),
         }
         for injury in injuries
@@ -348,11 +335,10 @@ def _status_effect_row(
         "Stacking": effect["StackingMode"],
         "Stress factor": effect["StressFactorName"],
         "Stress value": effect["StressValue"],
-        "Morale factor": _linked_entity(
+        "Morale factor": _entity_name(
             effect["MoraleFactor"],
             effect.get("morale_factor_asset_path", ""),
             registry,
-            source,
         )
         if source is not None
         else effect["MoraleFactor"],

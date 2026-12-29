@@ -63,7 +63,7 @@ def test_food_item_references_link_to_individual_item_pages(tmp_path):
     assert row["Food items"] == "[Bread](../items/bread.md)"
 
 
-def test_character_trait_relationships_use_registry_names_and_links(tmp_path):
+def test_character_trait_relationships_use_names_without_aggregate_links(tmp_path):
     from generator.entity import EntityRegistry
     from generator.renderer.character import write_traits_page
 
@@ -112,5 +112,89 @@ def test_character_trait_relationships_use_registry_names_and_links(tmp_path):
     )
 
     rendered = traits_page.read_text(encoding="utf-8")
-    assert "[Inspired](status-effects.md): Increases morale." in rendered
-    assert "[Brave](traits.md)" in rendered
+    assert "Inspired: Increases morale." in rendered
+    assert "[Inspired](status-effects.md)" not in rendered
+    assert "Brave" in rendered
+    assert "[Brave](traits.md)" not in rendered
+
+
+def test_morale_factor_references_do_not_link_to_aggregate_morale_page(tmp_path):
+    from generator.entity import EntityRegistry
+    from generator.renderer.character import _status_effect_row
+
+    registry = EntityRegistry()
+    registry.register(
+        "Bellwright/Content/Characters/Morale/Inspired.json",
+        "morale-factor",
+        "Inspired",
+        tmp_path / "docs" / "characters" / "morale.md",
+        authoritative=True,
+    )
+    effect = {
+        "Value": 1,
+        "ModifierType": "Additive",
+        "name": "Inspired Effect",
+        "ActionType": "Morale",
+        "Duration": 60,
+        "StackingMode": "",
+        "StressFactorName": "",
+        "StressValue": "",
+        "MoraleFactor": "Old Inspired Name",
+        "morale_factor_asset_path": (
+            "Bellwright/Content/Characters/Morale/Inspired.json"
+        ),
+        "StatType": "",
+        "DamageTypeModified": "",
+        "DeathChance": "",
+        "source": "InspiredEffect",
+    }
+
+    row = _status_effect_row(
+        effect,
+        "Morale",
+        {},
+        registry,
+        tmp_path / "docs" / "characters" / "status-effects.md",
+    )
+
+    assert row["Morale factor"] == "Inspired"
+    assert "[Inspired]" not in row["Morale factor"]
+
+
+def test_injury_status_effect_references_use_names_without_collection_links(tmp_path):
+    from generator.entity import EntityRegistry
+    from generator.renderer.character import write_injuries_page
+
+    registry = EntityRegistry()
+    registry.register(
+        "Bellwright/Content/Characters/StatusEffects/Inspired.json",
+        "status-effect",
+        "Inspired",
+        tmp_path / "docs" / "characters" / "status-effects.md",
+        authoritative=True,
+    )
+    output = tmp_path / "docs" / "characters" / "injuries.md"
+
+    write_injuries_page(
+        output,
+        [
+            {
+                "name": "Old Injury Name",
+                "description": "An injury.",
+                "effects": [
+                    {
+                        "name": "Old Effect Name",
+                        "asset_path": (
+                            "Bellwright/Content/Characters/StatusEffects/Inspired.json"
+                        ),
+                        "description": "Reduces morale.",
+                    }
+                ],
+            }
+        ],
+        registry,
+    )
+
+    rendered = output.read_text(encoding="utf-8")
+    assert "Inspired: Reduces morale." in rendered
+    assert "[Inspired](status-effects.md)" not in rendered
