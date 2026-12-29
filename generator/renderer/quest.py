@@ -414,9 +414,8 @@ def _write_tree(
 
         if child.quest is not None:
             lines.append(f"{padding}- [{child.quest.title}]({prefix}{key}.md)")
-            continue
-
-        lines.append(f"{padding}- {child.name}")
+        else:
+            lines.append(f"{padding}- {child.name}")
 
         _write_tree(
             lines,

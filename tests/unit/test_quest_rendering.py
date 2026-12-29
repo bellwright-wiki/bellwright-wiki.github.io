@@ -9,6 +9,7 @@ from generator.renderer.quest import (
     _format_rewards,
     _write_quest_page,
     _write_tree,
+    write_category,
 )
 
 
@@ -167,6 +168,35 @@ def test_nested_quest_tree_links_use_canonical_titles_and_preserve_paths():
         "- BanditCamp",
         "  - [The Bandit's Camp](main/banditcamp/banditquestfolder.md)",
     ]
+
+
+@pytest.mark.unit
+def test_quest_tree_includes_nested_quests_beneath_a_quest_node(tmp_path):
+    parent_quest = Quest(
+        name="BanditCampQuest",
+        category="Main",
+        source=Path("parent.json"),
+        relative_path=("BanditCamp",),
+        title="The Bandit's Camp",
+    )
+    nested_quest = Quest(
+        name="BanditCampFollowUp",
+        category="Main",
+        source=Path("nested.json"),
+        relative_path=("BanditCamp", "FollowUp"),
+        title="Clear the Hideout",
+    )
+    tree = _build_tree("Main", [parent_quest, nested_quest])
+    docs = tmp_path / "docs"
+
+    write_category(docs, "main", tree)
+
+    category_page = (docs / "main.md").read_text(encoding="utf-8")
+
+    assert "- [The Bandit's Camp](main/banditcamp.md)" in category_page
+    assert "  - [Clear the Hideout](main/banditcamp/followup.md)" in category_page
+    assert (docs / "main" / "banditcamp.md").is_file()
+    assert (docs / "main" / "banditcamp" / "followup.md").is_file()
 
 
 @pytest.mark.unit
