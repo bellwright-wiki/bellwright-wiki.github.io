@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 
 from ..cache import icon
-from ..indexer import item_category as category
-from ..indexer.item_references import IndexedAssetReferences
+from ..model.item_category import CategoryIndex, CategoryNode
+from ..model.item_references import IndexedAssetReferences
 from . import item_markdown as markdown
 from .item_category_schema.mapping import schema_module as category_schema_module
 from .item_page_schema import FIELDS as ITEM_PAGE_FIELDS
@@ -69,22 +69,22 @@ def _rows(
 
 
 def _group_ancestors(
-    index: category.CategoryIndex,
-    node: category.CategoryNode,
-) -> list[category.CategoryNode]:
+    index: CategoryIndex,
+    node: CategoryNode,
+) -> list[CategoryNode]:
     return [index.nodes[key] for key in node.group_ancestors]
 
 
 def _is_single_category_group(
-    node: category.CategoryNode,
+    node: CategoryNode,
     populated_categories,
 ) -> bool:
     return node.is_group and len(populated_categories[node.key]) == 1
 
 
 def _category_path(
-    index: category.CategoryIndex,
-    node: category.CategoryNode,
+    index: CategoryIndex,
+    node: CategoryNode,
     populated_categories,
 ) -> str:
     ancestors = _group_ancestors(index, node)
@@ -108,8 +108,8 @@ def _category_path(
 
 
 def _group_path(
-    index: category.CategoryIndex,
-    node: category.CategoryNode,
+    index: CategoryIndex,
+    node: CategoryNode,
 ) -> str:
     ancestors = _group_ancestors(index, node)
     parts = [index.slug(group.title) for group in ancestors]
@@ -123,8 +123,8 @@ def _relative_link(source: Path, target: Path) -> str:
 
 
 def _category_link(
-    index: category.CategoryIndex,
-    node: category.CategoryNode,
+    index: CategoryIndex,
+    node: CategoryNode,
     docs: Path,
     source: Path,
     populated_categories,
@@ -138,7 +138,7 @@ def _category_link(
 
 
 def _has_items(
-    node: category.CategoryNode,
+    node: CategoryNode,
     by_category,
     populated_categories,
 ) -> bool:
@@ -148,14 +148,14 @@ def _has_items(
 
 
 def _group_page_needed(
-    node: category.CategoryNode,
+    node: CategoryNode,
     populated_categories,
 ) -> bool:
     return not _is_single_category_group(node, populated_categories)
 
 
 def _write_item_pages(
-    index: category.CategoryIndex,
+    index: CategoryIndex,
     by_category,
     populated_categories,
     item_outputs: dict[Path, Path],
@@ -228,7 +228,7 @@ def _write_item_pages(
 
 
 def _write_category_pages(
-    index: category.CategoryIndex,
+    index: CategoryIndex,
     by_category,
     populated_categories,
     docs: Path,
@@ -308,8 +308,8 @@ def _write_category_pages(
 
 
 def _group_tree(
-    index: category.CategoryIndex,
-    node: category.CategoryNode,
+    index: CategoryIndex,
+    node: CategoryNode,
     by_category,
     populated_categories,
     docs: Path,
@@ -377,7 +377,7 @@ def _group_tree(
 
 
 def _write_group_pages(
-    index: category.CategoryIndex,
+    index: CategoryIndex,
     by_category,
     populated_categories,
     docs: Path,

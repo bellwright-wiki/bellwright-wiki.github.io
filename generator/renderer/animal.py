@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..cache import icon
-from ..indexer.animal_model import (
+from ..model.animal import (
     HorseBreed,
     HorseTier,
     Livestock,

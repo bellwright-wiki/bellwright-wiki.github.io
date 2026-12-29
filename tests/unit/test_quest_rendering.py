@@ -167,3 +167,46 @@ def test_nested_quest_tree_links_use_canonical_titles_and_preserve_paths():
         "- BanditCamp",
         "  - [The Bandit's Camp](main/banditcamp/banditquestfolder.md)",
     ]
+
+
+@pytest.mark.unit
+def test_quest_npc_and_quest_requirements_use_registry_names_and_links(tmp_path):
+    from generator.entity import EntityRegistry
+
+    source = tmp_path / "docs" / "quests" / "main" / "quest.md"
+    npc_path = "/Game/Characters/NPC/CharlesTemplate.CharlesTemplate_C"
+    required_quest_path = "/Game/Quests/Main/PreviousQuest.PreviousQuest_C"
+    npc_target = tmp_path / "docs" / "characters" / "charles.md"
+    quest_target = tmp_path / "docs" / "quests" / "main" / "previous-quest.md"
+    registry = EntityRegistry()
+    registry.register(npc_path, "character", "Charles Reinold", npc_target)
+    registry.register(required_quest_path, "quest", "Previous Quest", quest_target)
+    quest = Quest(
+        name="CurrentQuest",
+        category="Main",
+        source=Path("quest.json"),
+        relative_path=("CurrentQuest",),
+        title="Current Quest",
+        giver="Old NPC Name",
+        giver_asset_path=npc_path,
+        required_npcs=("Old NPC Name",),
+        required_npc_asset_paths=(npc_path,),
+        required_quests=("Old Quest Name",),
+        required_quest_asset_paths=(required_quest_path,),
+        steps=(
+            QuestStep(
+                name="Speak to NPC",
+                source=Path("step.json"),
+                npc="Old NPC Name",
+                npc_asset_path=npc_path,
+            ),
+        ),
+    )
+
+    _write_quest_page(source, quest, registry)
+    rendered = source.read_text(encoding="utf-8")
+
+    assert "[Charles Reinold](../../characters/charles.md)" in rendered
+    assert "[Previous Quest](previous-quest.md)" in rendered
+    assert "Old NPC Name" not in rendered
+    assert "Old Quest Name" not in rendered

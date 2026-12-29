@@ -20,6 +20,7 @@ def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_p
             {
                 "source": source,
                 "name": "Trader",
+                "profession": "Smith",
                 "offers": [{"asset_path": "Sword", "item": "Sword"}],
             }
         ],
@@ -28,8 +29,8 @@ def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_p
     class Registry:
         calls = []
 
-        def register(self, *args):
-            self.calls.append(args)
+        def register(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
 
     registry = Registry()
     result = merchant.index(tmp_path, registry)
@@ -38,6 +39,7 @@ def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_p
             {
                 "source": source,
                 "name": "Trader",
+                "profession": "Smith",
                 "offers": [{"asset_path": "Sword", "item": "Sword"}],
             }
         ],
@@ -45,6 +47,14 @@ def test_merchant_indexer_registers_merchants_and_offer_items(monkeypatch, tmp_p
     }
     assert "cache" not in result
     assert registry.calls == [
-        (source, "merchant", "Trader"),
-        ("Sword", "item", "Sword"),
+        (
+            (
+                source,
+                "merchant",
+                "Trader",
+                tmp_path.parent / "docs" / "merchants" / "smith.md",
+            ),
+            {"authoritative": True},
+        ),
+        (("Sword", "item", "Sword"), {}),
     ]

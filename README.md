@@ -73,10 +73,12 @@ The diagram distinguishes the primary domain data from shared rendering services
 |---|---|
 | `generator/main.py` | Coordinates the indexing and rendering lifecycle. |
 | `generator/entity.py` | Defines the shared entity model and registry used for canonical names and destinations. |
+| `generator/model/` | Defines renderer-facing immutable data contracts shared across indexing and rendering. |
 | `generator/cache/` | Provides shared JSON, icon, and domain-specific caching services. |
 | `generator/indexer/` | Discovers and parses domain assets, prepares indexed results, and registers entities. |
 | `generator/renderer/` | Generates Markdown documentation from indexed results and shared services. |
 | `generator/renderer/common.py` | Provides shared documentation helpers, including page front matter, the documentation index, and navigation. |
+| `generator/asset_reference.py` and `generator/slug.py` | Provide pure shared helpers for asset-reference normalization and output-path slug generation. |
 
 ### Indexing
 
@@ -90,7 +92,7 @@ The item indexer provides authoritative item names and output destinations. Othe
 
 ### Rendering
 
-Renderers consume the completed results produced by their corresponding indexers.
+Renderers consume the completed results produced by their corresponding indexers. Shared renderer-facing data contracts live in `generator/model/`; renderers must not import concrete indexer implementations.
 
 The shared entity registry is made available to renderers and provides canonical names and destinations for cross-domain references. Renderers can use it to generate consistent names and links from indexed asset identifiers. Registry usage may vary between domain renderers as their documentation requirements differ.
 

@@ -147,6 +147,22 @@ def _npc_template_key(value) -> str:
     return ""
 
 
+def _npc_asset_path(value: dict) -> str:
+    if isinstance(value, dict) and "TalkClass" in value:
+        value = value.get("TalkClass")
+    template_key = _npc_template_key(value)
+    return game_path({"ObjectPath": template_key}) if template_key else game_path(value)
+
+
+def _npc_reference(value: dict) -> tuple[str, str]:
+    if isinstance(value, dict) and "TalkClass" in value:
+        value = value.get("TalkClass")
+    name = _npc_name(value)
+    if name.endswith("Talk"):
+        name = name[:-4]
+    return " ".join(_split_words(name)).strip(), _npc_asset_path(value)
+
+
 def _npc_name_from_required_npcs(
     value: dict,
     required_npcs: list[dict],
@@ -470,18 +486,14 @@ def _step_title(
     )
 
 
-def _step_npc(step_object: dict) -> str:
+def _step_npc_reference(step_object: dict) -> tuple[str, str]:
     properties = step_object.get("Properties")
 
     if not isinstance(properties, dict):
-        return ""
+        return "", ""
 
-    npc = _npc_name(properties.get("NpcRef"))
-
-    if npc:
-        return npc
-
-    return _npc_name(properties.get("DefaultQuestGiverRef"))
+    reference = properties.get("NpcRef") or properties.get("DefaultQuestGiverRef")
+    return _npc_reference(reference) if isinstance(reference, dict) else ("", "")
 
 
 def _required_npcs(obj: dict) -> tuple[str, ...]:
@@ -504,6 +516,47 @@ def _required_npcs(obj: dict) -> tuple[str, ...]:
         if npc and npc not in result:
             result.append(npc)
 
+    return tuple(result)
+
+
+def _required_npc_asset_paths(obj: dict) -> tuple[str, ...]:
+    properties = obj.get("Properties")
+    values = (
+        properties.get("RequiredNpcsForQuestToBeVisible")
+        if isinstance(properties, dict)
+        else None
+    )
+    if not isinstance(values, list):
+        return ()
+
+    result = []
+    seen = set()
+    for value in values:
+        name = _npc_name(value)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        result.append(_npc_asset_path(value) if isinstance(value, dict) else "")
+    return tuple(result)
+
+
+def _required_quest_asset_paths(obj: dict) -> tuple[str, ...]:
+    properties = obj.get("Properties")
+    values = (
+        properties.get("RequiresCompletedQuestsToBeVisible")
+        if isinstance(properties, dict)
+        else None
+    )
+    if not isinstance(values, list):
+        return ()
+
+    result = []
+    seen = set()
+    for value in values:
+        name = _asset_class_name(value)
+        if name and name not in seen:
+            seen.add(name)
+            result.append(game_path(value))
     return tuple(result)
 
 
@@ -555,6 +608,7 @@ def _resolve_steps(
         if not isinstance(properties, dict):
             properties = {}
 
+        npc, npc_asset_path = _step_npc_reference(step_object)
         steps.append(
             QuestStep(
                 name=_step_title(
@@ -570,7 +624,8 @@ def _resolve_steps(
                 optional="optional" in quest_type.casefold(),
                 group_next=group_next,
                 items=_items(step_object),
-                npc=_step_npc(step_object),
+                npc=npc,
+                npc_asset_path=npc_asset_path,
             )
         )
 
@@ -637,9 +692,10 @@ def parse_quest(
     if not isinstance(required_npc_values, list):
         required_npc_values = []
 
-    giver = _npc_name_from_required_npcs(
-        properties.get("DefaultQuestGiverRef"),
-        required_npc_values,
+    giver_reference = properties.get("DefaultQuestGiverRef")
+    giver = _npc_name_from_required_npcs(giver_reference, required_npc_values)
+    giver_asset_path = (
+        _npc_asset_path(giver_reference) if isinstance(giver_reference, dict) else ""
     )
 
     difficulty = properties.get("Difficulty")
@@ -682,8 +738,11 @@ def parse_quest(
         village_trust_requirement=village_trust_requirement,
         village_liberation_requirement=village_liberation_requirement,
         required_npcs=_required_npcs(_quest_object(objects)),
+        required_npc_asset_paths=_required_npc_asset_paths(_quest_object(objects)),
         required_quests=tuple(required_quests),
+        required_quest_asset_paths=_required_quest_asset_paths(_quest_object(objects)),
         giver=giver,
+        giver_asset_path=giver_asset_path,
         steps=steps,
         rewards=_rewards(_quest_object(objects)),
         money_reward=_int(properties.get("MoneyReward")),
