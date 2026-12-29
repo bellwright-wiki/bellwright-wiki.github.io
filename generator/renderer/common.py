@@ -95,7 +95,7 @@ def render_parent_link(
     escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
 
     if parent_link:
-        return f"[Back to {escaped_parent}]({parent_link}){{: .parent-navigation}}"
+        return f"[[{escaped_parent}]]({parent_link}){{: .parent-navigation}}"
 
     return escaped_parent
 
@@ -205,8 +205,8 @@ def _resolve_parent_navigation(
 
 
 def add_page_navigation(docs: Path) -> None:
-    """Generate breadcrumbs, parent links, a top anchor, and Back to Top links."""
-    back_to_top = "[Back to Top](#top){: .back-to-top}"
+    """Generate breadcrumbs, parent links, a top anchor, and Top links."""
+    back_to_top = "[Top](#top){: .back-to-top}"
     pages = sorted(
         docs.rglob("*.md"),
         key=lambda output: (

@@ -45,7 +45,7 @@ def test_common_renderer_front_matter_and_markdown_escaping():
 
 def test_render_parent_link_with_destination():
     assert render_parent_link("Weapons", "../weapons.md") == (
-        "[Back to Weapons](../weapons.md){: .parent-navigation}"
+        "[[Weapons]](../weapons.md){: .parent-navigation}"
     )
 
 
@@ -58,7 +58,7 @@ def test_render_parent_link_escapes_markdown():
         "Weapons [One-Handed]",
         "../weapons.md",
     ) == (
-        r"[Back to Weapons \[One-Handed\]]"
+        r"[[Weapons \[One-Handed\]]]"
         "(../weapons.md){: .parent-navigation}"
     )
 
@@ -79,8 +79,8 @@ def test_page_navigation_uses_nearest_existing_parent_page(tmp_path):
         encoding="utf-8"
     )
 
-    assert "[Back to Items](../items.md){: .parent-navigation}" in food_rations
-    assert "[Back to Main Quests](../main.md){: .parent-navigation}" in collect_wood
+    assert "[[Items]](../items.md){: .parent-navigation}" in food_rations
+    assert "[[Main Quests]](../main.md){: .parent-navigation}" in collect_wood
 
 
 def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
@@ -106,7 +106,7 @@ def test_page_navigation_falls_back_to_home_for_top_level_domain_pages(
     for relative_path in pages:
         output = docs / relative_path
         content = output.read_text(encoding="utf-8")
-        assert "[Back to Home](../index.md){: .parent-navigation}" in content
+        assert "[[Home]](../index.md){: .parent-navigation}" in content
 
 
 def test_page_navigation_uses_declared_parent_destination(tmp_path):
@@ -127,12 +127,26 @@ def test_page_navigation_uses_declared_parent_destination(tmp_path):
     content = output.read_text(encoding="utf-8")
 
     expected = (
-        r"[Back to Weapons \[One-Handed\]]"
+        r"[[Weapons \[One-Handed\]]]"
         "(../weapons.md){: .parent-navigation}"
     )
     assert content.count(expected) == 1
-    assert "[Back to Items]" not in content
-    assert "[Back to Home]" not in content
+    assert "[[Items]]" not in content
+    assert "[[Home]]" not in content
+
+
+def test_page_navigation_renders_top_link_without_back_to(tmp_path):
+    docs = tmp_path / "docs"
+    _write_page(docs / "index.md", "Bellwright Wiki")
+    output = docs / "animals" / "livestock.md"
+    _write_page(output, "Livestock")
+
+    add_page_navigation(docs)
+
+    content = output.read_text(encoding="utf-8")
+
+    assert "[Top](#top){: .back-to-top}" in content
+    assert "Back to Top" not in content
 
 
 def test_page_navigation_is_idempotent(tmp_path):
