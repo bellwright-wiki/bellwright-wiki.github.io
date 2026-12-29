@@ -78,8 +78,7 @@ class CharacterCache:
         return tuple(
             path
             for path in self._json_files(self.status_effects_root)
-            if path.parent != self.status_effects_root
-            or path.name != "MoraleStatusEffects.json"
+            if path.name != "MoraleStatusEffects.json"
         )
 
     def traits(self) -> tuple[Path, ...]:
