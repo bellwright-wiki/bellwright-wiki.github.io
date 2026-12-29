@@ -15,6 +15,32 @@ def test_character_renderer_formats_values_and_headings():
     assert _format_category_heading("StatusEffects") == "Status Effects"
 
 
+def test_morale_page_is_generated_with_factor_data(tmp_path):
+    from generator.renderer.character import write_morale_page
+
+    output = tmp_path / "characters" / "morale.md"
+
+    write_morale_page(
+        output,
+        [
+            {
+                "name": "Inspired",
+                "category": "Positive",
+                "value": 5,
+                "duration": 2,
+                "description": "A positive morale factor.",
+            }
+        ],
+    )
+
+    rendered = output.read_text(encoding="utf-8")
+
+    assert "# Morale" in rendered
+    assert "Inspired" in rendered
+    assert "Positive" in rendered
+    assert "A positive morale factor." in rendered
+
+
 def test_food_item_references_link_to_individual_item_pages(tmp_path):
     from generator.entity import EntityRegistry
     from generator.renderer.character import _status_effect_row
@@ -38,7 +64,6 @@ def test_food_item_references_link_to_individual_item_pages(tmp_path):
         "StackingMode": "",
         "StressFactorName": "",
         "StressValue": "",
-        "MoraleFactor": "",
         "StatType": "",
         "DamageTypeModified": "",
         "DeathChance": "",
@@ -61,6 +86,43 @@ def test_food_item_references_link_to_individual_item_pages(tmp_path):
     )
 
     assert row["Food items"] == "[Bread](../items/bread.md)"
+
+
+def test_status_effect_page_excludes_morale_category(tmp_path):
+    from generator.renderer.character import write_status_effects_page
+
+    effects = {
+        "MoraleStatusEffects": {
+            "name": "MoraleStatusEffects",
+            "category": "Morale",
+        },
+        "FoodEffect": {
+            "name": "Well Fed",
+            "category": "Food",
+            "Value": 0.1,
+            "ModifierType": "AccumulativeMultiplier",
+            "ActionType": "HealthRegeneration",
+            "Duration": 10,
+            "StackingMode": "",
+            "StressFactorName": "",
+            "StressValue": "",
+            "StatType": "",
+            "DamageTypeModified": "",
+            "DeathChance": "",
+            "source": "FoodEffect",
+        },
+    }
+
+    output = tmp_path / "characters" / "status-effects.md"
+
+    write_status_effects_page(output, effects, {})
+
+    rendered = output.read_text(encoding="utf-8")
+
+    assert "## Morale" not in rendered
+    assert "MoraleStatusEffects" not in rendered
+    assert "## Food" in rendered
+    assert "Well Fed" in rendered
 
 
 def test_character_trait_relationships_use_names_without_aggregate_links(tmp_path):
@@ -116,49 +178,6 @@ def test_character_trait_relationships_use_names_without_aggregate_links(tmp_pat
     assert "[Inspired](status-effects.md)" not in rendered
     assert "Brave" in rendered
     assert "[Brave](traits.md)" not in rendered
-
-
-def test_morale_factor_references_do_not_link_to_aggregate_morale_page(tmp_path):
-    from generator.entity import EntityRegistry
-    from generator.renderer.character import _status_effect_row
-
-    registry = EntityRegistry()
-    registry.register(
-        "Bellwright/Content/Characters/Morale/Inspired.json",
-        "morale-factor",
-        "Inspired",
-        tmp_path / "docs" / "characters" / "morale.md",
-        authoritative=True,
-    )
-    effect = {
-        "Value": 1,
-        "ModifierType": "Additive",
-        "name": "Inspired Effect",
-        "ActionType": "Morale",
-        "Duration": 60,
-        "StackingMode": "",
-        "StressFactorName": "",
-        "StressValue": "",
-        "MoraleFactor": "Old Inspired Name",
-        "morale_factor_asset_path": (
-            "Bellwright/Content/Characters/Morale/Inspired.json"
-        ),
-        "StatType": "",
-        "DamageTypeModified": "",
-        "DeathChance": "",
-        "source": "InspiredEffect",
-    }
-
-    row = _status_effect_row(
-        effect,
-        "Morale",
-        {},
-        registry,
-        tmp_path / "docs" / "characters" / "status-effects.md",
-    )
-
-    assert row["Morale factor"] == "Inspired"
-    assert "[Inspired]" not in row["Morale factor"]
 
 
 def test_injury_status_effect_references_use_names_without_collection_links(tmp_path):

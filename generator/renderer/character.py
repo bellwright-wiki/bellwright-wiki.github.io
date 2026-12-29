@@ -277,12 +277,6 @@ _STATUS_EFFECT_HEADERS = {
         "Stat / damage type",
         "Value",
     ],
-    "Morale": [
-        "Effect",
-        "Morale factor",
-        "Stacking",
-        "Duration (seconds)",
-    ],
     "Sleep": [
         "Effect",
         "Action",
@@ -335,13 +329,6 @@ def _status_effect_row(
         "Stacking": effect["StackingMode"],
         "Stress factor": effect["StressFactorName"],
         "Stress value": effect["StressValue"],
-        "Morale factor": _entity_name(
-            effect["MoraleFactor"],
-            effect.get("morale_factor_asset_path", ""),
-            registry,
-        )
-        if source is not None
-        else effect["MoraleFactor"],
         "Stat / damage type": effect["StatType"] or effect["DamageTypeModified"],
         "Death chance": effect["DeathChance"],
     }
@@ -365,7 +352,12 @@ def write_status_effects_page(
     grouped: dict[str, list[dict[str, Any]]] = {}
 
     for effect in effects.values():
-        grouped.setdefault(effect["category"], []).append(effect)
+        category = effect["category"]
+
+        if category == "Morale":
+            continue
+
+        grouped.setdefault(category, []).append(effect)
 
     sections = []
 
@@ -402,6 +394,7 @@ def render(
     data = indexed["data"]
     output = docs / "characters"
     output.mkdir(parents=True, exist_ok=True)
+
     write_morale_page(output / "morale.md", data["morale"])
     write_injuries_page(output / "injuries.md", data["injuries"], registry)
     write_status_effects_page(
@@ -413,6 +406,7 @@ def render(
     write_traits_page(
         output / "traits.md", data["traits"], icon_index, icon_out, registry
     )
+
     logging.getLogger(__name__).info(
         "Characters: morale factors=%s, injuries=%s, status effects=%s, "
         "traits=%s, food effect links=%s",
@@ -422,6 +416,7 @@ def render(
         len(data["traits"]),
         sum(len(items) for items in data["food_usage"].values()),
     )
+
     return {
         "title": "Characters",
         "pages": [
