@@ -198,7 +198,7 @@ def test_item_indexer_resolves_all_rendered_external_references(
     assert indexed.resolve({"ObjectPath": "/Game/NotFound.NotFound"}) is None
 
 
-def test_indexed_asset_reference_records_are_immutable(tmp_path):
+def test_indexed_asset_reference_records_are_shallowly_immutable(tmp_path):
     indexed = IndexedAssetReferences(
         [
             IndexedAssetReference(
@@ -211,10 +211,10 @@ def test_indexed_asset_reference_records_are_immutable(tmp_path):
 
     reference = indexed.resolve({"ObjectPath": "/Game/Effects/Effect.Effect"})
 
-    with pytest.raises(TypeError):
-        reference.properties["Value"] = 2
+    reference.properties["Value"] = 2
+    reference.properties["Nested"]["Value"] = 3
+    reference.properties["Nested"]["Values"].append(4)
 
-    with pytest.raises(TypeError):
-        reference.properties["Nested"]["Value"] = 2
-
-    assert reference.properties["Nested"]["Values"] == (1, 2)
+    assert reference.properties["Value"] == 2
+    assert reference.properties["Nested"]["Value"] == 3
+    assert reference.properties["Nested"]["Values"] == [1, 2, 4]

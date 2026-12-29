@@ -1,4 +1,4 @@
-"""Renderer-facing contract for the completed item category index."""
+"""Read-only renderer-facing contracts for item category indexing."""
 
 from __future__ import annotations
 
@@ -7,15 +7,25 @@ from typing import Protocol
 
 
 class CategoryNode(Protocol):
-    key: str
-    class_name: str
-    title: str
-    is_group: bool
-    group_ancestors: tuple[str, ...]
+    @property
+    def key(self) -> str: ...
+
+    @property
+    def class_name(self) -> str: ...
+
+    @property
+    def title(self) -> str: ...
+
+    @property
+    def is_group(self) -> bool: ...
+
+    @property
+    def group_ancestors(self) -> tuple[str, ...]: ...
 
 
 class CategoryIndex(Protocol):
-    nodes: Mapping[str, CategoryNode]
+    @property
+    def nodes(self) -> Mapping[str, CategoryNode]: ...
 
     def children(
         self,

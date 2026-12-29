@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +26,7 @@ CATEGORY_BASE_CLASSES = CATEGORY_CLASSES | CATEGORY_GROUP_CLASSES
 CATEGORIES_GAME_PATH = "/Game/Mist/Data/Items/Categories/"
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class CategoryNode:
     key: str
     class_name: str
@@ -34,7 +34,7 @@ class CategoryNode:
     path: Path
     parent_key: str | None
     is_group: bool
-    children: list[str] = field(default_factory=list)
+    children: tuple[str, ...] = ()
     descendant_categories: tuple[str, ...] = ()
     group_ancestors: tuple[str, ...] = ()
 
@@ -243,9 +243,13 @@ class CategoryIndex:
                 is_group=is_group,
             )
 
+        child_keys: dict[str, list[str]] = {key: [] for key in nodes}
         for node in nodes.values():
             if node.parent_key in nodes:
-                nodes[node.parent_key].children.append(node.key)
+                child_keys[node.parent_key].append(node.key)
+
+        for key, node in nodes.items():
+            object.__setattr__(node, "children", tuple(child_keys[key]))
 
         return cls(nodes)
 
@@ -288,7 +292,7 @@ class CategoryIndex:
             for child_key in node.children:
                 descendants.extend(self.nodes[child_key].descendant_categories)
 
-            node.descendant_categories = tuple(descendants)
+            object.__setattr__(node, "descendant_categories", tuple(descendants))
 
         for node in self.nodes.values():
             ancestors: list[str] = []
@@ -306,7 +310,7 @@ class CategoryIndex:
                 )
 
             ancestors.reverse()
-            node.group_ancestors = tuple(ancestors)
+            object.__setattr__(node, "group_ancestors", tuple(ancestors))
 
     def resolve_ref(
         self,

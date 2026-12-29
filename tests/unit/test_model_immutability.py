@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from generator.indexer.item_category import CategoryNode
 from generator.model.animal import (
     HorseBreed,
     HorseTier,
@@ -10,7 +11,10 @@ from generator.model.animal import (
     Livestock,
     QuestAnimal,
 )
-from generator.model.item_references import IndexedAssetReference
+from generator.model.item_references import (
+    IndexedAssetReference,
+    IndexedAssetReferences,
+)
 from generator.model.quest import (
     Quest,
     QuestItem,
@@ -57,6 +61,21 @@ from generator.model.quest import (
             ),
             "object_path",
         ),
+        (
+            IndexedAssetReferences(),
+            "_references",
+        ),
+        (
+            CategoryNode(
+                key="weapons",
+                class_name="MistItemCategory",
+                title="Weapons",
+                path=Path("weapons.json"),
+                parent_key=None,
+                is_group=False,
+            ),
+            "title",
+        ),
     ],
 )
 def test_renderer_models_reject_attribute_reassignment(model, attribute):
@@ -86,3 +105,32 @@ def test_quest_node_rejects_attribute_reassignment():
 
     with pytest.raises(FrozenInstanceError):
         node.children = {}
+
+
+@pytest.mark.unit
+def test_indexed_asset_reference_keeps_nested_properties_shallowly_mutable():
+    properties = {"Nested": {"value": 1}}
+    reference = IndexedAssetReference(
+        object_path="/Game/Items/Iron.Iron",
+        asset_path=None,
+        properties=properties,
+    )
+
+    properties["Nested"]["value"] = 2
+
+    assert reference.properties["Nested"]["value"] == 2
+
+
+@pytest.mark.unit
+def test_category_node_rejects_attribute_reassignment():
+    node = CategoryNode(
+        key="weapons",
+        class_name="MistItemCategory",
+        title="Weapons",
+        path=Path("weapons.json"),
+        parent_key=None,
+        is_group=False,
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        node.title = "Tools"
