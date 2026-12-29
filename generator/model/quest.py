@@ -61,7 +61,7 @@ class Quest:
     village_prosperity_reward: int = 0
 
 
-@dataclass
+@dataclass(frozen=True)
 class QuestNode:
     name: str
     quest: Quest | None = None

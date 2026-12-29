@@ -458,15 +458,40 @@ def _slugify(value: str) -> str:
 
 
 def _build_tree(category: str, quests: list[Quest]) -> QuestNode:
-    root = QuestNode(name=category)
+    root = {
+        "name": category,
+        "quest": None,
+        "children": {},
+    }
+
     for quest in quests:
         node = root
+
         for part in quest.relative_path:
             key = _slugify(part)
+
             if key:
-                node = node.children.setdefault(key, QuestNode(name=part))
-        node.quest = quest
-    return root
+                node = node["children"].setdefault(
+                    key,
+                    {
+                        "name": part,
+                        "quest": None,
+                        "children": {},
+                    },
+                )
+
+        node["quest"] = quest
+
+    def build_node(node: dict) -> QuestNode:
+        return QuestNode(
+            name=node["name"],
+            quest=node["quest"],
+            children={
+                key: build_node(child) for key, child in node["children"].items()
+            },
+        )
+
+    return build_node(root)
 
 
 def render(indexed, docs: Path, icon_out: Path, icon_index, registry) -> dict:
