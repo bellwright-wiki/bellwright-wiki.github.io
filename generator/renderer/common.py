@@ -4,10 +4,34 @@ import re
 from pathlib import Path
 
 BREADCRUMB_MARKER = "<!-- BREADCRUMBS -->"
+PARENT_NAVIGATION_PREFIX = "<!-- PARENT_NAVIGATION:"
+PARENT_NAVIGATION_SUFFIX = " -->"
 
 
-def page_front_matter(title: str, description: str | None = None) -> list[str]:
-    """Return standard page frontmatter and a breadcrumb generation marker."""
+def _parent_navigation_placeholder(
+    parent: str | None = None,
+    parent_link: str | None = None,
+) -> str:
+    """Declare the parent navigation destination for a generated page."""
+    destination = {
+        "parent": parent,
+        "link": parent_link,
+    }
+    return (
+        f"{PARENT_NAVIGATION_PREFIX}"
+        f"{json.dumps(destination, ensure_ascii=False)}"
+        f"{PARENT_NAVIGATION_SUFFIX}"
+    )
+
+
+def page_front_matter(
+    title: str,
+    description: str | None = None,
+    *,
+    parent: str | None = None,
+    parent_link: str | None = None,
+) -> list[str]:
+    """Return standard page front matter and navigation generation markers."""
     lines = [
         "---",
         "layout: default",
@@ -22,6 +46,7 @@ def page_front_matter(title: str, description: str | None = None) -> list[str]:
             "---",
             "",
             BREADCRUMB_MARKER,
+            _parent_navigation_placeholder(parent, parent_link),
             "",
         ]
     )
@@ -30,7 +55,7 @@ def page_front_matter(title: str, description: str | None = None) -> list[str]:
 
 
 def _front_matter_value(lines: list[str], key: str) -> str | None:
-    """Read a scalar value from generated YAML frontmatter."""
+    """Read a scalar value from generated YAML front matter."""
     if not lines or lines[0].strip() != "---":
         return None
 
@@ -60,6 +85,19 @@ def _markdown_text(value: str) -> str:
         r"\\\1",
         value,
     )
+
+
+def render_parent_link(
+    parent: str,
+    parent_link: str | None = None,
+) -> str:
+    """Render a parent navigation link when a destination is available."""
+    escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
+
+    if parent_link:
+        return f"[[{escaped_parent}]]({parent_link}){{: .parent-navigation}}"
+
+    return escaped_parent
 
 
 def _render_breadcrumbs(
@@ -97,9 +135,78 @@ def _render_breadcrumbs(
     return " › ".join(breadcrumbs)
 
 
+def _find_parent_page(output: Path, docs: Path) -> Path | None:
+    """Find the nearest generated ancestor page, falling back to the index."""
+    parent = output.parent
+
+    while parent != docs:
+        candidate = parent.with_name(f"{parent.name}.md")
+
+        if candidate.is_file():
+            return candidate
+
+        parent = parent.parent
+
+    index = docs / "index.md"
+
+    if index.is_file() and index != output:
+        return index
+
+    return None
+
+
+def _render_parent_navigation(
+    output: Path,
+    docs: Path,
+    page_titles: dict[Path, str | None],
+) -> str | None:
+    """Render a link to the nearest generated parent page."""
+    parent_page = _find_parent_page(output, docs)
+
+    if parent_page is None:
+        return None
+
+    if parent_page == docs / "index.md":
+        parent_title = "Home"
+    else:
+        parent_title = page_titles.get(parent_page) or parent_page.stem
+
+    parent_link = os.path.relpath(parent_page, output.parent).replace(
+        os.sep,
+        "/",
+    )
+
+    return render_parent_link(parent_title, parent_link)
+
+
+def _resolve_parent_navigation(
+    line: str,
+    output: Path,
+    docs: Path,
+    page_titles: dict[Path, str | None],
+) -> str | None:
+    """Resolve a declared parent destination or use the generated-page fallback."""
+    payload = line[len(PARENT_NAVIGATION_PREFIX) : -len(PARENT_NAVIGATION_SUFFIX)]
+
+    try:
+        destination = json.loads(payload)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Invalid parent navigation placeholder in {output}"
+        ) from error
+
+    parent = destination.get("parent")
+    parent_link = destination.get("link")
+
+    if parent and parent_link:
+        return render_parent_link(parent, parent_link)
+
+    return _render_parent_navigation(output, docs, page_titles)
+
+
 def add_page_navigation(docs: Path) -> None:
-    """Generate Markdown breadcrumbs, a stable top anchor, and Back to Top links."""
-    back_to_top = "[↑ Back to Top](#top)"
+    """Generate breadcrumbs, parent links, a top anchor, and Top links."""
+    back_to_top = "[Top](#top){: .back-to-top}"
     pages = sorted(
         docs.rglob("*.md"),
         key=lambda output: (
@@ -123,6 +230,39 @@ def add_page_navigation(docs: Path) -> None:
                 title,
                 page_titles,
             )
+
+        parent_marker_index = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.startswith(PARENT_NAVIGATION_PREFIX)
+                and line.endswith(PARENT_NAVIGATION_SUFFIX)
+            ),
+            None,
+        )
+
+        if parent_marker_index is not None:
+            parent_navigation = _resolve_parent_navigation(
+                lines[parent_marker_index],
+                output,
+                docs,
+                page_titles,
+            )
+            lines[parent_marker_index] = ""
+
+            if parent_navigation:
+                while lines and not lines[-1].strip():
+                    lines.pop()
+
+                lines.extend(
+                    [
+                        "",
+                        "---",
+                        "",
+                        parent_navigation,
+                        "",
+                    ]
+                )
 
         heading_index = next(
             (
@@ -148,7 +288,12 @@ def add_page_navigation(docs: Path) -> None:
             else:
                 lines.insert(attribute_index, "{: #top}")
 
-            if back_to_top not in lines:
+            has_back_to_top = any(
+                "{: .back-to-top}" in line or line == "[↑ Back to Top](#top)"
+                for line in lines
+            )
+
+            if not has_back_to_top:
                 while lines and not lines[-1].strip():
                     lines.pop()
 

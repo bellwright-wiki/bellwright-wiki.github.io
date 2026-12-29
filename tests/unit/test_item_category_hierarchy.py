@@ -8,16 +8,28 @@ pytestmark = pytest.mark.unit
 
 
 def test_category_index_tracks_nested_groups_and_leaf_descendants():
-    root = CategoryNode("root", "Group", "Equipment", Path("root.json"), None, True)
+    root = CategoryNode(
+        "root",
+        "Group",
+        "Equipment",
+        Path("root.json"),
+        None,
+        True,
+        children=("weapons",),
+    )
     weapons = CategoryNode(
-        "weapons", "Group", "Weapons", Path("weapons.json"), "root", True
+        "weapons",
+        "Group",
+        "Weapons",
+        Path("weapons.json"),
+        "root",
+        True,
+        children=("swords", "bows"),
     )
     swords = CategoryNode(
         "swords", "Category", "Swords", Path("swords.json"), "weapons", False
     )
     bows = CategoryNode("bows", "Category", "Bows", Path("bows.json"), "weapons", False)
-    root.children.extend(("weapons",))
-    weapons.children.extend(("swords", "bows"))
 
     index = CategoryIndex({node.key: node for node in (root, weapons, swords, bows)})
 

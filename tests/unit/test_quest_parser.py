@@ -149,3 +149,94 @@ def test_quest_parser_resolves_step_items_and_direct_and_table_rewards():
     assert quest.rewards[1].min_amount == 2
     assert quest.rewards[1].max_amount == 6
     assert quest.rewards[1].per_roll is True
+
+
+def test_quest_parser_resolves_inherited_bring_items_subquest():
+    root_objects = [
+        {
+            "Name": "SpearAndIronBludegonForPhysicianQuest_C",
+            "Type": "SpearAndIronBludegonForPhysicianQuest_C",
+            "Properties": {
+                "Subquests": [
+                    {
+                        "QuestClass": {
+                            "ObjectName": (
+                                "BlueprintGeneratedClass'"
+                                "SpearAndIronBludegonForPhysician_BringItems_C'"
+                            )
+                        },
+                        "Type": "EMistSubquestType::Required",
+                        "bGroupNext": False,
+                    }
+                ],
+                "Title": "Experimental Treatment",
+            },
+        }
+    ]
+    item_references = [
+        {
+            "ObjectName": "BlueprintGeneratedClass'SturdyFalchion_C'",
+            "ObjectPath": "/Game/Mist/Data/Items/Equipment/SturdyFalchion.0",
+        },
+        {
+            "ObjectName": "BlueprintGeneratedClass'SneakyDagger_C'",
+            "ObjectPath": "/Game/Mist/Data/Items/Equipment/SneakyDagger.0",
+        },
+    ]
+    physician_reference = {
+        "TalkClass": {
+            "ObjectName": "BlueprintGeneratedClass'HorndeanPhysician_Talk_C'",
+            "ObjectPath": "/Game/Mist/Data/Quests/HorndeanPhysician_Talk.0",
+        }
+    }
+    step_objects = [
+        {
+            "Type": "BlueprintGeneratedClass",
+            "Name": "SpearAndIronBludegonForPhysician_BringItems_C",
+        },
+        {
+            "Type": "SpearAndIronBludegonForPhysician_BringItems_C",
+            "Name": "Default__SpearAndIronBludegonForPhysician_BringItems_C",
+            "Template": {
+                "ObjectName": "BaseBringItemsQuest_C'Default__BaseBringItemsQuest_C'",
+            },
+            "Properties": {
+                "Items": [
+                    {"ItemClass": item, "MinAmount": 1, "MaxAmount": 1}
+                    for item in item_references
+                ],
+                "NpcRef": physician_reference,
+                "CompletionText": {
+                    "SourceString": "I brought the tools that Calita needed.",
+                    "LocalizedString": "I brought the tools that Calita needed.",
+                },
+            },
+        },
+    ]
+
+    quest = parse_quest(
+        Path("assets/Story/SpearAndIronBludegonForPhysicianQuest.json"),
+        Path("Story/SpearAndIronBludegonForPhysicianQuest.json"),
+        "Story",
+        root_objects,
+        {
+            "SpearAndIronBludegonForPhysician_BringItems": (
+                Path("Story/SpearAndIronBludegonForPhysician_BringItems.json"),
+                step_objects,
+            )
+        },
+        {},
+    )
+
+    assert quest is not None
+    assert len(quest.steps) == 1
+
+    step = quest.steps[0]
+    assert step.name == "Bring Items"
+    assert step.type == "EMistSubquestType::Required"
+    assert step.optional is False
+    assert step.group_next is False
+    assert [item.name for item in step.items] == ["SturdyFalchion", "SneakyDagger"]
+    assert [item.min_amount for item in step.items] == [1, 1]
+    assert step.npc == "Horndean Physician"
+    assert step.completion_text == "I brought the tools that Calita needed."

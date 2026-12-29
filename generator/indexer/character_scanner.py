@@ -108,6 +108,7 @@ def discover_morale_factors(cache: CharacterCache) -> list[dict[str, Any]]:
                 "category": categories.get(category_key, asset_name(category_key)),
                 "duration": props.get("DaysDuration", ""),
                 "source": path.stem,
+                "asset_path": str(path),
             }
         )
 
@@ -148,6 +149,9 @@ def discover_status_effects(cache: CharacterCache) -> dict[str, dict[str, Any]]:
             "Duration": props.get("Duration", ""),
             "bPermanent": props.get("bPermanent"),
             "source": path.stem,
+            "asset_path": str(path),
+            "morale_factor_asset_path": reference_path(props.get("MoraleFactor")),
+            "damage_type_asset_path": reference_path(props.get("DamageTypeModified")),
         }
 
     return result
@@ -218,6 +222,7 @@ def _linked_effect(
             else "Effect definition not found in extracted assets."
         ),
         "source": name,
+        "asset_path": effect.get("asset_path", "") if effect else "",
     }
 
 
@@ -291,14 +296,17 @@ def discover_character_traits(
                     continue
 
                 display = trait_names.get(name, asset_name(name))
+                reference_path_value = reference_path(reference)
+                entry = {"name": display, "asset_path": reference_path_value}
 
-                if display not in incompatible:
-                    incompatible.append(display)
+                if entry not in incompatible:
+                    incompatible.append(entry)
 
         result.append(
             {
                 "name": trait_name,
                 "source": path.stem,
+                "asset_path": str(path),
                 "properties": props,
                 "skill_modifiers": skill_modifiers,
                 "status_effects": linked_effects,

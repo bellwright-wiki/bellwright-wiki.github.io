@@ -19,6 +19,13 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", r"\|").replace("\n", "<br>")
 
 
+def _entity_name(name: str, asset_path: str, registry) -> str:
+    if not name or not asset_path or registry is None:
+        return name
+
+    return registry.resolve_name(asset_path, name)
+
+
 def _linked_item(item: dict[str, str], registry, source: Path) -> str:
     name = item.get("name", "")
     asset_path = item.get("asset_path", "")
@@ -103,11 +110,17 @@ def _icon_cell(
     return f"![{alt}](../assets/icons/{copied.name})"
 
 
+def _format_linked_effect(effect: dict[str, Any], registry) -> str:
+    name = _entity_name(effect["name"], effect.get("asset_path", ""), registry)
+    return f"{name}: {effect['description']}"
+
+
 def write_traits_page(
     output: Path,
     traits: list[dict[str, Any]],
     icon_index: icon.IconCache,
     icon_out: Path,
+    registry=None,
 ) -> None:
     rows = []
 
@@ -124,8 +137,14 @@ def write_traits_page(
         skill_modifiers = "\n".join(
             modifier["display"] for modifier in trait["skill_modifiers"]
         )
-        effects = "\n".join(effect["description"] for effect in trait["status_effects"])
-        incompatible = "\n".join(trait["incompatible_traits"])
+        effects = "\n".join(
+            _format_linked_effect(effect, registry)
+            for effect in trait["status_effects"]
+        )
+        incompatible = "\n".join(
+            _entity_name(entry["name"], entry.get("asset_path", ""), registry)
+            for entry in trait["incompatible_traits"]
+        )
 
         rows.append(
             {
@@ -163,8 +182,8 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
             "Factor": factor["name"],
             "Category": factor["category"],
             "Morale value": factor["value"],
-            "Description": factor["description"],
             "Duration (days)": _format_duration(factor["duration"]),
+            "Description": factor["description"],
         }
         for factor in factors
     ]
@@ -174,8 +193,8 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
             "Factor",
             "Category",
             "Morale value",
-            "Description",
             "Duration (days)",
+            "Description",
         ],
         rows,
     )
@@ -191,13 +210,14 @@ def write_morale_page(output: Path, factors: list[dict[str, Any]]) -> None:
 def write_injuries_page(
     output: Path,
     injuries: list[dict[str, Any]],
+    registry=None,
 ) -> None:
     rows = [
         {
             "Injury": injury["name"],
             "Description": injury["description"],
             "Status effects": "\n".join(
-                effect["description"] for effect in injury["effects"]
+                _format_linked_effect(effect, registry) for effect in injury["effects"]
             ),
         }
         for injury in injuries
@@ -257,12 +277,6 @@ _STATUS_EFFECT_HEADERS = {
         "Stat / damage type",
         "Value",
     ],
-    "Morale": [
-        "Effect",
-        "Morale factor",
-        "Stacking",
-        "Duration (seconds)",
-    ],
     "Sleep": [
         "Effect",
         "Action",
@@ -315,7 +329,6 @@ def _status_effect_row(
         "Stacking": effect["StackingMode"],
         "Stress factor": effect["StressFactorName"],
         "Stress value": effect["StressValue"],
-        "Morale factor": effect["MoraleFactor"],
         "Stat / damage type": effect["StatType"] or effect["DamageTypeModified"],
         "Death chance": effect["DeathChance"],
     }
@@ -339,7 +352,12 @@ def write_status_effects_page(
     grouped: dict[str, list[dict[str, Any]]] = {}
 
     for effect in effects.values():
-        grouped.setdefault(effect["category"], []).append(effect)
+        category = effect["category"]
+
+        if category == "Morale":
+            continue
+
+        grouped.setdefault(category, []).append(effect)
 
     sections = []
 
@@ -376,15 +394,19 @@ def render(
     data = indexed["data"]
     output = docs / "characters"
     output.mkdir(parents=True, exist_ok=True)
+
     write_morale_page(output / "morale.md", data["morale"])
-    write_injuries_page(output / "injuries.md", data["injuries"])
+    write_injuries_page(output / "injuries.md", data["injuries"], registry)
     write_status_effects_page(
         output / "status-effects.md",
         data["status_effects"],
         data["food_usage"],
         registry,
     )
-    write_traits_page(output / "traits.md", data["traits"], icon_index, icon_out)
+    write_traits_page(
+        output / "traits.md", data["traits"], icon_index, icon_out, registry
+    )
+
     logging.getLogger(__name__).info(
         "Characters: morale factors=%s, injuries=%s, status effects=%s, "
         "traits=%s, food effect links=%s",
@@ -394,6 +416,7 @@ def render(
         len(data["traits"]),
         sum(len(items) for items in data["food_usage"].values()),
     )
+
     return {
         "title": "Characters",
         "pages": [

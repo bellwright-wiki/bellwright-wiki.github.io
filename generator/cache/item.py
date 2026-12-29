@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
+from ..asset_reference import game_path
 from .json import (
     asset_path_index,
     discover_json,
@@ -116,35 +116,6 @@ class AssetCache:
 
             if relative.parts and relative.parts[0] == "BrokenItems":
                 yield path
-
-
-def game_path(value: Any) -> str:
-    if isinstance(value, str):
-        candidates = (value,)
-    elif isinstance(value, dict):
-        candidates = tuple(
-            nested
-            for key in ("ObjectPath", "AssetPathName", "ObjectName")
-            if isinstance(nested := value.get(key), str) and nested
-        )
-    else:
-        return ""
-
-    for candidate in candidates:
-        match = re.search(r"(/Game/[^']+)", candidate)
-
-        if match:
-            return match.group(1)
-
-        match = re.search(r"'([^']+)'", candidate)
-
-        if match:
-            return match.group(1)
-
-        if candidate.startswith("/Game/"):
-            return candidate
-
-    return ""
 
 
 def string_value(value: Any) -> str:

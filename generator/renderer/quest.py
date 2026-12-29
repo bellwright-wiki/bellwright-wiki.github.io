@@ -1,9 +1,9 @@
 """Render quest documentation to Markdown."""
 
-import re
 from pathlib import Path
 
-from ..indexer.quest_model import Quest, QuestItem, QuestNode, QuestReward, QuestStep
+from ..model.quest import Quest, QuestItem, QuestNode, QuestReward, QuestStep
+from ..slug import slugify
 from .common import page_front_matter
 
 
@@ -70,10 +70,26 @@ def _format_rewards(
     return guaranteed, random
 
 
-def _format_requirements(quest: Quest) -> list[str]:
+def _format_requirements(
+    quest: Quest,
+    registry=None,
+    source: Path | None = None,
+) -> list[str]:
+    required_npcs = [
+        _entity_name(name, quest.required_npc_asset_paths[index], registry, source)
+        if source is not None and index < len(quest.required_npc_asset_paths)
+        else name
+        for index, name in enumerate(quest.required_npcs)
+    ]
+    required_quests = [
+        _entity_name(name, quest.required_quest_asset_paths[index], registry, source)
+        if source is not None and index < len(quest.required_quest_asset_paths)
+        else name
+        for index, name in enumerate(quest.required_quests)
+    ]
     requirements = [
-        *(f"NPC: {npc}" for npc in quest.required_npcs),
-        *(f"Quest: {required_quest}" for required_quest in quest.required_quests),
+        *(f"NPC: {npc}" for npc in required_npcs),
+        *(f"Quest: {required_quest}" for required_quest in required_quests),
     ]
 
     if quest.village_trust_requirement:
@@ -141,14 +157,21 @@ def _category_description(title: str) -> str:
 def _write_quest_overview(
     lines: list[str],
     quest: Quest,
+    registry=None,
+    source: Path | None = None,
 ) -> None:
-    requirements = _format_requirements(quest)
+    requirements = _format_requirements(quest, registry, source)
 
     if not quest.giver and not quest.difficulty and not requirements:
         return
 
     difficulty = _escape_table_cell(quest.difficulty)
-    giver = _escape_table_cell(quest.giver)
+    giver_name = (
+        _entity_name(quest.giver, quest.giver_asset_path, registry, source)
+        if source is not None
+        else quest.giver
+    )
+    giver = _escape_table_cell(giver_name)
     requirements_text = _escape_table_cell("<br>".join(requirements))
 
     lines.extend(
@@ -265,7 +288,17 @@ def _write_steps(
                 step_number = f"{number}.{offset}"
 
             summary = _escape_table_cell(grouped_step.summary)
-            npc = _escape_table_cell(grouped_step.npc)
+            npc_name = (
+                _entity_name(
+                    grouped_step.npc,
+                    grouped_step.npc_asset_path,
+                    registry,
+                    source,
+                )
+                if source is not None
+                else grouped_step.npc
+            )
+            npc = _escape_table_cell(npc_name)
             items = _escape_table_cell(
                 _format_item_list(grouped_step.items, registry, source)
             )
@@ -311,7 +344,7 @@ def _write_quest_page(
             ]
         )
 
-    _write_quest_overview(lines, quest)
+    _write_quest_overview(lines, quest, registry, path)
     _write_rewards(lines, quest, registry, path)
 
     if quest.steps:
@@ -380,10 +413,9 @@ def _write_tree(
         padding = "  " * indent
 
         if child.quest is not None:
-            lines.append(f"{padding}- [{child.name}]({prefix}{key}.md)")
-            continue
-
-        lines.append(f"{padding}- {child.name}")
+            lines.append(f"{padding}- [{child.quest.title}]({prefix}{key}.md)")
+        else:
+            lines.append(f"{padding}- {child.name}")
 
         _write_tree(
             lines,
@@ -421,19 +453,44 @@ def write_category(
 
 
 def _slugify(value: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9]+", "-", value.strip().lower()).strip("-")
+    return slugify(value)
 
 
 def _build_tree(category: str, quests: list[Quest]) -> QuestNode:
-    root = QuestNode(name=category)
+    root = {
+        "name": category,
+        "quest": None,
+        "children": {},
+    }
+
     for quest in quests:
         node = root
+
         for part in quest.relative_path:
             key = _slugify(part)
+
             if key:
-                node = node.children.setdefault(key, QuestNode(name=part))
-        node.quest = quest
-    return root
+                node = node["children"].setdefault(
+                    key,
+                    {
+                        "name": part,
+                        "quest": None,
+                        "children": {},
+                    },
+                )
+
+        node["quest"] = quest
+
+    def build_node(node: dict) -> QuestNode:
+        return QuestNode(
+            name=node["name"],
+            quest=node["quest"],
+            children={
+                key: build_node(child) for key, child in node["children"].items()
+            },
+        )
+
+    return build_node(root)
 
 
 def render(indexed, docs: Path, icon_out: Path, icon_index, registry) -> dict:

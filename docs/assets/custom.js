@@ -150,7 +150,10 @@
       results.replaceChildren();
 
       if (!items.length) {
-        results.textContent = "No results found.";
+        const message = document.createElement("span");
+        message.className = "no-results";
+        message.textContent = "No results found.";
+        results.append(message);
         return;
       }
 
@@ -168,6 +171,16 @@
         heading.append(link);
         article.append(heading, excerpt);
         results.append(article);
+      });
+    }
+
+    function trackSearchAfterPaint(request, query) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (request !== searchRequest) return;
+
+          trackAnalyticsEvent("search", { search_term: query });
+        });
       });
     }
 
@@ -192,8 +205,8 @@
 
       if (request !== searchRequest) return;
 
-      trackAnalyticsEvent("search", { search_term: query });
       renderResults(items);
+      trackSearchAfterPaint(request, query);
     });
 
     markdownBody.addEventListener("click", (event) => {

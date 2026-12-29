@@ -26,7 +26,7 @@ CATEGORY_BASE_CLASSES = CATEGORY_CLASSES | CATEGORY_GROUP_CLASSES
 CATEGORIES_GAME_PATH = "/Game/Mist/Data/Items/Categories/"
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class CategoryNode:
     key: str
     class_name: str
@@ -34,23 +34,27 @@ class CategoryNode:
     path: Path
     parent_key: str | None
     is_group: bool
-    children: list[str] = field(default_factory=list)
+    children: tuple[str, ...] = ()
     descendant_categories: tuple[str, ...] = ()
     group_ancestors: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
 class CategoryIndex:
-    def __init__(self, nodes: dict[str, CategoryNode]):
-        self.nodes = nodes
-        self.by_class: dict[str, list[str]] = {}
-        self._roots: tuple[str, ...] = ()
+    nodes: dict[str, CategoryNode]
+    by_class: dict[str, list[str]] = field(init=False)
+    _roots: tuple[str, ...] = field(init=False, default=())
 
-        for key, node in nodes.items():
-            self.by_class.setdefault(
+    def __post_init__(self) -> None:
+        by_class: dict[str, list[str]] = {}
+
+        for key, node in self.nodes.items():
+            by_class.setdefault(
                 normalize_key(node.class_name),
                 [],
             ).append(key)
 
+        object.__setattr__(self, "by_class", by_class)
         self._prepare_hierarchy()
 
     @classmethod
@@ -243,18 +247,30 @@ class CategoryIndex:
                 is_group=is_group,
             )
 
+        child_keys: dict[str, list[str]] = {key: [] for key in nodes}
         for node in nodes.values():
             if node.parent_key in nodes:
-                nodes[node.parent_key].children.append(node.key)
+                child_keys[node.parent_key].append(node.key)
+
+        for key, node in nodes.items():
+            object.__setattr__(node, "children", tuple(child_keys[key]))
 
         return cls(nodes)
 
     def _prepare_hierarchy(self) -> None:
-        self._roots = tuple(
-            sorted(
-                (node.key for node in self.nodes.values() if node.parent_key is None),
-                key=lambda key: self.nodes[key].title.casefold(),
-            )
+        object.__setattr__(
+            self,
+            "_roots",
+            tuple(
+                sorted(
+                    (
+                        node.key
+                        for node in self.nodes.values()
+                        if node.parent_key is None
+                    ),
+                    key=lambda key: self.nodes[key].title.casefold(),
+                )
+            ),
         )
 
         depth: dict[str, int] = {}
@@ -288,7 +304,7 @@ class CategoryIndex:
             for child_key in node.children:
                 descendants.extend(self.nodes[child_key].descendant_categories)
 
-            node.descendant_categories = tuple(descendants)
+            object.__setattr__(node, "descendant_categories", tuple(descendants))
 
         for node in self.nodes.values():
             ancestors: list[str] = []
@@ -306,7 +322,7 @@ class CategoryIndex:
                 )
 
             ancestors.reverse()
-            node.group_ancestors = tuple(ancestors)
+            object.__setattr__(node, "group_ancestors", tuple(ancestors))
 
     def resolve_ref(
         self,

@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 import logging
-import re
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from ..cache.icon import find_icon
+from ..slug import slugify
 from .common import page_front_matter
-
-NON_SLUG = re.compile(r"[^a-z0-9]+")
 
 
 def _cell(value: Any) -> str:
@@ -27,7 +25,7 @@ def _cell(value: Any) -> str:
 
 
 def _profession_slug(value: str) -> str:
-    return NON_SLUG.sub("-", value.casefold()).strip("-") or "unknown"
+    return slugify(value, "unknown")
 
 
 def render_merchant_profession_page(
@@ -88,7 +86,24 @@ def render_merchant_profession_page(
         )
 
         if merchant["npc"]:
-            lines.append(f"**NPC:** {_cell(merchant['npc'])}")
+            npc_name = merchant["npc"]
+            npc_path = merchant.get("source")
+            if registry is not None and npc_path:
+                entity = registry.get(npc_path)
+                npc_name = registry.resolve_name(npc_path, npc_name)
+                npc_link = (
+                    registry.resolve_link(npc_path, source)
+                    if source and entity is not None and entity.destination != source
+                    else ""
+                )
+                if npc_link:
+                    label = (
+                        npc_name.replace("\\", r"\\")
+                        .replace("[", r"\[")
+                        .replace("]", r"\]")
+                    )
+                    npc_name = f"[{label}]({npc_link})"
+            lines.append(f"**NPC:** {_cell(npc_name)}")
 
         if merchant["location"]:
             lines.append(f"**Location:** {_cell(merchant['location'])}")
@@ -171,17 +186,17 @@ def write_merchant_pages(
 
 
 def render(indexed, docs: Path, icon_out: Path, icon_index, registry) -> dict:
-    merchants = indexed["merchants"]
-    for merchant in merchants:
+    merchants = []
+    for merchant in indexed["merchants"]:
+        offers = []
         for offer in merchant["offers"]:
             icon_path = find_icon(offer.get("icon_properties", {}), icon_index)
-            if icon_path is None:
-                offer["icon"] = ""
-            else:
+            icon = ""
+            if icon_path is not None:
                 destination = icon_index.queue_copy(icon_path, icon_out)
-                offer["icon"] = (
-                    f"![{offer['item']}](../assets/icons/{destination.name})"
-                )
+                icon = f"![{offer['item']}](../assets/icons/{destination.name})"
+            offers.append({**offer, "icon": icon})
+        merchants.append({**merchant, "offers": offers})
     if indexed["unresolved"]:
         logger = logging.getLogger(__name__)
         logger.warning(

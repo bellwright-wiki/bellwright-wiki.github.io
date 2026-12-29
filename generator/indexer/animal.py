@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +43,28 @@ def _icon_properties(properties: dict[str, Any]) -> dict[str, Any]:
     """Retain only the icon metadata needed by the renderer."""
     icon = properties.get("Icon")
     return {"Icon": icon} if isinstance(icon, dict) else {}
+
+
+def _trait_name_lookup(cache: AnimalCache, traits) -> dict[str, str]:
+    """Map asset-derived trait identifiers to their canonical display names."""
+    return {
+        display_reference(path.stem).casefold(): trait.name
+        for path, trait in zip(cache.horse_traits(), traits)
+        if display_reference(path.stem) and trait.name
+    }
+
+
+def _resolve_default_traits(breeds, trait_names: dict[str, str]):
+    """Replace breed trait identifiers with canonical trait names."""
+    return [
+        replace(
+            breed,
+            default_traits=tuple(
+                trait_names.get(name.casefold(), name) for name in breed.default_traits
+            ),
+        )
+        for breed in breeds
+    ]
 
 
 def _facility_rows(
@@ -285,7 +308,10 @@ def _equipment_rows(
     return horse_rows, inventory_rows, template_count
 
 
-def _trait_rows(traits) -> list[dict[str, Any]]:
+def _trait_rows(
+    traits,
+    trait_names: dict[str, str],
+) -> list[dict[str, Any]]:
     rows = []
 
     for trait in traits:
@@ -297,8 +323,13 @@ def _trait_rows(traits) -> list[dict[str, Any]]:
             for reference in incompatible:
                 name = display_reference(reference)
 
-                if name and name not in incompatible_names:
-                    incompatible_names.append(name)
+                if not name:
+                    continue
+
+                canonical_name = trait_names.get(name.casefold(), name)
+
+                if canonical_name not in incompatible_names:
+                    incompatible_names.append(canonical_name)
 
         polarity = str(properties.get("Polarity", "")).rsplit("::", 1)[-1]
 
@@ -327,6 +358,9 @@ def index(assets_root, registry):
     tiers = animal_scanner.discover_horse_tiers(cache)
     traits = animal_scanner.discover_horse_traits(cache)
     quest_animals = animal_scanner.discover_quest_animals(cache)
+
+    trait_names = _trait_name_lookup(cache, traits)
+    breeds = _resolve_default_traits(breeds, trait_names)
 
     skill_paths = cache.animal_skill_templates()
     equipment_paths = cache.animal_equipment_templates()
@@ -365,7 +399,7 @@ def index(assets_root, registry):
         "breeds": breeds,
         "tiers": tiers,
         "traits": traits,
-        "trait_rows": _trait_rows(traits),
+        "trait_rows": _trait_rows(traits, trait_names),
         "horse_facilities": horse_facilities,
         "quest_animals": quest_animals,
         "skill_rows": skills,

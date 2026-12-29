@@ -188,10 +188,13 @@ def render_item_page(
 
     property_rows = [row for row in rows if row.get("Property") != "Crafting Recipe"]
 
-    escaped_parent = parent.replace("\\", r"\\").replace("[", r"\[").replace("]", r"\]")
-
     lines = [
-        *page_front_matter(title, description),
+        *page_front_matter(
+            title,
+            description,
+            parent=parent,
+            parent_link=parent_link,
+        ),
         f"# {title}",
         '{: #top data-pagefind-meta="title"}',
         "",
@@ -211,15 +214,6 @@ def render_item_page(
 
     if isinstance(recipe_data, list) and recipe_data:
         lines.extend(_render_crafting_recipes(recipe_data))
-
-    lines.extend(["---", ""])
-
-    if parent_link:
-        lines.append(f"[← {escaped_parent}]({parent_link})")
-    else:
-        lines.append(f"← {escaped_parent}")
-
-    lines.append("")
 
     return "\n".join(lines)
 

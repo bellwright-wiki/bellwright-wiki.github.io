@@ -3,9 +3,17 @@
 from dataclasses import replace
 from pathlib import Path
 
+from ..asset_reference import game_path
 from ..cache.quest import QUEST_ROOT, QuestCache
-from .quest_model import Quest
-from .quest_parser import ObjectIndex, parse_quest, quest_name_and_title
+from .quest_model import Quest, QuestReward
+from .quest_parser import (
+    ObjectIndex,
+    _float,
+    _int,
+    _reward_name,
+    parse_quest,
+    quest_name_and_title,
+)
 
 CATEGORY_BLACKLIST = {"BaseBringItemQuest"}
 
@@ -115,9 +123,146 @@ def _directory_indexes(
     return indexes, quest_titles
 
 
+def _quest_properties(objects: list[dict]) -> dict:
+    """Return the root quest properties from exported objects."""
+    for obj in objects:
+        properties = obj.get("Properties")
+
+        if not isinstance(properties, dict):
+            continue
+
+        object_type = obj.get("Type", "")
+
+        if (
+            isinstance(object_type, str) and "quest" in object_type.casefold()
+        ) or isinstance(properties.get("Subquests"), list):
+            return properties
+
+    return {}
+
+
+def _resolve_table_rewards(
+    quest: Quest,
+    quest_objects: list[dict],
+    asset_cache,
+) -> Quest:
+    """Expand quest loot-table rewards into their actual item rows."""
+    if asset_cache is None:
+        return quest
+
+    properties = _quest_properties(quest_objects)
+    item_reward = properties.get("ItemReward")
+
+    if not isinstance(item_reward, dict):
+        return quest
+
+    outputs = item_reward.get("Outputs")
+    output_count = (
+        sum(
+            isinstance(output, dict) and bool(_reward_name(output.get("ItemClass")))
+            for output in outputs
+        )
+        if isinstance(outputs, list)
+        else 0
+    )
+
+    tables = item_reward.get("Tables")
+
+    if not isinstance(tables, list):
+        return quest
+
+    rewards = list(quest.rewards)
+    resolved_rewards = rewards[:output_count]
+    reward_index = output_count
+
+    for table in tables:
+        if not isinstance(table, dict):
+            continue
+
+        table_path = game_path(table.get("Table"))
+
+        if not table_path:
+            continue
+
+        if reward_index >= len(rewards):
+            break
+
+        fallback = rewards[reward_index]
+        reward_index += 1
+        table_file = asset_cache.game_object(table_path)
+
+        if table_file is None:
+            resolved_rewards.append(fallback)
+            continue
+
+        table_objects = asset_cache.objects(table_file)
+        rows = next(
+            (
+                obj.get("Rows")
+                for obj in table_objects
+                if isinstance(obj.get("Rows"), dict)
+            ),
+            None,
+        )
+
+        if not isinstance(rows, dict):
+            resolved_rewards.append(fallback)
+            continue
+
+        row_rewards = []
+
+        for row in rows.values():
+            if not isinstance(row, dict):
+                continue
+
+            item_reference = row.get("Item")
+            name = _reward_name(item_reference)
+            asset_path = game_path(item_reference)
+
+            if not name or not asset_path:
+                continue
+
+            row_min = _int(row.get("MinQuantity"), 1)
+            row_max = _int(row.get("MaxQuantity"), row_min)
+
+            min_amount = (
+                fallback.min_amount * row_min
+                if fallback.min_amount is not None
+                else None
+            )
+            max_amount = (
+                fallback.max_amount * row_max
+                if fallback.max_amount is not None
+                else None
+            )
+
+            row_chance = _float(row.get("Chance"), 100.0) / 100.0
+            chance = (
+                fallback.chance * row_chance if fallback.chance is not None else None
+            )
+
+            row_rewards.append(
+                QuestReward(
+                    name=name,
+                    min_amount=min_amount,
+                    max_amount=max_amount,
+                    chance=chance,
+                    per_roll=fallback.per_roll,
+                    asset_path=asset_path,
+                )
+            )
+
+        resolved_rewards.extend(row_rewards or [fallback])
+
+    resolved_rewards.extend(rewards[reward_index:])
+
+    return replace(quest, rewards=tuple(resolved_rewards))
+
+
 def discover_quests(
     assets: Path,
     cache: QuestCache | None = None,
+    asset_cache=None,
 ) -> dict[str, list[Quest]]:
     """Discover quests belonging to all discovered categories."""
     categories = _categories(assets)
@@ -140,11 +285,13 @@ def discover_quests(
         if category is None:
             continue
 
+        objects = cache.objects(path)
+
         quest = parse_quest(
             path=path,
             relative_path=relative,
             category=category,
-            objects=cache.objects(path),
+            objects=objects,
             directory_objects=directory_indexes.get(
                 path.parent,
                 {},
@@ -153,6 +300,7 @@ def discover_quests(
         )
 
         if quest is not None:
+            quest = _resolve_table_rewards(quest, objects, asset_cache)
             quests_by_category[category].append(quest)
 
     _sort_quests(quests_by_category)

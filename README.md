@@ -73,16 +73,20 @@ The diagram distinguishes the primary domain data from shared rendering services
 |---|---|
 | `generator/main.py` | Coordinates the indexing and rendering lifecycle. |
 | `generator/entity.py` | Defines the shared entity model and registry used for canonical names and destinations. |
+| `generator/model/` | Defines renderer-facing data contracts shared across indexing and rendering. |
 | `generator/cache/` | Provides shared JSON, icon, and domain-specific caching services. |
 | `generator/indexer/` | Discovers and parses domain assets, prepares indexed results, and registers entities. |
 | `generator/renderer/` | Generates Markdown documentation from indexed results and shared services. |
 | `generator/renderer/common.py` | Provides shared documentation helpers, including page front matter, the documentation index, and navigation. |
+| `generator/asset_reference.py` and `generator/slug.py` | Provide pure shared helpers for asset-reference normalization and output-path slug generation. |
+
+Concrete models in `generator/model/` must use `@dataclass(frozen=True)`. This prevents attribute reassignment, but nested mutable values remain mutable. Protocols and abstract interfaces are exempt.
 
 ### Indexing
 
 Each domain indexer is responsible for discovering and parsing its domain's assets and preparing the data required by its renderer.
 
-Domain cache instances remain private to their indexer. Returned index results contain renderer-ready models and data, not live domain caches. References that require data from another asset are resolved during indexing and exposed as immutable indexed records.
+Domain cache instances remain private to their indexer. Returned index results contain renderer-ready models and data, not live domain caches. References that require data from another asset are resolved during indexing and exposed as indexed records.
 
 Indexers also register entities in the shared registry. Asset paths serve as canonical identifiers, allowing entities to be referenced consistently across domains.
 
@@ -90,7 +94,7 @@ The item indexer provides authoritative item names and output destinations. Othe
 
 ### Rendering
 
-Renderers consume the completed results produced by their corresponding indexers.
+Renderers consume the completed results produced by their corresponding indexers. Shared renderer-facing data contracts live in `generator/model/`; renderers must not import concrete indexer implementations.
 
 The shared entity registry is made available to renderers and provides canonical names and destinations for cross-domain references. Renderers can use it to generate consistent names and links from indexed asset identifiers. Registry usage may vary between domain renderers as their documentation requirements differ.
 

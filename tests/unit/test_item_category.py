@@ -15,12 +15,17 @@ pytestmark = pytest.mark.unit
 
 def test_category_index_builds_hierarchy_and_resolves_references():
     root = CategoryNode(
-        "root", "MistItemCategoryGroup", "Equipment", Path("root.json"), None, True
+        "root",
+        "MistItemCategoryGroup",
+        "Equipment",
+        Path("root.json"),
+        None,
+        True,
+        children=("weapons",),
     )
     child = CategoryNode(
         "weapons", "MistItemCategory", "Weapons", Path("weapons.json"), "root", False
     )
-    root.children.append("weapons")
     index = CategoryIndex({"root": root, "weapons": child})
     assert index.roots() == [root]
     assert child.group_ancestors == ("root",)

@@ -306,8 +306,11 @@ def discover_merchants(
         relative = template_path.relative_to(cache.npc_root)
         is_generic = "GenericNpcs" in relative.parts
 
+        merchant_title = _display_name(template_path.stem)
         merchant = {
-            "title": _display_name(template_path.stem),
+            "title": merchant_title,
+            "name": npc_name or merchant_title,
+            "source": template_path,
             "npc": npc_name,
             "location": location,
             "profession": profession_title,

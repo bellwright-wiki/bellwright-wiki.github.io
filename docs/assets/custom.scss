@@ -187,11 +187,40 @@
     display: none;
   }
 
-  mark {
+  mark,
+  .no-results {
     padding: 0 0.1em;
     border-radius: 2px;
     color: inherit;
+  }
+
+  mark {
     background-color: $highlight-yellow;
+  }
+
+  .no-results {
+    background-color: $bg-red-light;
+  }
+}
+
+// Navigation
+
+.markdown-body {
+  a.parent-navigation,
+  a.back-to-top {
+    &::before {
+      display: inline-block;
+      width: 1.25em;
+      text-align: center;
+    }
+  }
+
+  a.parent-navigation::before {
+    content: "←";
+  }
+
+  a.back-to-top::before {
+    content: "↑";
   }
 }
 
